@@ -1,0 +1,278 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Problem;
+use App\Models\Solution;
+use App\Models\User;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Solution CRUD + lifecycle — see docs/SOLUTION_DOMAIN_DESIGN.md. Status
+ * changes never go through a generic update, only the explicit workflow
+ * methods below, each validating the current status before writing a new
+ * one — same discipline as ProblemService, but three separate named
+ * methods (publish/reject/archive) rather than one whitelist-validated
+ * transitionStatus(), per this phase's explicit "no generic status mutation"
+ * instruction.
+ */
+class SolutionService
+{
+    protected const PER_PAGE = 20;
+
+    protected const MAX_PER_PAGE = 100;
+
+    /**
+     * A small, fixed cap — not a paginated list — see
+     * docs/SOLUTION_DOMAIN_DESIGN.md §14 (Phase 5.3): the Problem detail
+     * page shows only the latest few published Solutions, no browse/search
+     * page in this phase.
+     */
+    protected const PROBLEM_DETAIL_LIMIT = 5;
+
+    public function findPublishedBySlug(string $slug): ?Solution
+    {
+        return Solution::query()
+            ->published()
+            ->where('slug', $slug)
+            ->with(['problem:id,slug,title', 'user:id,name'])
+            ->first();
+    }
+
+    /**
+     * The latest few published Solutions for a Problem's own detail page —
+     * a small, fixed-size summary shape (not the full SolutionResource,
+     * which would redundantly re-nest this same Problem), mirroring
+     * ProblemBuilderService::listPublic()'s exact "plain array, eager-load
+     * only what's shown" convention. Phase 5.3 (docs/SOLUTION_DOMAIN_DESIGN.md §15).
+     *
+     * @return array<int, array{id: int, title: string, title_bn: string, slug: string, website_url: ?string, demo_url: ?string, published_at: mixed, user: array{id: int, name: string}}>
+     */
+    public function listPublicForProblem(Problem $problem): array
+    {
+        return Solution::query()
+            ->published()
+            ->where('problem_id', $problem->id)
+            ->with('user:id,name')
+            ->latest('published_at')
+            ->limit(self::PROBLEM_DETAIL_LIMIT)
+            ->get()
+            ->map(fn (Solution $solution) => [
+                'id' => $solution->id,
+                'title' => $solution->title,
+                'title_bn' => $solution->title_bn,
+                'slug' => $solution->slug,
+                'website_url' => $solution->website_url,
+                'demo_url' => $solution->demo_url,
+                'published_at' => $solution->published_at,
+                'user' => ['id' => $solution->user->id, 'name' => $solution->user->name],
+            ])
+            ->all();
+    }
+
+    /**
+     * The true total (not capped by PROBLEM_DETAIL_LIMIT) — lets the
+     * frontend show "N solutions, showing latest 5" rather than silently
+     * implying the fixed-size list above is exhaustive.
+     */
+    public function publishedCountForProblem(Problem $problem): int
+    {
+        return Solution::query()->published()->where('problem_id', $problem->id)->count();
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function myList(User $user, array $filters = []): LengthAwarePaginator
+    {
+        $query = Solution::query()->ownedBy($user->id)->with('problem:id,slug,title');
+
+        if (in_array($filters['status'] ?? null, Solution::STATUSES, true)) {
+            $query->where('status', $filters['status']);
+        }
+
+        $perPage = $this->clampPerPage($filters['per_page'] ?? null);
+
+        return $query->orderBy('created_at', 'desc')->paginate($perPage);
+    }
+
+    public function findOwnById(User $user, int $id): ?Solution
+    {
+        return Solution::query()
+            ->ownedBy($user->id)
+            ->with(['problem:id,slug,title'])
+            ->find($id);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function listAdmin(array $filters = []): LengthAwarePaginator
+    {
+        $query = Solution::query()->withTrashed()->with(['problem:id,slug,title', 'user:id,name,email']);
+
+        if (in_array($filters['status'] ?? null, Solution::STATUSES, true)) {
+            $query->where('status', $filters['status']);
+        }
+
+        $perPage = $this->clampPerPage($filters['per_page'] ?? null);
+
+        return $query->orderBy('created_at', 'desc')->paginate($perPage);
+    }
+
+    public function findAdminById(int $id): ?Solution
+    {
+        return Solution::query()
+            ->withTrashed()
+            ->with(['problem:id,slug,title', 'user:id,name,email'])
+            ->find($id);
+    }
+
+    /**
+     * @param  array{title: string, title_bn: string, description: string, description_bn: string, website_url?: string|null, demo_url?: string|null}  $data
+     */
+    public function create(Problem $problem, User $user, array $data): Solution
+    {
+        $solution = Solution::create([
+            'problem_id' => $problem->id,
+            'user_id' => $user->id,
+            'title' => $data['title'],
+            'title_bn' => $data['title_bn'],
+            'slug' => $this->generateSlug($data['title']),
+            'description' => $data['description'],
+            'description_bn' => $data['description_bn'],
+            'website_url' => $data['website_url'] ?? null,
+            'demo_url' => $data['demo_url'] ?? null,
+            'status' => Solution::STATUS_DRAFT,
+        ]);
+
+        return $solution->fresh();
+    }
+
+    /**
+     * Owner edits — only while draft or rejected (docs/SOLUTION_DOMAIN_DESIGN.md
+     * §17: pending_review/published/archived are not owner-editable).
+     * Unlike Problem, the slug never regenerates on a title change once set
+     * — same "immutable once assigned" rule Problem's own ensureSlug()
+     * already follows, just reached here because Solution's slug is set at
+     * creation instead of deferred.
+     */
+    public function updateOwn(Solution $solution, array $data): Solution
+    {
+        if (! in_array($solution->status, [Solution::STATUS_DRAFT, Solution::STATUS_REJECTED], true)) {
+            throw ValidationException::withMessages([
+                'status' => ['This solution can no longer be edited.'],
+            ]);
+        }
+
+        $solution->update(array_intersect_key($data, array_flip([
+            'title', 'title_bn', 'description', 'description_bn', 'website_url', 'demo_url',
+        ])));
+
+        return $solution->fresh();
+    }
+
+    /**
+     * Owner-initiated hard restriction: only a still-draft solution may be
+     * removed — mirrors ProblemService::deleteOwn() exactly. A soft delete,
+     * not the archive workflow (§13/§14 of the domain design — the two are
+     * separate concepts).
+     */
+    public function deleteOwn(Solution $solution): void
+    {
+        if ($solution->status !== Solution::STATUS_DRAFT) {
+            throw ValidationException::withMessages([
+                'status' => ['Only a draft solution can be deleted.'],
+            ]);
+        }
+
+        $solution->delete();
+    }
+
+    /**
+     * draft|rejected -> pending_review, owner-triggered. All required
+     * content fields are already NOT NULL at creation time (unlike Problem,
+     * which starts from just raw_submission), so there is nothing further
+     * to validate here beyond the status check itself.
+     */
+    public function submitForReview(Solution $solution): Solution
+    {
+        if (! in_array($solution->status, [Solution::STATUS_DRAFT, Solution::STATUS_REJECTED], true)) {
+            throw ValidationException::withMessages([
+                'status' => ['Only a draft or rejected solution can be submitted for review.'],
+            ]);
+        }
+
+        $solution->update(['status' => Solution::STATUS_PENDING_REVIEW]);
+
+        return $solution->fresh();
+    }
+
+    public function publish(Solution $solution): Solution
+    {
+        if ($solution->status !== Solution::STATUS_PENDING_REVIEW) {
+            throw ValidationException::withMessages([
+                'status' => ['Only a pending-review solution can be published.'],
+            ]);
+        }
+
+        $solution->update(['status' => Solution::STATUS_PUBLISHED, 'published_at' => now()]);
+
+        return $solution->fresh();
+    }
+
+    public function reject(Solution $solution): Solution
+    {
+        if ($solution->status !== Solution::STATUS_PENDING_REVIEW) {
+            throw ValidationException::withMessages([
+                'status' => ['Only a pending-review solution can be rejected.'],
+            ]);
+        }
+
+        $solution->update(['status' => Solution::STATUS_REJECTED]);
+
+        return $solution->fresh();
+    }
+
+    public function archive(Solution $solution): Solution
+    {
+        if ($solution->status !== Solution::STATUS_PUBLISHED) {
+            throw ValidationException::withMessages([
+                'status' => ['Only a published solution can be archived.'],
+            ]);
+        }
+
+        $solution->update(['status' => Solution::STATUS_ARCHIVED]);
+
+        return $solution->fresh();
+    }
+
+    /**
+     * Generated at creation time (unlike Problem, whose title/slug are
+     * deferred until AI/admin structuring) — Solution's title is required
+     * upfront, so there is no reason to defer. Same free-form-text,
+     * collision-suffix strategy as ProblemService::ensureSlug().
+     */
+    protected function generateSlug(string $title): string
+    {
+        $base = Str::slug($title) ?: 'solution';
+        $slug = $base;
+        $suffix = 2;
+
+        while (Solution::withTrashed()->where('slug', $slug)->exists()) {
+            $slug = "{$base}-{$suffix}";
+            $suffix++;
+        }
+
+        return $slug;
+    }
+
+    protected function clampPerPage(mixed $value): int
+    {
+        $perPage = (int) ($value ?: self::PER_PAGE);
+
+        return min(max($perPage, 1), self::MAX_PER_PAGE);
+    }
+}

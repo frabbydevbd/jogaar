@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Problem\UpdateProblemRequest;
+use App\Http\Requests\Problem\UpdateProblemStatusRequest;
+use App\Http\Resources\AdminProblemResource;
+use App\Http\Responses\ApiResponse;
+use App\Services\ProblemBuilderService;
+use App\Services\ProblemService;
+use App\Services\ProblemValidationService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class ProblemController extends Controller
+{
+    public function __construct(
+        protected ProblemService $problemService,
+        protected ProblemValidationService $problemValidationService,
+        protected ProblemBuilderService $problemBuilderService,
+    ) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        $paginator = $this->problemService->listAdmin($request->query());
+
+        return ApiResponse::paginated($paginator, AdminProblemResource::class);
+    }
+
+    public function show(int $id): JsonResponse
+    {
+        $problem = $this->problemService->findAdminById($id);
+
+        if (! $problem) {
+            return ApiResponse::error('Problem not found.', [], 404);
+        }
+
+        $problem->validation_summary = $this->problemValidationService->summary($problem);
+
+        $builders = $this->problemBuilderService->listAdmin($problem);
+        $problem->builder_count = count($builders);
+        $problem->builders = $builders;
+
+        return ApiResponse::success(new AdminProblemResource($problem), 'OK');
+    }
+
+    public function update(UpdateProblemRequest $request, int $id): JsonResponse
+    {
+        $problem = $this->problemService->findAdminById($id);
+
+        if (! $problem) {
+            return ApiResponse::error('Problem not found.', [], 404);
+        }
+
+        $updated = $this->problemService->updateAdmin($problem, $request->validated());
+
+        return ApiResponse::success(new AdminProblemResource($updated), 'Problem updated successfully.');
+    }
+
+    public function updateStatus(UpdateProblemStatusRequest $request, int $id): JsonResponse
+    {
+        $problem = $this->problemService->findAdminById($id);
+
+        if (! $problem) {
+            return ApiResponse::error('Problem not found.', [], 404);
+        }
+
+        $data = $request->validated();
+
+        $updated = $this->problemService->transitionStatus($problem, $data['status'], $data['reason'] ?? null, $request->user());
+
+        return ApiResponse::success(new AdminProblemResource($updated), 'Problem status updated successfully.');
+    }
+}

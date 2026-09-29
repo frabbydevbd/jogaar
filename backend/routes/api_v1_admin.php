@@ -1,0 +1,77 @@
+<?php
+
+use App\Http\Controllers\Api\V1\Admin\CategoryController;
+use App\Http\Controllers\Api\V1\Admin\IndustryController;
+use App\Http\Controllers\Api\V1\Admin\LocationController;
+use App\Http\Controllers\Api\V1\Admin\ProblemAiController;
+use App\Http\Controllers\Api\V1\Admin\ProblemController;
+use App\Http\Controllers\Api\V1\Admin\ProblemEvidenceController;
+use App\Http\Controllers\Api\V1\Admin\ProblemReportController;
+use App\Http\Controllers\Api\V1\Admin\SolutionController;
+use App\Http\Controllers\Api\V1\Admin\SolutionFeedbackController;
+use App\Http\Controllers\Api\V1\Admin\UserController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Admin API (/api/v1/admin/*)
+|--------------------------------------------------------------------------
+|
+| Loaded with the "v1/admin" prefix by routes/api.php, which already
+| applies "auth:sanctum" + "admin" (EnsureUserIsAdmin) to this whole file —
+| see docs/PROJECT_ARCHITECTURE.md §5.5 and docs/ADMIN_MODULES.md.
+*/
+
+Route::get('/users', [UserController::class, 'index']);
+Route::get('/users/{user}', [UserController::class, 'show']);
+Route::put('/users/{user}/status', [UserController::class, 'updateStatus']);
+Route::put('/users/{user}/role', [UserController::class, 'updateRole']);
+
+Route::get('/categories', [CategoryController::class, 'index']);
+Route::post('/categories', [CategoryController::class, 'store']);
+Route::get('/categories/{category}', [CategoryController::class, 'show']);
+Route::put('/categories/{category}', [CategoryController::class, 'update']);
+Route::put('/categories/{category}/status', [CategoryController::class, 'updateStatus']);
+
+Route::get('/industries', [IndustryController::class, 'index']);
+Route::post('/industries', [IndustryController::class, 'store']);
+Route::get('/industries/{industry}', [IndustryController::class, 'show']);
+Route::put('/industries/{industry}', [IndustryController::class, 'update']);
+Route::put('/industries/{industry}/status', [IndustryController::class, 'updateStatus']);
+
+Route::get('/locations', [LocationController::class, 'index']);
+Route::post('/locations', [LocationController::class, 'store']);
+Route::get('/locations/{location}', [LocationController::class, 'show']);
+Route::put('/locations/{location}', [LocationController::class, 'update']);
+Route::put('/locations/{location}/status', [LocationController::class, 'updateStatus']);
+
+Route::get('/problems', [ProblemController::class, 'index']);
+Route::get('/problems/{id}', [ProblemController::class, 'show']);
+Route::put('/problems/{id}', [ProblemController::class, 'update']);
+Route::put('/problems/{id}/status', [ProblemController::class, 'updateStatus']);
+
+Route::get('/problems/{problemId}/evidence', [ProblemEvidenceController::class, 'index']);
+Route::post('/problems/{problemId}/evidence', [ProblemEvidenceController::class, 'store']);
+Route::put('/problems/{problemId}/evidence/{evidence}', [ProblemEvidenceController::class, 'update']);
+Route::put('/problems/{problemId}/evidence/{evidence}/status', [ProblemEvidenceController::class, 'updateStatus']);
+
+Route::get('/problems/{problemId}/ai-suggestions', [ProblemAiController::class, 'index']);
+Route::post('/problems/{problemId}/ai-suggestions', [ProblemAiController::class, 'store']);
+Route::post('/problems/{problemId}/ai-suggestions/{field}/accept', [ProblemAiController::class, 'accept']);
+
+Route::get('/problem-reports', [ProblemReportController::class, 'index']);
+Route::get('/problem-reports/{id}', [ProblemReportController::class, 'show']);
+Route::put('/problem-reports/{report}/status', [ProblemReportController::class, 'updateStatus']);
+
+// Three separate, single-purpose actions — no generic status endpoint, per
+// docs/SOLUTION_DOMAIN_DESIGN.md's Phase 5.2 instructions (a deliberate
+// divergence from /problems/{id}/status).
+Route::get('/solutions', [SolutionController::class, 'index']);
+Route::get('/solutions/{id}', [SolutionController::class, 'show']);
+Route::post('/solutions/{id}/publish', [SolutionController::class, 'publish']);
+Route::post('/solutions/{id}/reject', [SolutionController::class, 'reject']);
+Route::post('/solutions/{id}/archive', [SolutionController::class, 'archive']);
+
+// Hide/unhide only — mirrors /problems/{problemId}/evidence/{evidence}/status.
+// See docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md §11/§16.
+Route::put('/solutions/{id}/feedback/{feedbackId}/status', [SolutionFeedbackController::class, 'updateStatus']);

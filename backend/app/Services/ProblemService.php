@@ -1,0 +1,370 @@
+<?php
+
+namespace App\Services;
+
+use App\Jobs\ProcessProblemWithAi;
+use App\Models\Category;
+use App\Models\Location;
+use App\Models\Problem;
+use App\Models\User;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Problem CRUD + lifecycle. Status changes never go through a generic
+ * update — only submitForReview()/transitionStatus() below, each
+ * validating the current status before writing a new one. See
+ * docs/PROBLEM_DOMAIN_DESIGN.md §5/§7.
+ */
+class ProblemService
+{
+    protected const SORTABLE_COLUMNS = ['published_at', 'created_at'];
+
+    protected const PUBLIC_PER_PAGE = 20;
+
+    protected const PUBLIC_MAX_PER_PAGE = 100;
+
+    protected const ADMIN_PER_PAGE = 20;
+
+    protected const ADMIN_MAX_PER_PAGE = 100;
+
+    /**
+     * Transitions this endpoint is allowed to make: current status =>
+     * allowed target statuses. draft/pending_review are never reached
+     * through this map — draft is the creation state, pending_review is
+     * only reached via submitForReview(). See docs/PROBLEM_DOMAIN_DESIGN.md §5.
+     */
+    protected const ALLOWED_TRANSITIONS = [
+        Problem::STATUS_PENDING_REVIEW => [Problem::STATUS_PUBLISHED, Problem::STATUS_REJECTED],
+        Problem::STATUS_PUBLISHED => [Problem::STATUS_ARCHIVED],
+    ];
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function listPublic(array $filters = []): LengthAwarePaginator
+    {
+        $query = Problem::query()->published()->with(['category', 'industry', 'location']);
+
+        $this->applyCommonFilters($query, $filters);
+
+        $sort = in_array($filters['sort'] ?? null, self::SORTABLE_COLUMNS, true) ? $filters['sort'] : 'published_at';
+        $direction = ($filters['direction'] ?? null) === 'asc' ? 'asc' : 'desc';
+
+        $perPage = $this->clampPerPage($filters['per_page'] ?? null, self::PUBLIC_PER_PAGE, self::PUBLIC_MAX_PER_PAGE);
+
+        return $query->orderBy($sort, $direction)->paginate($perPage);
+    }
+
+    public function findPublishedBySlug(string $slug): ?Problem
+    {
+        return Problem::query()
+            ->published()
+            ->where('slug', $slug)
+            ->with(['category', 'industry', 'location', 'evidence' => fn ($q) => $q->visible()->with('user:id,name')])
+            ->first();
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function listAdmin(array $filters = []): LengthAwarePaginator
+    {
+        $query = Problem::query()->with(['category', 'industry', 'location', 'user:id,name,email']);
+
+        $this->applyCommonFilters($query, $filters);
+
+        if (in_array($filters['status'] ?? null, $this->allStatuses(), true)) {
+            $query->where('status', $filters['status']);
+        }
+
+        $sort = in_array($filters['sort'] ?? null, self::SORTABLE_COLUMNS, true) ? $filters['sort'] : 'created_at';
+        $direction = ($filters['direction'] ?? null) === 'asc' ? 'asc' : 'desc';
+
+        $perPage = $this->clampPerPage($filters['per_page'] ?? null, self::ADMIN_PER_PAGE, self::ADMIN_MAX_PER_PAGE);
+
+        return $query->orderBy($sort, $direction)->paginate($perPage);
+    }
+
+    public function findAdminById(int $id): ?Problem
+    {
+        return Problem::query()
+            ->withTrashed()
+            ->with(['category', 'industry', 'location', 'user:id,name,email', 'reviewer:id,name', 'evidence.user:id,name', 'reports.user:id,name'])
+            ->find($id);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function myList(User $user, array $filters = []): LengthAwarePaginator
+    {
+        $query = Problem::query()->ownedBy($user->id)->with(['category', 'industry', 'location']);
+
+        if (in_array($filters['status'] ?? null, $this->allStatuses(), true)) {
+            $query->where('status', $filters['status']);
+        }
+
+        $perPage = $this->clampPerPage($filters['per_page'] ?? null, self::ADMIN_PER_PAGE, self::ADMIN_MAX_PER_PAGE);
+
+        return $query->orderBy('created_at', 'desc')->paginate($perPage);
+    }
+
+    public function findOwnById(User $user, int $id): ?Problem
+    {
+        return Problem::query()
+            ->ownedBy($user->id)
+            ->with(['category', 'industry', 'location', 'evidence', 'aiJobs' => fn ($q) => $q->latest()])
+            ->find($id);
+    }
+
+    public function create(User $user, array $data): Problem
+    {
+        $problem = Problem::create([
+            'user_id' => $user->id,
+            'raw_submission' => $data['raw_submission'],
+            'status' => Problem::STATUS_DRAFT,
+        ]);
+
+        ProcessProblemWithAi::dispatch($problem->id);
+
+        return $problem->fresh();
+    }
+
+    /**
+     * Owner edits their own structured fields — only while the problem is
+     * still in draft or pending_review (docs/PROBLEM_DOMAIN_DESIGN.md §21:
+     * a published problem is not owner-editable in this phase).
+     */
+    public function updateOwn(Problem $problem, array $data): Problem
+    {
+        if (! in_array($problem->status, [Problem::STATUS_DRAFT, Problem::STATUS_PENDING_REVIEW], true)) {
+            throw ValidationException::withMessages([
+                'status' => ['This problem can no longer be edited.'],
+            ]);
+        }
+
+        return $this->applyStructuredFields($problem, $data);
+    }
+
+    /**
+     * Admin edits structured fields — no status restriction, this is the
+     * moderation privilege described in docs/PROBLEM_DOMAIN_DESIGN.md §21.
+     */
+    public function updateAdmin(Problem $problem, array $data): Problem
+    {
+        return $this->applyStructuredFields($problem, $data);
+    }
+
+    public function deleteOwn(Problem $problem): void
+    {
+        if ($problem->status !== Problem::STATUS_DRAFT) {
+            throw ValidationException::withMessages([
+                'status' => ['Only a draft problem can be deleted.'],
+            ]);
+        }
+
+        $problem->delete();
+    }
+
+    /**
+     * draft -> pending_review, owner-triggered. Not automatic on AI
+     * completion — the owner reviews AI suggestions first, matching the
+     * explicit service-method list for this phase over
+     * AI_ARCHITECTURE.md §4's original "auto-advance on structuring
+     * complete" sketch. See the Phase 4B final report §L.
+     */
+    public function submitForReview(Problem $problem): Problem
+    {
+        if ($problem->status !== Problem::STATUS_DRAFT) {
+            throw ValidationException::withMessages([
+                'status' => ['Only a draft problem can be submitted for review.'],
+            ]);
+        }
+
+        $problem->update(['status' => Problem::STATUS_PENDING_REVIEW]);
+
+        return $problem->fresh();
+    }
+
+    /**
+     * The single admin status-change entry point
+     * (PUT /admin/problems/{id}/status) — still whitelist-validated against
+     * ALLOWED_TRANSITIONS, never an arbitrary column write.
+     */
+    public function transitionStatus(Problem $problem, string $targetStatus, ?string $reason, User $admin): Problem
+    {
+        $allowed = self::ALLOWED_TRANSITIONS[$problem->status] ?? [];
+
+        if (! in_array($targetStatus, $allowed, true)) {
+            throw ValidationException::withMessages([
+                'status' => ["Cannot change status from \"{$problem->status}\" to \"{$targetStatus}\"."],
+            ]);
+        }
+
+        $update = [
+            'status' => $targetStatus,
+            'reviewed_by' => $admin->id,
+            'reviewed_at' => now(),
+        ];
+
+        if ($targetStatus === Problem::STATUS_PUBLISHED) {
+            $update['published_at'] = now();
+            $update['rejection_reason'] = null;
+        }
+
+        if ($targetStatus === Problem::STATUS_REJECTED) {
+            $update['rejection_reason'] = $reason;
+        }
+
+        $problem->update($update);
+
+        if ($targetStatus === Problem::STATUS_PUBLISHED) {
+            $this->ensureSlug($problem);
+        }
+
+        return $problem->fresh();
+    }
+
+    /**
+     * Generates a slug from the English title the first time one exists —
+     * docs/PROBLEM_DOMAIN_DESIGN.md §2.1. Unlike Categories/Industries/
+     * Locations (admin-curated, so a slug collision is a correctable
+     * mistake), Problem titles are free-form user text and collisions are
+     * expected — so this appends -2/-3/... instead of rejecting.
+     */
+    public function ensureSlug(Problem $problem): Problem
+    {
+        if ($problem->slug !== null || ! $problem->title) {
+            return $problem;
+        }
+
+        $base = Str::slug($problem->title) ?: 'problem';
+        $slug = $base;
+        $suffix = 2;
+
+        while (Problem::where('slug', $slug)->whereKeyNot($problem->id)->exists()) {
+            $slug = "{$base}-{$suffix}";
+            $suffix++;
+        }
+
+        $problem->update(['slug' => $slug]);
+
+        return $problem;
+    }
+
+    protected function applyStructuredFields(Problem $problem, array $data): Problem
+    {
+        $problem->update(array_intersect_key($data, array_flip(Problem::STRUCTURED_FIELDS)));
+
+        return $this->ensureSlug($problem->fresh());
+    }
+
+    /**
+     * Shared by listPublic() and listAdmin() — see
+     * docs/PROBLEM_DISCOVERY_DESIGN.md §4/§6/§8. Search is bilingual
+     * (title/description + their _bn counterparts) and multi-word AND
+     * (every whitespace-separated word must appear somewhere in one of
+     * those four columns); category/location matching is
+     * hierarchy-inclusive (a selected root category or location node also
+     * matches its descendants) via a bounded, non-recursive lookup — the
+     * category/location hierarchies are capped at two and three fixed
+     * levels respectively, so "descendants" is never more than one or two
+     * extra queries, never a recursive walk.
+     */
+    protected function applyCommonFilters($query, array $filters): void
+    {
+        if (filled($filters['search'] ?? null)) {
+            $words = array_filter(preg_split('/\s+/', trim($filters['search'])), fn ($word) => $word !== '');
+
+            foreach ($words as $word) {
+                $query->where(function ($q) use ($word) {
+                    $q->where('title', 'like', "%{$word}%")
+                        ->orWhere('description', 'like', "%{$word}%")
+                        ->orWhere('title_bn', 'like', "%{$word}%")
+                        ->orWhere('description_bn', 'like', "%{$word}%");
+                });
+            }
+        }
+
+        if (filled($filters['category_id'] ?? null)) {
+            $query->whereIn('category_id', $this->resolveCategoryIds($filters['category_id']));
+        }
+
+        if (filled($filters['industry_id'] ?? null)) {
+            $query->where('industry_id', $filters['industry_id']);
+        }
+
+        if (filled($filters['location_id'] ?? null)) {
+            $query->whereIn('location_id', $this->resolveLocationIds($filters['location_id']));
+        }
+    }
+
+    /**
+     * A root category (no parent) also matches its direct subcategories;
+     * a subcategory matches only itself — the two-level cap means a
+     * subcategory never has children of its own to expand into.
+     *
+     * @return array<int, int>
+     */
+    protected function resolveCategoryIds(int $categoryId): array
+    {
+        $category = Category::find($categoryId);
+
+        if (! $category) {
+            return [$categoryId];
+        }
+
+        if ($category->parent_id === null) {
+            return [$category->id, ...Category::where('parent_id', $category->id)->pluck('id')->all()];
+        }
+
+        return [$category->id];
+    }
+
+    /**
+     * A division also matches every district under it and every upazila
+     * under those districts; a district also matches every upazila under
+     * it; a upazila matches only itself. Bounded at two extra queries by
+     * the fixed division -> district -> upazila depth — never recursive.
+     *
+     * @return array<int, int>
+     */
+    protected function resolveLocationIds(int $locationId): array
+    {
+        $location = Location::find($locationId);
+
+        if (! $location) {
+            return [$locationId];
+        }
+
+        if ($location->type === Location::TYPE_DISTRICT) {
+            return [$location->id, ...Location::where('parent_id', $location->id)->pluck('id')->all()];
+        }
+
+        if ($location->type === Location::TYPE_DIVISION) {
+            $districtIds = Location::where('parent_id', $location->id)->pluck('id')->all();
+            $upazilaIds = $districtIds ? Location::whereIn('parent_id', $districtIds)->pluck('id')->all() : [];
+
+            return [$location->id, ...$districtIds, ...$upazilaIds];
+        }
+
+        return [$location->id];
+    }
+
+    protected function allStatuses(): array
+    {
+        return [
+            Problem::STATUS_DRAFT, Problem::STATUS_PENDING_REVIEW, Problem::STATUS_PUBLISHED,
+            Problem::STATUS_REJECTED, Problem::STATUS_ARCHIVED,
+        ];
+    }
+
+    protected function clampPerPage(mixed $value, int $default, int $max): int
+    {
+        $perPage = (int) ($value ?: $default);
+
+        return min(max($perPage, 1), $max);
+    }
+}

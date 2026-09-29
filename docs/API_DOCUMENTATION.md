@@ -1,0 +1,308 @@
+# Jogaar Bangladesh — API Documentation
+
+Base URL: `/api/v1/`. Admin routes live under `/api/v1/admin/` and share the same versioning, but require `role` in (`admin`,`super_admin`) via middleware + policies.
+
+## 1. Response Envelope
+
+Success:
+```json
+{
+  "success": true,
+  "message": "...",
+  "data": {}
+}
+```
+
+Error:
+```json
+{
+  "success": false,
+  "message": "...",
+  "errors": {}
+}
+```
+
+Paginated list responses nest pagination meta alongside `data`:
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": [ ... ],
+  "meta": { "current_page": 1, "per_page": 20, "total": 134, "last_page": 7 }
+}
+```
+
+No stack traces or internal exception details in production responses; exceptions are logged server-side (see DEPLOYMENT.md).
+
+## 2. Authentication
+
+Laravel Sanctum, **SPA cookie-based session auth** — no bearer tokens are issued to browser clients. The full flow (CSRF cookie, session cookie, subdomain topology, SSR cookie-forwarding for Nuxt) is specified in [PROJECT_ARCHITECTURE.md §5](./PROJECT_ARCHITECTURE.md#5-authentication-architecture); this section only lists the endpoints.
+
+Every request in this table (except `GET /sanctum/csrf-cookie` and `GET /auth/me`) requires the caller to have first fetched `GET /sanctum/csrf-cookie` and to send the resulting `X-XSRF-TOKEN` header, with `credentials: 'include'` on every call.
+
+| Method | Endpoint | Notes |
+|---|---|---|
+| GET | `/sanctum/csrf-cookie` | must be called once before login/register/logout; sets `XSRF-TOKEN` + session cookie |
+| POST | `/api/v1/auth/register` | name, email, password, password_confirmation → establishes session (the new user is logged in immediately); `throttle:6,1` — `429` after 6 attempts/minute/IP (§11) |
+| POST | `/api/v1/auth/login` | establishes session (no token in the response body); rejects an `inactive` user's credentials same as a wrong password; `throttle:6,1` — `429` after 6 attempts/minute/IP (§11) |
+| POST | `/api/v1/auth/logout` | auth required, invalidates session server-side |
+| GET | `/api/v1/auth/me` | current user from session; `401` if unauthenticated/expired |
+
+`POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password`, and `POST /api/v1/auth/verify-email` are not implemented yet — not documented further until they are (email verification is not currently required anywhere in the approved architecture).
+
+Admin login reuses the same endpoints and the same session; `role` gates access to `/api/v1/admin/*` via `EnsureUserIsAdmin` middleware (`403` for an authenticated non-admin, `401` for unauthenticated).
+
+## 3. User Profile (Public)
+
+All three endpoints require `auth:sanctum` (`401` if unauthenticated) and only ever act on the caller's own account — there is no `{id}` parameter.
+
+| Method | Endpoint | Request fields | Notes |
+|---|---|---|---|
+| GET | `/api/v1/user/profile` | — | returns the caller via `UserResource` |
+| PUT | `/api/v1/user/profile` | `name`, `email` | `email` must be unique (ignoring the caller's own row); `role`/`status`/`password` are not accepted here — sending them in the body is silently ignored, not an error |
+| PUT | `/api/v1/user/password` | `current_password`, `password`, `password_confirmation` | `current_password` is verified against the stored hash (Laravel's built-in `current_password` rule); `password` must satisfy `Password::defaults()` and be confirmed |
+
+**Response (`GET`/`PUT /user/profile`):**
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": { "id": 1, "name": "...", "email": "...", "role": "user", "email_verified_at": null, "created_at": "..." }
+}
+```
+
+**Response (`PUT /user/password`):** `data` is `null` — no password data is ever returned.
+
+**Validation errors (422):** `name` (required, string, max:255), `email` (required, email, unique), `current_password` (required, must match), `password` (required, confirmed, meets password policy) — each keyed under `errors` per field, per the standard error envelope.
+
+**Session behavior after a password change:** the current device's session id is regenerated (fixation defense). Sanctum's `AuthenticateSession` middleware (already active — see PROJECT_ARCHITECTURE.md §5) transparently logs out any *other* device's session the next time it's used, since it re-validates a stored password hash on every request. No token store, no explicit "log out other devices" endpoint needed under this cookie-based architecture.
+
+## 4. Problems (Public + own) — implemented (Phase 4B — Problem Core)
+
+Full design rationale in `docs/PROBLEM_DOMAIN_DESIGN.md` (see its "Phase 4B implementation notes" section for exactly where this differs from the original design). Comments, tags, and related-problem endpoints are **not implemented** — deferred to later phases per that document. `problem_validations` (have_problem/need_solution/willing_to_pay) is **implemented** — see `docs/PROBLEM_VALIDATION_DESIGN.md`. `problem_builders` ("I'm building this" commitments) is **fully implemented** (Phase 4F.1–4F.4, public + admin visibility) — see `docs/BUILDER_DOMAIN_DESIGN.md`; there is still no Builder profile, Solution entity, `role=builder`, builder directory, or any admin action beyond read-only visibility.
+
+| Method | Endpoint | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/v1/problems` | optional | published only; filters: `search`, `category_id`, `industry_id`, `location_id`, `sort` (`published_at`\|`created_at`), `direction`, `per_page` — see `docs/PROBLEM_DISCOVERY_DESIGN.md` (Phase 4E) for full behavior: `search` is bilingual (`title`/`description`/`title_bn`/`description_bn`) and matches AND-of-words, not a whole-phrase substring; `category_id` also matches a root category's direct subcategories; `location_id` also matches every descendant under a selected division/district (bounded, non-recursive); an invalid `category_id`/`industry_id`/`location_id`/`sort` returns `422`, not silently-ignored |
+| GET | `/api/v1/problems/{slug}` | optional | published only, `404` otherwise; includes visible evidence, `validation_summary`, `is_own_problem`, `builder_count`, `builders` (`[{id, name}]` — minimal, public, no `note`/timestamps), (if authenticated) `my_signals`/`am_building`, and (Phase 5.3) `solution_count` (true total published) + `solutions` (latest 5 published only, `[{id, title, title_bn, slug, website_url, demo_url, published_at, user:{id,name}}]` — no `description`, no `status`; see `docs/SOLUTION_DOMAIN_DESIGN.md` §15) |
+| POST | `/api/v1/problems` | required | body: `{raw_submission}` (10–10000 chars) → creates `draft`, dispatches `ProcessProblemWithAi` (queued) |
+| POST | `/api/v1/problems/{id}/report` | required | body: `{reason, note?}`; problem must be `published` (`404` otherwise); one report per (problem, user) — `422` on repeat |
+| POST | `/api/v1/problems/{id}/validations` | required | body: `{signal_type, expected_budget?}`; problem must be `published` (`404` otherwise); the problem's own owner is rejected (`403`); one signal per (problem, user, signal_type) — `422` on repeat |
+| PUT | `/api/v1/problems/{id}/validations/{signalType}` | required | body: `{expected_budget}`; `signal_type` itself is immutable (change = `DELETE` + `POST`); `422` if `signalType` isn't `willing_to_pay` (only signal type with mutable data); `404` if the caller has no such signal |
+| DELETE | `/api/v1/problems/{id}/validations/{signalType}` | required | retracts the caller's own signal; idempotent — a missing signal is `200`, not `404` |
+| GET | `/api/v1/problems/{id}/validation-summary` | optional | aggregate counts only: `{have_problem, need_solution, willing_to_pay}` — no individual records, no budget aggregation in this phase (see `docs/PROBLEM_VALIDATION_DESIGN.md` §6) |
+| POST | `/api/v1/problems/{id}/builders` | required | body: `{note?}` (max 2000 chars); problem must be `published` (`404` otherwise); **self-building is allowed** (the problem's own owner may commit — deliberately the opposite rule from validations, see `docs/BUILDER_DOMAIN_DESIGN.md` §6); one commitment per (problem, user) — `422` on repeat, not a raw database error |
+| DELETE | `/api/v1/problems/{id}/builders` | required | retracts the caller's own commitment; idempotent — a missing commitment is `200`, not `404` |
+
+**The caller's own problems, any status** (`/api/v1/my/problems*`, all `auth:sanctum`) — a problem that doesn't exist or isn't the caller's own is always `404`, never `403`:
+
+| Method | Endpoint | Notes |
+|---|---|---|
+| GET | `/api/v1/my/problems` | filters: `status`, `per_page` |
+| GET | `/api/v1/my/problems/{id}` | includes `raw_submission`, `status`, `rejection_reason` — never `admin_notes` |
+| PUT | `/api/v1/my/problems/{id}` | structured fields only (`title`, `title_bn`, `description`, `description_bn`, `category_id`, `industry_id`, `location_id`, `frequency`, `severity`, `current_workaround`, `current_workaround_bn`); only while `draft`/`pending_review`, `422` otherwise |
+| DELETE | `/api/v1/my/problems/{id}` | soft delete; only while `draft`, `422` otherwise |
+| POST | `/api/v1/my/problems/{id}/submit` | `draft` → `pending_review`; `422` if not currently `draft` |
+| POST | `/api/v1/my/problems/{id}/evidence` | body: `{type, description?, url?, file?}`; `multipart/form-data` when `file` is present |
+
+**Response (`GET`/`POST /problems`, public):** `ProblemResource` — never includes `raw_submission`, `status`, or submitter identity.
+**Response (`/my/problems*`):** `OwnProblemResource` — includes `raw_submission`/`status`/`rejection_reason`, never `admin_notes`.
+
+## 5. Taxonomies / Core Reference Data (Public)
+
+Categories, Industries, and Locations are **implemented** (Core Reference Data step). Tags are not.
+
+All list/detail endpoints below are public (no auth), return **active records only**, and use the standard paginated envelope (§1) with `meta` — `per_page` defaults to 50, capped at 200 (a higher default/cap than Users' 20/100, since reference-data lists are typically consumed in bulk for dropdowns/filters, not browsed page by page).
+
+| Method | Endpoint | Query params | Notes |
+|---|---|---|---|
+| GET | `/api/v1/categories` | `per_page` | flat list, includes each row's `parent` (`whenLoaded`, null for root categories) |
+| GET | `/api/v1/categories/{slug}` | — | includes `children` (active only); `404` if the slug doesn't exist or isn't active |
+| GET | `/api/v1/industries` | `per_page` | flat list |
+| GET | `/api/v1/industries/{slug}` | — | `404` if the slug doesn't exist or isn't active |
+| GET | `/api/v1/locations` | `per_page`, `type` (`division`\|`district`\|`upazila`), `parent_id` | **flat and filterable by design** — a client loads one level of the hierarchy at a time (e.g. `?type=district&parent_id=3`) instead of the API returning the whole division→district→upazila tree in one response |
+| GET | `/api/v1/locations/{slug}` | — | includes `parent`; `404` if the slug doesn't exist or isn't active |
+
+`GET /api/v1/tags` is not implemented yet.
+
+**Resource shape** (`CategoryResource`/`IndustryResource`/`LocationResource` — one resource class per entity for both public and admin use; nothing in them is sensitive the way a user's password/role is, so no separate `Admin*Resource` was needed, unlike Users):
+
+```json
+{
+  "id": 1, "name": "E-commerce", "name_bn": "E-commerce", "slug": "e-commerce",
+  "description": null, "description_bn": null, "icon": null,
+  "parent_id": null, "status": "active", "sort_order": 0,
+  "parent": null,
+  "children": [{ "id": 2, "name": "Online Shopping", "name_bn": "...", "slug": "e-commerce-online-shopping" }],
+  "created_at": "...", "updated_at": "..."
+}
+```
+
+Locations add `type` and drop `description`/`icon`/`children` (children aren't included — see the flat-listing note above); `parent` includes `type` too.
+
+## 6. Builders & Solutions
+
+**Builders**: implemented — see §4/§5 above (`POST`/`DELETE /api/v1/problems/{id}/builders`, `builder_count`/`builders` on the Problem resource) and `docs/BUILDER_DOMAIN_DESIGN.md`. There is no `builders` profile table, no `role=builder`, no builder directory, and no `PUT`/edit endpoint — a Builder is just an authenticated `User` who created a `problem_builders` row. The rows below (list/profile/edit-profile) describe the original Phase-0 sketch and were **not** what got built; kept struck-through only for historical traceability, superseded by §4/§5.
+
+**Solutions**: backend API implemented (Phase 5.1 foundation + Phase 5.2 CRUD/workflow + Phase 5.6 signals/feedback). Full rationale, data model, and every decision's status in `docs/SOLUTION_DOMAIN_DESIGN.md` and `docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md`. No frontend for signals/feedback, admin UI, AI, collaboration, or search exists yet.
+
+| Method | Endpoint | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/v1/solutions/{slug}` | optional | published only, `404` otherwise; `{id, title, title_bn, slug, description, description_bn, website_url, demo_url, problem: {id,slug,title}, user: {id,name}, published_at, signal_summary: {interested,would_use,used,would_pay}, feedback_count, feedback: [...]}` and, if authenticated, `my_signals`/`my_feedback` — no `status`, no email/phone, no `deleted_at`. `feedback` is the latest 5 visible-only records; anonymous `{id, feedback_text, created_at}` for everyone except the Solution's own owner, who additionally sees `user: {id, name}` (never email) |
+| POST | `/api/v1/problems/{id}/solutions` | required | body: `{title, title_bn, description, description_bn, website_url?, demo_url?}`; Problem must be `published` (`404` otherwise, same not-found-not-forbidden convention as `/problems/{id}/builders`); **no prior builder commitment required** (docs/SOLUTION_DOMAIN_DESIGN.md §6/§8); `user_id`/`status`/`published_at`/`slug` are always server-set, never accepted from the client; slug generated from `title` server-side, suffix-on-collision, immutable once set |
+| GET | `/api/v1/my/solutions` | required | the caller's own solutions, any status, paginated; `?status=` filter |
+| GET | `/api/v1/my/solutions/{id}` | required | owner only — another user's solution (or a nonexistent one) is `404`, not `403` |
+| PUT | `/api/v1/my/solutions/{id}` | required (owner) | only while `draft` or `rejected` (`422` otherwise); `problem_id`/`user_id`/`status`/`published_at`/`deleted_at`/`slug` are never accepted; a title change never regenerates the slug |
+| DELETE | `/api/v1/my/solutions/{id}` | required (owner) | only while `draft` (`422` otherwise); soft delete, mirrors `DELETE /my/problems/{id}` |
+| POST | `/api/v1/my/solutions/{id}/submit` | required (owner) | `draft`\|`rejected` → `pending_review` only (`422` otherwise); `published_at` stays null |
+| GET | `/api/v1/admin/solutions` | admin | every status, paginated; `?status=` filter; `{...} + user:{id,name,email}`, still never `deleted_at` |
+| GET | `/api/v1/admin/solutions/{id}` | admin | same shape as list item |
+| POST | `/api/v1/admin/solutions/{id}/publish` | admin | `pending_review → published` only (`422` otherwise); sets `published_at` |
+| POST | `/api/v1/admin/solutions/{id}/reject` | admin | `pending_review → rejected` only (`422` otherwise); no rejection-reason field exists |
+| POST | `/api/v1/admin/solutions/{id}/archive` | admin | `published → archived` only (`422` otherwise); **admin-only**, no owner-facing archive endpoint |
+| POST | `/api/v1/solutions/{id}/signals` | required | body: `{signal_type, expected_price?}`; `signal_type` one of `interested`\|`would_use`\|`used`\|`would_pay`; Solution must be `published` (`404` otherwise); Solution's own owner blocked (`403`); duplicate `(solution,user,signal_type)` is a domain-level `422`, not a raw DB error; `expected_price` (whole BDT) only ever persists for `would_pay`, silently ignored otherwise (same convention as `problem_validations.expected_budget`) |
+| PUT | `/api/v1/solutions/{id}/signals/{signalType}` | required (signaler) | body: `{expected_price}`; only `would_pay` has updatable data (`422` otherwise); a missing signal is `404` |
+| DELETE | `/api/v1/solutions/{id}/signals/{signalType}` | required (signaler) | retracts; idempotent — a missing signal is `200`, not `404` |
+| POST | `/api/v1/solutions/{id}/feedback` | required | body: `{feedback_text}` (max 2000 chars); one record per `(solution,user)` — a second call is a domain-level `422`; Solution must be `published` (`404` otherwise); Solution's own owner blocked (`403`) |
+| PUT | `/api/v1/solutions/{id}/feedback` | required (author) | body: `{feedback_text}`; edits the caller's own record in place regardless of its current `visible`/`hidden` status; a missing record is `404` |
+| DELETE | `/api/v1/solutions/{id}/feedback` | required (author) | deletes the caller's own record; idempotent |
+| PUT | `/api/v1/admin/solutions/{id}/feedback/{feedbackId}/status` | admin | body: `{status: visible\|hidden}`; mirrors `PUT /admin/problems/{problemId}/evidence/{evidence}/status` exactly |
+
+Admin's `GET /api/v1/admin/solutions/{id}` additionally returns `signal_summary` (same shape as public), `would_pay_prices` (admin-only — a plain array of raw amounts, e.g. `[500, 1200]`, deliberately never attached to a user identity, per `docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md` §10), `feedback_count` (visible-only), and the full `feedback` list including hidden records with `user: {id, name, email}` attached. No per-user signal identity (who gave which signal) is exposed anywhere, including to admin.
+
+No `PATCH .../status` or any generic status-mutation endpoint exists — every transition is its own named action, a deliberate divergence from `/admin/problems/{id}/status`. No admin content-edit endpoint exists (unlike Problem's `PUT /admin/problems/{id}`) — admin's only actions on a Solution are view/publish/reject/archive.
+
+## 7. Search
+
+**Implemented** (Phase 5.11). LIKE-based (not full-text/`MATCH...AGAINST`) across published Problems and active Categories/Industries/Locations — no `tags` table exists anywhere in this schema, so the "tags" mentioned in this section's earlier wording was never accurate and has been removed; search is scoped to the four entities that actually exist. Abstracted behind `App\Services\Search\SearchServiceInterface`, bound to the sole implementation `App\Services\Search\MysqlSearchService` in `AppServiceProvider::register()`, so a dedicated engine (e.g. Meilisearch) can be swapped in later without any controller or frontend contract change. Solutions are deliberately excluded from search results — see `docs/SOLUTION_DOMAIN_DESIGN.md`.
+
+| Method | Endpoint | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/v1/search?q=&per_type=` | none | Public. `q` is optional — an absent/blank/whitespace-only query returns the empty-result shape for every type, not an error and not "show everything" (a deliberate difference from `/problems`' own listing-endpoint default, since this is a dedicated results view, not a browse page). `per_type` defaults to 10, clamps to [1, 50]. |
+
+Search is bilingual and multi-word AND (every whitespace-separated word in `q` must appear in at least one of an entity's searchable columns — Problems: `title`/`description`/`title_bn`/`description_bn`; Categories/Industries/Locations: `name`/`name_bn`), mirroring `ProblemService`'s own search semantics exactly. Only `Problem::published()` and `Category`/`Industry`/`Location::active()` rows are matched.
+
+Response shape — grouped by type, not a single merged/ranked list (there is no relevance scoring):
+
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "problems": { "total": 3, "items": [ /* ProblemResource shape */ ] },
+    "categories": { "total": 1, "items": [ { "id": 7, "name": "...", "name_bn": "...", "slug": "...", "type": "category" } ] },
+    "industries": { "total": 0, "items": [] },
+    "locations": { "total": 0, "items": [] }
+  }
+}
+```
+
+Each group's `items` is capped at `per_type`; `total` is the true count regardless of the cap, so a caller can show "N more — refine your search."
+
+## 8. Notifications
+
+Not implemented yet.
+
+| Method | Endpoint | Auth |
+|---|---|---|
+| GET | `/api/v1/notifications` | required |
+| POST | `/api/v1/notifications/{id}/read` | required |
+| POST | `/api/v1/notifications/read-all` | required |
+
+## 9. CMS (Public)
+
+Not implemented yet.
+
+| Method | Endpoint |
+|---|---|
+| GET | `/api/v1/pages/{slug}` |
+| GET | `/api/v1/faqs` |
+
+## 10. Admin API (`/api/v1/admin/*`, role-gated)
+
+Every route below requires `auth:sanctum` + the `admin` middleware (`EnsureUserIsAdmin`): `401` unauthenticated, `403` authenticated but not `admin`/`super_admin`.
+
+### 10.1 User Management (implemented)
+
+| Method | Endpoint | Request fields | Notes |
+|---|---|---|---|
+| GET | `/api/v1/admin/users` | query: `page`, `per_page` (max 100), `search`, `role`, `status`, `sort`, `direction` | `search` matches `name` or `email` (`LIKE`); `role`/`status` filter on exact value, silently ignored if not a valid value; `sort` is whitelisted to `created_at` only — no other column can be passed; `direction` is `asc` or `desc` (default `desc`) |
+| GET | `/api/v1/admin/users/{id}` | — | 404 if the user doesn't exist |
+| PUT | `/api/v1/admin/users/{id}/status` | `status` (`active`\|`inactive`) | `422` if this would deactivate the last active `super_admin` |
+| PUT | `/api/v1/admin/users/{id}/role` | `role` (`user`\|`admin`\|`super_admin`) | `403` if the acting admin is not a `super_admin` and the change involves `super_admin` (granting *or* revoking it, including on their own account); `422` if this would demote the last active `super_admin` |
+
+List/detail responses use `AdminUserResource`: `id`, `name`, `email`, `role`, `status`, `created_at`, `updated_at` — never `password` or `remember_token`.
+
+### 10.2 Core Reference Data (implemented)
+
+Same shape for Categories, Industries, and Locations. No `DELETE` endpoint anywhere — deactivate (`PUT .../status`) instead; see docs/DATABASE_DESIGN.md.
+
+| Method | Endpoint | Request fields | Notes |
+|---|---|---|---|
+| GET | `/api/v1/admin/categories` | query: `page`, `per_page` (max 100), `search`, `status`, `parent_id`, `sort`, `direction` | `search` matches `name` or `name_bn`; `sort` whitelisted to `sort_order`\|`name`\|`created_at` (default `sort_order`) |
+| POST | `/api/v1/admin/categories` | `name`, `name_bn`, `slug?`, `description?`, `description_bn?`, `icon?`, `parent_id?`, `status?`, `sort_order?` | omit `slug` to auto-generate it from `name`; `parent_id` must reference a root category (`422` otherwise) |
+| GET | `/api/v1/admin/categories/{id}` | — | includes `children` (all statuses, unlike the public detail endpoint) |
+| PUT | `/api/v1/admin/categories/{id}` | same as POST | `422` if `parent_id` is the category's own id, or if it already has subcategories |
+| PUT | `/api/v1/admin/categories/{id}/status` | `status` (`active`\|`inactive`) | |
+| GET | `/api/v1/admin/industries` | query: `page`, `per_page`, `search`, `status`, `sort`, `direction` | same `sort` whitelist as categories |
+| POST | `/api/v1/admin/industries` | `name`, `name_bn`, `slug?`, `description?`, `description_bn?`, `status?`, `sort_order?` | |
+| GET | `/api/v1/admin/industries/{id}` | — | |
+| PUT | `/api/v1/admin/industries/{id}` | same as POST | |
+| PUT | `/api/v1/admin/industries/{id}/status` | `status` (`active`\|`inactive`) | |
+| GET | `/api/v1/admin/locations` | query: `page`, `per_page`, `search`, `status`, `type`, `parent_id`, `sort`, `direction` | same `sort` whitelist |
+| POST | `/api/v1/admin/locations` | `name`, `name_bn`, `slug?`, `type`, `parent_id?`, `status?`, `sort_order?` | `parent_id` must match `type`'s required parent type (division→none, district→division, upazila→district), `422` otherwise |
+| GET | `/api/v1/admin/locations/{id}` | — | |
+| PUT | `/api/v1/admin/locations/{id}` | same as POST | `422` if changing `type` while the location has children |
+| PUT | `/api/v1/admin/locations/{id}/status` | `status` (`active`\|`inactive`) | |
+
+An auto-generated slug (POST/PUT with `slug` omitted) that would collide with an existing one returns `422` on `slug` rather than a database error — the caller can retry with an explicit slug.
+
+### 10.3 Problem Moderation (implemented — Phase 4B)
+
+| Method | Endpoint | Request fields | Notes |
+|---|---|---|---|
+| GET | `/api/v1/admin/problems` | query: `page`, `per_page`, `search`, `status`, `category_id`, `industry_id`, `location_id`, `sort` (`published_at`\|`created_at`), `direction` | all statuses |
+| GET | `/api/v1/admin/problems/{id}` | — | `AdminProblemResource`: raw_submission, admin_notes, evidence, reports, reviewer, `validation_summary` (aggregate counts only — no individual validations list/endpoint exists, per `docs/PROBLEM_VALIDATION_DESIGN.md` §15), `builder_count`/`builders` (`[{id, name, note}]` — richer than the public shape by `note` only, read-only, no admin action exists to remove/edit a commitment, per `docs/BUILDER_DOMAIN_DESIGN.md` §11) |
+| PUT | `/api/v1/admin/problems/{id}` | structured fields, same set as the owner's `PUT /my/problems/{id}` | any status; never touches `raw_submission` |
+| PUT | `/api/v1/admin/problems/{id}/status` | `status` (`published`\|`rejected`\|`archived`), `reason` (required if `rejected`) | whitelisted target status, current-status-validated: `pending_review`→`published`/`rejected`, `published`→`archived` only; `422` on any other transition |
+| GET | `/api/v1/admin/problems/{id}/evidence` | — | all evidence (visible + hidden) |
+| POST | `/api/v1/admin/problems/{id}/evidence` | `type`, `description?`, `url?`, `file?` | admin-added evidence |
+| PUT | `/api/v1/admin/problems/{id}/evidence/{evidenceId}` | `type?`, `description?`, `url?` | |
+| PUT | `/api/v1/admin/problems/{id}/evidence/{evidenceId}/status` | `status` (`visible`\|`hidden`) | no delete endpoint |
+| GET | `/api/v1/admin/problem-reports` | query: `page`, `per_page`, `status` | |
+| GET | `/api/v1/admin/problem-reports/{id}` | — | |
+| PUT | `/api/v1/admin/problem-reports/{id}/status` | `status` (`open`\|`reviewed`\|`dismissed`) | sets `resolved_by`/`resolved_at` when leaving `open` |
+| GET | `/api/v1/admin/problems/{id}/ai-suggestions` | — | latest completed `ai_jobs` row per `request_type` (only `structuring` exists today) |
+| POST | `/api/v1/admin/problems/{id}/ai-suggestions` | — | re-runs structuring; creates a new `ai_jobs` row, never edits a prior one |
+| POST | `/api/v1/admin/problems/{id}/ai-suggestions/{field}/accept` | — | `field` whitelisted to `Problem::STRUCTURED_FIELDS`; copies the suggested value into the Problem record, never touches `raw_submission` |
+
+`is_featured`/`duplicate_of_id` (feature toggle, merge-into-duplicate) are **not implemented** — see `PROBLEM_DOMAIN_DESIGN.md`'s Phase 4B implementation notes for why.
+
+### 10.4 Not implemented yet
+
+| Method | Endpoint | Notes |
+|---|---|---|
+| GET | `/api/v1/admin/dashboard` | aggregate stats (§ ADMIN_MODULES.md) |
+| GET/POST/PUT/DELETE | `/api/v1/admin/tags` `/{id}` | CRUD |
+| GET/PUT/DELETE | `/api/v1/admin/comments` `/{id}` | moderate |
+| GET | `/api/v1/admin/builders` | not implemented — a dedicated builder-directory screen; today's read-only builder visibility lives inside `/admin/problems/{id}` instead (§10.3, `docs/BUILDER_DOMAIN_DESIGN.md`) |
+| GET/POST | `/api/v1/admin/solutions*` | **implemented** — see §6 above (`docs/SOLUTION_DOMAIN_DESIGN.md`). No admin UI exists yet, backend only. |
+| GET/POST/PUT | `/api/v1/admin/ai/providers` `/{id}` | manage AI provider config — the `ai_providers` table and one seeded `stub` row exist (§4B), but this management screen/endpoint set doesn't |
+| GET | `/api/v1/admin/ai/jobs` | general-purpose AI job list/inspect screen across every entity type — `GET /admin/problems/{id}/ai-suggestions` (§10.3) covers the Problem review screen's need today |
+| POST | `/api/v1/admin/ai/jobs/{id}/retry` | |
+| GET/POST/PUT/DELETE | `/api/v1/admin/cms/pages`, `/faqs` `/{id}` | CRUD |
+| GET/PUT | `/api/v1/admin/settings` | key-value config, incl. scoring weights |
+| GET | `/api/v1/admin/analytics/*` | traffic + product analytics |
+| GET | `/api/v1/admin/audit-logs` | |
+
+## 11. Rate Limiting
+
+- Public write endpoints (submit problem, comment, validate, report): throttled per-user/IP (e.g. `throttle:submissions`).
+- Auth endpoints: throttled against brute force (`throttle:6,1`) — **implemented (Phase 5.7)** on `POST /auth/login` and `POST /auth/register` only (Laravel's built-in `ThrottleRequests`, keyed by IP for these guest routes; no named `RateLimiter` needed). Every attempt counts, including failed validation and CSRF-rejected ones. A throttled request returns `429` in the standard envelope: `{success: false, message: "Too many attempts. Please try again later.", errors: {}}` (via a `ThrottleRequestsException` render handler in `bootstrap/app.php`, alongside the existing validation/401/403 handlers). `POST /auth/logout` is not throttled. The other throttles listed here remain unimplemented.
+- AI-triggering endpoints are queued, not synchronous, so rate limiting protects the queue, not the request itself.
+
+## 12. Conventions
+
+- All list endpoints paginate (default 20, max 100).
+- All timestamps in ISO 8601, UTC, converted client-side for display.
+- Bilingual fields (`title`/`title_bn`, etc.) are always both returned by Resources; the frontend picks the active locale field, so no `?locale=` query param is needed for content — only UI strings are locale-switched client-side.

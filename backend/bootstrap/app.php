@@ -1,0 +1,81 @@
+<?php
+
+use App\Http\Middleware\EnsureUserIsAdmin;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        // Enables Sanctum SPA cookie auth for the stateful domains listed
+        // in config/sanctum.php — see docs/PROJECT_ARCHITECTURE.md §5.
+        $middleware->statefulApi();
+
+        $middleware->alias([
+            'admin' => EnsureUserIsAdmin::class,
+        ]);
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+        );
+
+        // Keep every API error on the documented {success,message,errors}
+        // envelope — see docs/API_DOCUMENTATION.md §1.
+        $exceptions->render(function (ValidationException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                    'errors' => $e->errors(),
+                ], $e->status);
+            }
+        });
+
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthenticated.',
+                    'errors' => (object) [],
+                ], 401);
+            }
+        });
+
+        // Laravel converts Illuminate\Auth\Access\AuthorizationException into
+        // this Symfony exception before any renderable callback runs (see
+        // Handler::prepareException()), so this is the type to intercept.
+        $exceptions->render(function (AccessDeniedHttpException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage() ?: 'This action is unauthorized.',
+                    'errors' => (object) [],
+                ], 403);
+            }
+        });
+
+        // Phase 5.7 — brute-force throttling on /auth/login and
+        // /auth/register (docs/API_DOCUMENTATION.md §11) needs the same
+        // envelope as every other API error.
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Too many attempts. Please try again later.',
+                    'errors' => (object) [],
+                ], 429);
+            }
+        });
+    })->create();

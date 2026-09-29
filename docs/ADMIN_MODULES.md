@@ -1,0 +1,126 @@
+# Jogaar Bangladesh — Admin Panel Module Map (Vue 3 / Vite)
+
+Internal tool, English-only UI, SPA behind auth (`role` in `admin`,`super_admin`). Optimized for clarity and speed of moderation, not visual polish.
+
+## 1. Route Map
+
+| Route | Module | Notes |
+|---|---|---|
+| `/login` | Auth | admin login; guest-only, router-guarded — **implemented** (Phase 5.10, see §5.1) |
+| `/` | Dashboard | KPI overview |
+| `/problems` | Problems | list, filter by status/category/industry — **implemented** |
+| `/problems/:id` | Problem detail/edit | review raw submission, AI suggestions, evidence, reports, builder commitments (read-only); approve/reject/archive — **implemented**; feature/merge not yet (see §3) |
+| `/categories` | Categories | list, search, filter by status/parent — **implemented** |
+| `/categories/new`, `/categories/:id` | Category form (create/edit) | incl. parent picker (root categories only) — **implemented** |
+| `/industries` | Industries | list, search, filter by status — **implemented** |
+| `/industries/new`, `/industries/:id` | Industry form (create/edit) | **implemented** |
+| `/locations` | Locations | list, search, filter by status/type — **implemented** |
+| `/locations/new`, `/locations/:id` | Location form (create/edit) | type-dependent parent picker (division→none, district→division, upazila→district) — **implemented** |
+| `/tags` | Tags | CRUD, merge duplicates |
+| `/users` | Users | list, search (name/email), filter (role/status), sort by created_at — **implemented** |
+| `/users/:id` | User detail | view + activate/deactivate + change role — **implemented**; activity/submissions/validations panels arrive once Problems exists |
+| `/builders` | Builders | list, verify |
+| `/builders/:id` | Builder detail | |
+| `/solutions` | Solutions | list, filter by status — **implemented** (Phase 5.9) |
+| `/solutions/:id` | Solution detail | description/links, signal counts + `would_pay` prices (read-only), feedback list with hide/unhide, publish/reject/archive — **implemented** (Phase 5.9); see §3.4 |
+| `/comments` | Comments | moderation queue |
+| `/problem-reports` | Reports | open/reviewed/dismissed queue for `problem_reports` — **implemented** |
+| `/ai` | AI overview | job queue status, provider config |
+| `/ai/providers` | AI Providers | CRUD, set default per request type — `ai_providers` table exists (one seeded `stub` row), this management screen doesn't yet |
+| `/ai/jobs` | AI Jobs | general cross-entity job list/retry screen — the Problem review screen's own AI panel (§3) covers today's one use case |
+| `/cms/pages` | CMS Pages | CRUD |
+| `/cms/faqs` | FAQs | CRUD |
+| `/settings` | Settings | scoring weights, feature flags, general config |
+| `/analytics` | Analytics | traffic + product analytics |
+| `/admin-users` | Admin Management | manage admin accounts, roles |
+| `/audit-log` | Audit Log | read-only history of admin actions |
+
+## 2. Dashboard KPIs
+
+Total users · Total problems · Published problems · Pending problems · Validated problems · Builders · Solutions (count only — not implemented; the `/solutions` list/detail module itself is implemented, see §3.4) · Page views · Problem submissions · Problem validations · "Need solution" count · "Would pay" count · Top categories · Top locations · Trending problems.
+
+All sourced from `/api/v1/admin/dashboard`, which aggregates from `analytics_daily_stats` + live counts (cached briefly in Redis to avoid recomputation on every dashboard load).
+
+## 3. Problem Review Workflow — implemented (Phase 4B)
+
+Backend: `GET/PUT /api/v1/admin/problems*` (API_DOCUMENTATION.md §10.3), gated by `auth:sanctum` + `admin`. Full rationale in `docs/PROBLEM_DOMAIN_DESIGN.md`.
+
+`ProblemDetail.vue` is a thin orchestrator over seven sub-components (`modules/problems/components/`), each reading `useProblemsStore().current` and calling the store's own actions — exactly the split recommended ahead of time, since this is the one screen in the admin panel genuinely too complex for one file:
+
+1. **`ProblemRawSubmission.vue`** — `raw_submission`, read-only, always visible.
+2. **`ProblemAiSuggestions.vue`** — the latest completed `ai_jobs` row(s), each suggested field shown with an "AI suggested" badge and a one-click **Accept** button (`POST .../ai-suggestions/{field}/accept`); a **Re-run AI** button dispatches a fresh job. Only `structuring` exists today — the panel is written to just as naturally show more `request_type`s once later phases add them.
+3. **`ProblemStructuredData.vue`** — the editable structured fields (title/title_bn, description/description_bn, category, industry, location, frequency, severity, current_workaround) — `PUT .../problems/{id}`.
+4. **`ProblemEvidenceList.vue`** — existing evidence (visible/hidden), a hide/unhide toggle per item, and a form to add new evidence as the admin.
+5. **`ProblemReportsList.vue`** — reports filed against this problem (read-only summary; full triage happens in the `/problem-reports` queue, §3.3).
+6. **`ProblemBuilders.vue`** (Phase 4F.4) — supply-side "I'm building this" commitments, read-only: total count, each committed builder's name, and their optional `note` — visible to admins only, never the public (`docs/BUILDER_DOMAIN_DESIGN.md` §11). No admin action exists here — no remove/edit/approve/reject — visibility only, same as evidence/reports are otherwise moderated through their own dedicated actions, not this panel.
+7. **`ProblemModerationPanel.vue`** — status actions, gated by the problem's current status: **Approve & Publish** and **Reject** (with a required reason) while `pending_review`; **Archive** while `published`; nothing while `draft`/`rejected`/`archived` (no admin action is defined for a still-`draft` problem in this phase — the owner submits it first).
+
+This screen is what makes the "AI output is never auto-published truth" rule operational — every AI field is visibly a suggestion until an admin accepts it, and accepting one never touches `raw_submission`.
+
+**Not implemented this phase** (see `PROBLEM_DOMAIN_DESIGN.md`'s Phase 4B implementation notes): Feature toggle and Merge-into-duplicate actions — `is_featured`/`duplicate_of_id` aren't even columns yet, since nothing in this phase's approved API surface operationalizes either. Opportunity score breakdown — those columns don't exist yet either (needs the AI opportunity pipeline + `settings` weights).
+
+## 3.3 Reports Queue — implemented (Phase 4B)
+
+`/problem-reports` (`modules/reports/`, a separate module from `modules/problems/` since it's a cross-problem queue, not scoped to one problem being reviewed): a filterable-by-status table (open/reviewed/dismissed) with a link back to each report's problem, and **Mark reviewed**/**Dismiss** actions on open reports. Backend: `GET/PUT /api/v1/admin/problem-reports*`.
+
+## 3.1 User Management (implemented — backend + minimal admin UI)
+
+Backend: `GET/PUT /api/v1/admin/users*` (API_DOCUMENTATION.md §10.1), gated by `auth:sanctum` + the `admin` middleware.
+
+- **List** (`/users`): paginated table — name, email, role, status, created_at. Search box (name/email), role filter, status filter. No relationship data loaded (no problems/submissions yet).
+- **Detail** (`/users/:id`): the same fields plus two actions — "Activate/Deactivate" and a role `<select>` (user/admin/super_admin).
+- **Role change rules the UI must respect** (already enforced server-side, but the UI should reflect them rather than let an admin hit a 403/422):
+  - Only a `super_admin` can grant or revoke the `super_admin` role — a plain `admin`'s role `<select>` should not offer `super_admin` as an option at all.
+  - The last active `super_admin` cannot be demoted or deactivated — disable both actions on that one row (the API returns `422` with a clear message if attempted anyway; the UI should surface it, not just prevent the click).
+- Deactivating a user does **not** delete them — there is no delete action in this step.
+
+## 3.2 Core Reference Data — Categories, Industries, Locations (implemented)
+
+Backend: `GET/POST/PUT /api/v1/admin/{categories,industries,locations}*` (API_DOCUMENTATION.md §10.2). Same list/detail/status pattern as Users, plus a create/edit form per entity (`CategoryForm.vue`, `IndustryForm.vue`, `LocationForm.vue` — one component handles both create and edit, switching on whether an `id` prop is present).
+
+- **List** screens: paginated table, search (name/name_bn), status filter, plus an entity-specific filter — Categories filters by parent, Locations filters by type.
+- **Category form**: name, name_bn, slug (optional, auto-generated), description, description_bn, icon, parent (a `<select>` of *root categories only* — the two-level cap means anything else is rejected server-side anyway; see DATABASE_DESIGN.md), status, sort_order.
+- **Location form**: name, name_bn, slug (optional), **type** (division/district/upazila), and a parent `<select>` whose options change with type — hidden entirely for `division` (no parent allowed), populated with divisions for `district`, with districts for `upazila`. Changing type client-side clears the previously-selected parent, since a parent valid for one type is never valid for another.
+- No delete action anywhere in this step — same deactivate-instead-of-delete convention as Users.
+- These three modules are also where `components/ui/StatusBadge.vue` and `components/ui/Pagination.vue` were extracted (see §4) — Users' list/detail views were retrofitted to use them too, so there's exactly one status-pill and one pagination implementation across the whole admin panel.
+
+## 3.4 Solutions — implemented (Phase 5.9)
+
+Backend: `GET /api/v1/admin/solutions*`, `POST /admin/solutions/{id}/{publish,reject,archive}`, `PUT /admin/solutions/{id}/feedback/{feedbackId}/status` (API_DOCUMENTATION.md §6), gated by `auth:sanctum` + `admin`. Full domain rationale in `docs/SOLUTION_DOMAIN_DESIGN.md` and `docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md`.
+
+`SolutionsList.vue` (`/solutions`) follows the exact `ProblemsList.vue`/`ReportsList.vue` pattern — paginated table (title, problem link, owner, status as plain text, submitted/published dates), a status `<select>` filter only (no search box — `SolutionService::listAdmin()` doesn't support one server-side, so none was added client-side), reuses `components/ui/Pagination.vue`. Status is rendered as plain text, **not** `StatusBadge.vue` — that component is a binary active/inactive pill used only by Users/Categories/Industries/Locations; Solution's five-value lifecycle (`draft`/`pending_review`/`published`/`rejected`/`archived`) mirrors Problem's own, which also renders its status as plain text/a plain span rather than `StatusBadge.vue`, for the same reason.
+
+`SolutionDetail.vue` (`/solutions/:id`) is a thin orchestrator, matching `ProblemDetail.vue`'s own structure, over three sub-components (`modules/solutions/components/`):
+1. **`SolutionSignalSummary.vue`** — read-only aggregate signal counts (`interested`/`would_use`/`used`/`would_pay`) and the admin-only `would_pay_prices` list (plain amounts, never attached to a user identity, per `docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md` §10). No action exists here — signals have no moderation surface at all.
+2. **`SolutionFeedbackModeration.vue`** — the full feedback list including hidden records, author `{name, email}`, and a per-row Hide/Unhide toggle — mirrors `ProblemEvidenceList.vue`'s exact status-toggle interaction (button label flips, `confirm:true` only on the hide direction). No dedicated `/admin/solutions/{id}/feedback` queue route was built — moderation stays on this same detail screen, mirroring how Builder visibility (§3 item 6) and this section's own earlier "visibility lives on the existing detail response" precedent already established.
+3. **`SolutionModerationPanel.vue`** — status-gated actions: **Publish** and **Reject** while `pending_review`; **Archive** while `published`; nothing otherwise. Mirrors `ProblemModerationPanel.vue`'s exact gating logic — **with one confirmed divergence**: `SolutionService::reject()` accepts no reason parameter at all (`solutions` has no `rejection_reason` column, a deliberate Phase 5.2 decision — see `docs/SOLUTION_DOMAIN_DESIGN.md` §12), so unlike `ProblemModerationPanel.vue`'s reject flow, no reason input exists here; adding one would silently discard whatever the admin typed.
+
+No new authentication/router guard was added — like every other admin route, `/solutions*` has no client-side route guard (none exists anywhere in this router; access control is entirely the backend's `admin` middleware, returning `403` for an authenticated non-admin). Confirmed this matches the existing, universal pattern rather than an oversight specific to this module.
+
+## 4. Component Conventions
+
+Full convention (module structure, Pinia, Tailwind, API layer, UI kit decision) is documented once, in [PROJECT_ARCHITECTURE.md §7](./PROJECT_ARCHITECTURE.md#7-frontend-conventions) — this section only notes admin-specific application of it.
+
+- Tailwind utility classes on plain HTML; no component library installed (§7.7 — revisit only if a screen's complexity genuinely outgrows plain markup).
+- `components/ui/StatusBadge.vue` and `components/ui/Pagination.vue` are the two genuinely shared pieces, used by all four list/detail modules (Users, Categories, Industries, Locations). They were extracted once a *second* module needed the same pattern, not before (§3.1 originally deferred this — Core Reference Data is what crossed the threshold). A generic `DataTable` was deliberately **not** built: each module's columns differ enough (Users: role/email; Categories: parent/sort_order; Locations: type/parent) that a slot-based generic table would need more conditional complexity than the plain per-module `<table>` markup it would replace.
+- **Pinia owns list/detail/save state and the API calls that produce it** (Phase 4A.1 refactor — see PROJECT_ARCHITECTURE.md §7.0/§7.2): each of Users/Categories/Industries/Locations/Problems/Reports has its own `modules/<name>/stores/<name>.js`, plus `modules/auth/stores/auth.js` (current admin user) and `stores/common.js` (active categories/industries/locations, for any read-only lookup — including the Problems list/detail filters and pickers, §3). Views no longer call the API client directly — they call store actions and render store state. List/filter *input* state (search box, status/role/type filters, current page) still stays local `ref`/`reactive` in the view that owns it — only the fetch itself moved into the store.
+- `modules/problems/` (seven sub-components, §3) and, as of Phase 5.9, `modules/solutions/` (`SolutionModerationPanel.vue`/`SolutionSignalSummary.vue`/`SolutionFeedbackModeration.vue`, §3.4) are the two modules with their own `components/` folder — every other module's views stayed simple enough to be self-contained. `confirm:true` is used for publish/reject/archive and for hiding evidence/feedback (§7.5/§7.6 of PROJECT_ARCHITECTURE.md), matching the status-toggle pattern from Users/Categories/Industries/Locations.
+
+## 5. Authorization
+
+- Role-based to start: `admin` (day-to-day moderation) vs `super_admin` (settings, AI provider credentials, admin user management, audit log).
+- Enforced server-side — route-level via the `admin` middleware (`EnsureUserIsAdmin`), action-level (e.g. the super-admin-role rules in §3.1) inside the relevant Service class (`UserService` for user management). The admin UI hides actions the current role can't perform, but the API is the authoritative gate regardless of what the UI shows.
+
+### 5.1 Login page & router guard — implemented (Phase 5.10)
+
+`/login` (`modules/auth/views/Login.vue`) — email + password, calls the existing `authStore.login()`. On success:
+- If the authenticated account is **not** `admin`/`super_admin` (`authStore.isAdmin` false), the session is immediately logged back out (`authStore.logout()`) and a plain "This account does not have access to the admin panel." message is shown — the account itself authenticated correctly, it just isn't one with admin access, so it isn't left sitting in an authenticated-but-unauthorized state.
+- Otherwise, redirects to `?redirect=` if it's a same-origin relative path (absolute/protocol-relative URLs rejected, falls back to `/`) — mirrors the public frontend's `pages/login.vue` `safeRedirectTarget()` logic exactly (Phase 5.7), adapted to Vue Router.
+
+`router/index.js` gains a global `router.beforeEach` guard — **one blanket rule**, not per-route meta, because every registered route except `/login` genuinely requires an authenticated admin (confirmed by reading the full route list, not assumed): resolves `authStore.fetchUser()` once if not already `loaded`, then redirects a guest/non-admin to `/login?redirect=<intended path>` for any non-login route, and redirects an authenticated admin away from `/login` to `/` (a non-admin who reached `/login` while already authenticated via the shared session cookie is deliberately **not** redirected away, to avoid a loop against the rule above — they can still use the login form to sign in as a different, admin account).
+
+**This is a UX/routing correctness fix, not a new security boundary** — `/api/v1/admin/*`'s existing `auth:sanctum` + `admin` middleware (confirmed via live testing: `401` for a guest, `403` for an authenticated non-admin) remains the only real enforcement; the guard only stops the SPA from rendering a view it already knows will fail its own API calls.
+
+**`fetchUser()` ownership moved from `App.vue`'s `onMounted` into the guard** — the two were not reliably ordered (Vue Router's initial navigation isn't tied to when the root component finishes mounting), so resolving the session in both places risked a race and a duplicate `/auth/me` call. The guard is now the single place that decides "has the session been resolved yet"; `App.vue` no longer calls `fetchUser()` itself.
+
+`App.vue` hides the header/`AppNav.vue` chrome on the `/login` route (`v-if` keyed off the route name) — a login screen inside the same nav shell as the app it's gating was the wrong UX. `AppNav.vue` gained a Logout link (visible only when authenticated) that calls `authStore.logout()` then navigates to `/login`.

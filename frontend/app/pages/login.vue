@@ -1,0 +1,81 @@
+<script setup>
+definePageMeta({ middleware: ['guest'] })
+
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
+
+const form = reactive({ email: '', password: '' })
+
+/**
+ * Only a same-origin relative path is a valid redirect target — reject
+ * anything that could send a user off-site (absolute URLs, protocol-
+ * relative "//host" URLs, or a non-string value).
+ */
+function safeRedirectTarget() {
+  const target = route.query.redirect
+
+  if (typeof target !== 'string' || !target.startsWith('/') || target.startsWith('//')) {
+    return '/'
+  }
+
+  return target
+}
+
+async function submit() {
+  const result = await authStore.login({ email: form.email, password: form.password })
+  if (result.success) router.push(safeRedirectTarget())
+}
+
+useSeoMeta({ title: t('auth.login_title') })
+</script>
+
+<template>
+  <div class="max-w-sm mx-auto px-4 py-8">
+    <h1 class="text-2xl font-semibold mb-6">{{ t('auth.login_title') }}</h1>
+
+    <form class="flex flex-col gap-3" @submit.prevent="submit">
+      <label class="flex flex-col gap-1 text-sm font-semibold" for="login-email">
+        {{ t('auth.email_label') }}
+        <input
+          id="login-email"
+          v-model="form.email"
+          type="email"
+          required
+          autocomplete="email"
+          class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        />
+      </label>
+      <p v-if="authStore.errors.email" class="text-red-600 text-sm" role="alert">{{ authStore.errors.email[0] }}</p>
+
+      <label class="flex flex-col gap-1 text-sm font-semibold" for="login-password">
+        {{ t('auth.password_label') }}
+        <input
+          id="login-password"
+          v-model="form.password"
+          type="password"
+          required
+          autocomplete="current-password"
+          class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        />
+      </label>
+      <p v-if="authStore.errors.password" class="text-red-600 text-sm" role="alert">{{ authStore.errors.password[0] }}</p>
+
+      <button
+        type="submit"
+        :disabled="authStore.loading"
+        class="rounded-md bg-emerald-600 px-5 py-2 font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-1"
+      >
+        {{ authStore.loading ? t('auth.logging_in') : t('auth.login_button') }}
+      </button>
+    </form>
+
+    <p class="mt-4 text-sm text-gray-600">
+      {{ t('auth.no_account_yet') }}
+      <NuxtLink :to="`/register?redirect=${encodeURIComponent(safeRedirectTarget())}`" class="text-emerald-700 hover:underline">
+        {{ t('auth.register_link') }}
+      </NuxtLink>
+    </p>
+  </div>
+</template>

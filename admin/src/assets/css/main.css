@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+
+/*
+ * Global styles beyond Tailwind utilities go here — keep this file small.
+ * Anything specific to one module/component belongs next to it instead
+ * (see docs/PROJECT_ARCHITECTURE.md — Frontend Conventions).
+ */
+
+body {
+  color-scheme: light;
+}

@@ -1,0 +1,111 @@
+<?php
+
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\IndustryController;
+use App\Http\Controllers\Api\V1\LocationController;
+use App\Http\Controllers\Api\V1\MyProblemController;
+use App\Http\Controllers\Api\V1\MySolutionController;
+use App\Http\Controllers\Api\V1\ProblemBuilderController;
+use App\Http\Controllers\Api\V1\ProblemController;
+use App\Http\Controllers\Api\V1\ProblemValidationController;
+use App\Http\Controllers\Api\V1\SearchController;
+use App\Http\Controllers\Api\V1\SolutionController;
+use App\Http\Controllers\Api\V1\SolutionFeedbackController;
+use App\Http\Controllers\Api\V1\SolutionSignalController;
+use App\Http\Controllers\Api\V1\UserController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Public API (/api/v1/*)
+|--------------------------------------------------------------------------
+|
+| Loaded with the "v1" prefix by routes/api.php. Module routes are added
+| here as each module is implemented — see docs/API_DOCUMENTATION.md for
+| the full endpoint list (Tags, Builders, Solutions, Search, Notifications, CMS).
+*/
+
+// Brute-force protection — see docs/API_DOCUMENTATION.md §11.
+Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
+
+Route::get('/categories', [CategoryController::class, 'index']);
+Route::get('/categories/{slug}', [CategoryController::class, 'show']);
+
+Route::get('/industries', [IndustryController::class, 'index']);
+Route::get('/industries/{slug}', [IndustryController::class, 'show']);
+
+Route::get('/locations', [LocationController::class, 'index']);
+Route::get('/locations/{slug}', [LocationController::class, 'show']);
+
+// Published only — see ProblemService::listPublic()/findPublishedBySlug().
+Route::get('/problems', [ProblemController::class, 'index']);
+Route::get('/problems/{slug}', [ProblemController::class, 'show']);
+
+// Aggregate counts only — viewing does not require auth, see
+// docs/PROBLEM_VALIDATION_DESIGN.md §8. Mutating actions are below, in the
+// auth:sanctum group.
+Route::get('/problems/{id}/validation-summary', [ProblemValidationController::class, 'summary']);
+
+// Published only — see SolutionService::findPublishedBySlug(). See
+// docs/SOLUTION_DOMAIN_DESIGN.md §15.
+Route::get('/solutions/{slug}', [SolutionController::class, 'show']);
+
+// Global search across published Problems and active Categories/
+// Industries/Locations — see docs/API_DOCUMENTATION.md §7. Solutions are
+// deliberately not included (see docs/SOLUTION_DOMAIN_DESIGN.md).
+Route::get('/search', [SearchController::class, 'search']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::get('/auth/me', [AuthController::class, 'me']);
+
+    Route::get('/user/profile', [UserController::class, 'profile']);
+    Route::put('/user/profile', [UserController::class, 'updateProfile']);
+    Route::put('/user/password', [UserController::class, 'updatePassword']);
+
+    Route::post('/problems', [ProblemController::class, 'store']);
+    Route::post('/problems/{id}/report', [ProblemController::class, 'report']);
+
+    Route::post('/problems/{id}/validations', [ProblemValidationController::class, 'store']);
+    Route::put('/problems/{id}/validations/{signalType}', [ProblemValidationController::class, 'update']);
+    Route::delete('/problems/{id}/validations/{signalType}', [ProblemValidationController::class, 'destroy']);
+
+    Route::post('/problems/{id}/builders', [ProblemBuilderController::class, 'store']);
+    Route::delete('/problems/{id}/builders', [ProblemBuilderController::class, 'destroy']);
+
+    // Create only — published-Problem gate lives in SolutionController::store().
+    // See docs/SOLUTION_DOMAIN_DESIGN.md §17. No builder-commitment prerequisite.
+    Route::post('/problems/{id}/solutions', [SolutionController::class, 'store']);
+
+    // The caller's own problems, any status — see
+    // docs/PROBLEM_DOMAIN_DESIGN.md §21 and MyProblemController.
+    Route::get('/my/problems', [MyProblemController::class, 'index']);
+    Route::get('/my/problems/{id}', [MyProblemController::class, 'show']);
+    Route::put('/my/problems/{id}', [MyProblemController::class, 'update']);
+    Route::delete('/my/problems/{id}', [MyProblemController::class, 'destroy']);
+    Route::post('/my/problems/{id}/submit', [MyProblemController::class, 'submit']);
+    Route::post('/my/problems/{id}/evidence', [MyProblemController::class, 'storeEvidence']);
+
+    // The caller's own solutions, any status — mirrors MyProblemController.
+    // See docs/SOLUTION_DOMAIN_DESIGN.md §17.
+    Route::get('/my/solutions', [MySolutionController::class, 'index']);
+    Route::get('/my/solutions/{id}', [MySolutionController::class, 'show']);
+    Route::put('/my/solutions/{id}', [MySolutionController::class, 'update']);
+    Route::delete('/my/solutions/{id}', [MySolutionController::class, 'destroy']);
+    Route::post('/my/solutions/{id}/submit', [MySolutionController::class, 'submit']);
+
+    // Structured Solution signals — see
+    // docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md §5/§17.
+    Route::post('/solutions/{id}/signals', [SolutionSignalController::class, 'store']);
+    Route::put('/solutions/{id}/signals/{signalType}', [SolutionSignalController::class, 'update']);
+    Route::delete('/solutions/{id}/signals/{signalType}', [SolutionSignalController::class, 'destroy']);
+
+    // Qualitative Solution feedback — one record per (solution, user), no
+    // {feedbackId} needed here. See
+    // docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md §6/§17.
+    Route::post('/solutions/{id}/feedback', [SolutionFeedbackController::class, 'store']);
+    Route::put('/solutions/{id}/feedback', [SolutionFeedbackController::class, 'update']);
+    Route::delete('/solutions/{id}/feedback', [SolutionFeedbackController::class, 'destroy']);
+});
