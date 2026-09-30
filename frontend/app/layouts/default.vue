@@ -29,6 +29,7 @@ function switchLocale(code) {
 
         <nav class="hidden sm:flex items-center gap-4 text-sm text-gray-700">
           <NuxtLink to="/problems" class="hover:text-emerald-700">{{ t('nav.problems') }}</NuxtLink>
+          <NuxtLink to="/categories" class="hover:text-emerald-700">{{ t('nav.categories') }}</NuxtLink>
           <NuxtLink to="/problems/submit" class="hover:text-emerald-700">{{ t('nav.submit_problem') }}</NuxtLink>
         </nav>
 
@@ -102,6 +103,7 @@ function switchLocale(code) {
 
       <nav class="sm:hidden flex items-center gap-4 px-4 pb-3 text-sm text-gray-700">
         <NuxtLink to="/problems" class="hover:text-emerald-700">{{ t('nav.problems') }}</NuxtLink>
+        <NuxtLink to="/categories" class="hover:text-emerald-700">{{ t('nav.categories') }}</NuxtLink>
         <NuxtLink to="/problems/submit" class="hover:text-emerald-700">{{ t('nav.submit_problem') }}</NuxtLink>
       </nav>
 

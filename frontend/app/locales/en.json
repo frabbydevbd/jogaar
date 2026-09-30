@@ -194,7 +194,22 @@
     "my_solutions": "My Solutions",
     "logout": "Log Out",
     "language_switcher_label": "Choose language",
-    "search_label": "Search"
+    "search_label": "Search",
+    "categories": "Categories"
+  },
+  "categories": {
+    "list_title": "Categories",
+    "none_found": "No categories found.",
+    "not_found": "Category not found.",
+    "problems_heading": "Problems in this category"
+  },
+  "industries": {
+    "not_found": "Industry not found.",
+    "problems_heading": "Problems in this industry"
+  },
+  "locations": {
+    "not_found": "Location not found.",
+    "problems_heading": "Problems in this location"
   },
   "search": {
     "title": "Search",

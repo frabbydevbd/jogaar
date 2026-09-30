@@ -20,8 +20,14 @@ export const useCommonStore = defineStore('common', {
     locations: [],
     loadedLocationKeys: [],
     loaded: { categories: false, industries: false },
-    loading: { categories: false, industries: false, locations: false },
-    errors: { categories: null, industries: null, locations: null },
+    loading: { categories: false, industries: false, locations: false, categoryDetail: false, industryDetail: false, locationDetail: false },
+    errors: { categories: null, industries: null, locations: null, categoryDetail: null, industryDetail: null, locationDetail: null },
+
+    // Single-item detail — one slot each, same convention as
+    // problemsStore.current/solutionsStore.current (Phase 5.13).
+    currentCategory: null,
+    currentIndustry: null,
+    currentLocation: null,
   }),
 
   actions: {
@@ -94,6 +100,57 @@ export const useCommonStore = defineStore('common', {
       }
 
       this.loading.locations = false
+    },
+
+    /**
+     * Single-item detail fetches — same pattern as
+     * problemsStore.fetchProblem()/solutionsStore.fetchSolution(): sets a
+     * `current*` slot, never throws, and returns the raw result so the
+     * calling page can `throw createError({ statusCode: 404 })` on failure.
+     */
+    async fetchCategoryBySlug(slug) {
+      this.loading.categoryDetail = true
+      this.errors.categoryDetail = null
+
+      const { request } = useApi()
+      const result = await request({ url: `/categories/${slug}` })
+
+      this.currentCategory = result.success ? result.data : null
+      if (!result.success) this.errors.categoryDetail = result.message
+
+      this.loading.categoryDetail = false
+
+      return result
+    },
+
+    async fetchIndustryBySlug(slug) {
+      this.loading.industryDetail = true
+      this.errors.industryDetail = null
+
+      const { request } = useApi()
+      const result = await request({ url: `/industries/${slug}` })
+
+      this.currentIndustry = result.success ? result.data : null
+      if (!result.success) this.errors.industryDetail = result.message
+
+      this.loading.industryDetail = false
+
+      return result
+    },
+
+    async fetchLocationBySlug(slug) {
+      this.loading.locationDetail = true
+      this.errors.locationDetail = null
+
+      const { request } = useApi()
+      const result = await request({ url: `/locations/${slug}` })
+
+      this.currentLocation = result.success ? result.data : null
+      if (!result.success) this.errors.locationDetail = result.message
+
+      this.loading.locationDetail = false
+
+      return result
     },
   },
 })

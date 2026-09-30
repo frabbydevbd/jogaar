@@ -8,9 +8,9 @@ names a different one), and write a Phase prompt in the same style as
 §1/§2 here in the same commit/session — this file must never drift from
 reality the way an unread doc would.
 
-Last updated: 2026-09-30, after Phase 5.12 (Problem Intelligence: admin-only
-demand metrics). First git commit `decf853` covers through Phase 5.11;
-Phase 5.12 is a separate commit on top of it.
+Last updated: 2026-09-30, after Phase 5.13 (Category/Industry/Location
+detail pages). First git commit `decf853` covers through Phase 5.11;
+Phase 5.12 and 5.13 are separate commits on top of it.
 
 ---
 
@@ -19,7 +19,7 @@ Phase 5.12 is a separate commit on top of it.
 | Domain | Backend | Public frontend | Admin UI |
 |---|---|---|---|
 | Auth (register/login/logout, session cookie) | ✅ | ✅ (Phase 5.7) | ✅ (Phase 5.10, incl. router guard) |
-| Categories / Industries / Locations (reference data) | ✅ CRUD | ✅ read-only (list filters only, no `/[slug]` detail pages) | ✅ CRUD |
+| Categories / Industries / Locations (reference data) | ✅ CRUD | ✅ (5.13) `/categories` list + all three `/[slug]` detail pages, hierarchy-inclusive problem lists | ✅ CRUD |
 | Problem (submit, draft→published lifecycle, evidence, reports) | ✅ | ✅ | ✅ moderation |
 | AI structuring pipeline | ✅ (queue, `ai_jobs`, admin accept-per-field) | n/a | ✅ suggestion panel | — **but only `StubAiProvider` exists; no real OpenAI/Gemini/Claude adapter is wired in** |
 | Problem Validation (`have_problem`/`need_solution`/`willing_to_pay`) | ✅ | ✅ | n/a (public aggregate only) |
@@ -60,13 +60,14 @@ order. Re-rank if priorities change, but keep the table updated.
    sending (needs `config/mail.php` to actually be configured — check
    current state first).
 
-3. **Category/Industry/Location public detail pages** (`/categories/[slug]`,
-   `/industries/[slug]`, `/locations/[slug]`) — listed in
-   `docs/FRONTEND_ROUTES.md` as planned, never built. Phase 5.11's search
-   results already link around this gap by falling back to
-   `/problems?category_id=...` — a real fix removes that workaround. Small
-   size, mirrors `/problems` filtering, SEO-relevant (these are meant to be
-   indexable category pages).
+3. ~~**Category/Industry/Location public detail pages**~~ — **DONE
+   (Phase 5.13)**. `/categories` list + `/categories/[slug]`,
+   `/industries/[slug]`, `/locations/[slug]` all built, backend-only phase
+   needed no backend changes. Hierarchy-inclusive problem lists confirmed
+   live (a root category/division page shows its children's problems too).
+   `/search`'s links to these three types now point at the real pages
+   instead of the `/problems?...=id` fallback — closes §2.2 item 8 below
+   automatically, no separate follow-up needed.
 
 4. **Homepage completeness** — current `/` only shows hero + 3 latest
    problems (Phase 5.7, deliberately minimal). `docs/FRONTEND_ROUTES.md`'s
@@ -100,11 +101,9 @@ order. Re-rank if priorities change, but keep the table updated.
    profile-table case explicitly before building one. Don't skip that
    judgment call.
 
-8. **Global Search polish** — `/search` currently has no admin-side search,
-   no Solutions in results (both deliberately deferred by Phase 5.11), and
-   Categories/Industries/Locations results link to filtered `/problems`
-   instead of their own pages (fixed automatically once #3 ships). Revisit
-   once #3 exists — likely a 30-minute follow-up, not its own phase.
+8. ~~**Global Search polish**~~ — the Category/Industry/Location link fix is
+   **DONE** (Phase 5.13, see item 3 above). Still open, deliberately
+   deferred, not urgent: no admin-side search, no Solutions in results.
 
 ### 2.3 Lower priority — real but not urgent
 

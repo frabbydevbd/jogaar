@@ -37,10 +37,12 @@ const groups = computed(() => {
 
 const hasAnyResults = computed(() => groups.value.some((g) => g.total > 0))
 
+// Category/Industry/Location detail pages now exist (Phase 5.13) — link
+// directly to them instead of the /problems?...=id fallback used before.
 function linkFor(item) {
-  if (item.type === 'category') return { path: '/problems', query: { category_id: item.id } }
-  if (item.type === 'industry') return { path: '/problems', query: { industry_id: item.id } }
-  return { path: '/problems', query: { location_id: item.id } }
+  if (item.type === 'category') return `/categories/${item.slug}`
+  if (item.type === 'industry') return `/industries/${item.slug}`
+  return `/locations/${item.slug}`
 }
 
 useSeoMeta({

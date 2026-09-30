@@ -194,7 +194,22 @@
     "my_solutions": "আমার সমাধানসমূহ",
     "logout": "লগআউট",
     "language_switcher_label": "ভাষা নির্বাচন করুন",
-    "search_label": "অনুসন্ধান"
+    "search_label": "অনুসন্ধান",
+    "categories": "ক্যাটাগরি"
+  },
+  "categories": {
+    "list_title": "ক্যাটাগরি",
+    "none_found": "কোনো ক্যাটাগরি পাওয়া যায়নি।",
+    "not_found": "ক্যাটাগরি পাওয়া যায়নি।",
+    "problems_heading": "এই ক্যাটাগরির সমস্যাসমূহ"
+  },
+  "industries": {
+    "not_found": "শিল্প খাত পাওয়া যায়নি।",
+    "problems_heading": "এই শিল্প খাতের সমস্যাসমূহ"
+  },
+  "locations": {
+    "not_found": "অবস্থান পাওয়া যায়নি।",
+    "problems_heading": "এই অবস্থানের সমস্যাসমূহ"
   },
   "search": {
     "title": "অনুসন্ধান",
