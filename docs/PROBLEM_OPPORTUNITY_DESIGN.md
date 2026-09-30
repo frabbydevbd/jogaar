@@ -1,6 +1,12 @@
 # Jogaar Bangladesh — Problem Opportunity & Demand Intelligence Design
 
-**Status: architecture review only.** No migrations, models, controllers, services, routes, stores, or UI exist for this document's proposals. Everything here is either **Current** (already shipped, Phase 4C), **Recommended next** (small, low-risk, dynamic-only additions this document argues for but does not implement), **Deferred** (a real future need, explicitly not ready yet), or **Future** (a possible later stage, not a commitment). This document was written after re-reading the actual Phase 4B/4C implementation — `problems`, `problem_validations` (migration, model, `ProblemValidationService`, `ProblemValidationController`), `ProblemResource`, the Nuxt `ValidationButtons.vue`, and the admin `ProblemModerationPanel.vue` — and the existing `PROBLEM_VALIDATION_DESIGN.md`, `PROBLEM_DOMAIN_DESIGN.md`, `DATABASE_DESIGN.md`, `API_DOCUMENTATION.md`.
+## Phase 5.12 status
+
+**Implemented** (admin-only, exactly §4/§7's "Recommended next" scope — nothing beyond it): `ProblemValidationService::uniqueValidatorCount()` and `multiSignalCount()`, both dynamically computed at read time on the single-item `GET /api/v1/admin/problems/{id}` response only (`AdminProblemResource` → `unique_validators`/`multi_signal_count`), displayed as two plain labeled numbers in `ProblemModerationPanel.vue`. The public `ProblemResource`/`/problems[/slug]` response is untouched and still exposes exactly the three raw per-signal counts it always has.
+
+**Still deferred** — everything else in §14/§15/§21 remains deferred, none of it built by this phase: any persisted score (column or table), budget aggregation (mean/median/range) and its display, velocity/trend metrics and their supporting index, category/industry/location-segmented dashboards, any public-facing demand label/badge/"trending" indicator/ranking/leaderboard, a demand-based public sort/filter, async computation or caching of any opportunity metric, `settings`-driven scoring weights, AI-assisted `analyzeOpportunity()`, Builder-derived "unmet demand" (Builder doesn't exist yet), and any new geographic model.
+
+**Status: architecture review only** (for everything in this document beyond the Phase 5.12 status above). No migrations, models, controllers, services, routes, stores, or UI exist for this document's proposals. Everything here is either **Current** (already shipped, Phase 4C), **Recommended next** (small, low-risk, dynamic-only additions this document argues for but does not implement), **Deferred** (a real future need, explicitly not ready yet), or **Future** (a possible later stage, not a commitment). This document was written after re-reading the actual Phase 4B/4C implementation — `problems`, `problem_validations` (migration, model, `ProblemValidationService`, `ProblemValidationController`), `ProblemResource`, the Nuxt `ValidationButtons.vue`, and the admin `ProblemModerationPanel.vue` — and the existing `PROBLEM_VALIDATION_DESIGN.md`, `PROBLEM_DOMAIN_DESIGN.md`, `DATABASE_DESIGN.md`, `API_DOCUMENTATION.md`.
 
 ## 1. Purpose
 
@@ -37,7 +43,7 @@ Phase 4C shipped three independent, unweighted community signals (`have_problem`
 
 **Future hypothesis, not a decision**: a formula *might* eventually weight `willing_to_pay` more heavily than `have_problem` — but only once there is real behavioral evidence that it predicts something real downstream (e.g., once Builder/monetization exists, does a high `willing_to_pay` count actually correlate with real paying customers?). Until then, treating any signal as inherently "worth more" is an invented weight, exactly what this review was asked not to do.
 
-## 4. Unique Validators vs. Signal Count vs. Multi-Signal Depth
+## 4. Unique Validators vs. Signal Count vs. Multi-Signal Depth — IMPLEMENTED (Phase 5.12, admin-only)
 
 Because a single user's multiple signals are three separate rows, three distinct, non-interchangeable numbers exist:
 
@@ -69,7 +75,7 @@ Extends, does not relitigate, `PROBLEM_VALIDATION_DESIGN.md` §6's already-settl
 
 **Abuse interaction with velocity** (see also §9 below): if a "validations this week" metric is ever built, it must be based on distinct-user-first-signal timestamps or be resistant to delete-then-recreate cycling — a user retracting and re-adding the same signal (already fully supported, Phase 4C) could otherwise inflate a naive "new activity" count. A concrete design caution for whoever eventually builds this, not something to solve now.
 
-## 7. Public vs. Admin Intelligence
+## 7. Public vs. Admin Intelligence — admin recommendation IMPLEMENTED (Phase 5.12)
 
 **Public — Current, unchanged, remains correct**: the three raw per-signal counts. Nothing else.
 

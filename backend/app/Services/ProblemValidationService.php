@@ -102,6 +102,37 @@ class ProblemValidationService
     }
 
     /**
+     * Distinct humans who gave at least one signal on this problem — the
+     * correct number for "N people are engaged," never the raw row count
+     * (which would double-count a multi-signal user). Admin-only, computed
+     * dynamically on the single-item detail response — see
+     * docs/PROBLEM_OPPORTUNITY_DESIGN.md §4/§7.
+     */
+    public function uniqueValidatorCount(Problem $problem): int
+    {
+        return ProblemValidation::query()
+            ->where('problem_id', $problem->id)
+            ->distinct('user_id')
+            ->count('user_id');
+    }
+
+    /**
+     * Distinct users who hold 2+ signal types on this problem — breadth of
+     * conviction, not raw reach. Admin-only, see
+     * docs/PROBLEM_OPPORTUNITY_DESIGN.md §4/§7.
+     */
+    public function multiSignalCount(Problem $problem): int
+    {
+        return ProblemValidation::query()
+            ->where('problem_id', $problem->id)
+            ->select('user_id')
+            ->groupBy('user_id')
+            ->havingRaw('count(*) > 1')
+            ->get()
+            ->count();
+    }
+
+    /**
      * The given user's own signal types on this problem — never another
      * user's. Empty for a guest or a user with no signals.
      *

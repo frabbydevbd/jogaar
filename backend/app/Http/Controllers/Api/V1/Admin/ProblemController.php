@@ -37,6 +37,8 @@ class ProblemController extends Controller
         }
 
         $problem->validation_summary = $this->problemValidationService->summary($problem);
+        $problem->unique_validators = $this->problemValidationService->uniqueValidatorCount($problem);
+        $problem->multi_signal_count = $this->problemValidationService->multiSignalCount($problem);
 
         $builders = $this->problemBuilderService->listAdmin($problem);
         $problem->builder_count = count($builders);

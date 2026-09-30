@@ -56,6 +56,11 @@ class AdminProblemResource extends JsonResource
             // §15: no admin validations list/queue, just the same summary
             // the public page shows, attached by Admin\ProblemController::show().
             'validation_summary' => $this->when(isset($this->validation_summary), fn () => $this->validation_summary),
+            // Dynamically computed, admin-only demand-intelligence numbers
+            // — see docs/PROBLEM_OPPORTUNITY_DESIGN.md §4/§7. Never
+            // persisted, never shown on the public ProblemResource.
+            'unique_validators' => $this->when(isset($this->unique_validators), fn () => $this->unique_validators),
+            'multi_signal_count' => $this->when(isset($this->multi_signal_count), fn () => $this->multi_signal_count),
             // Read-only supply-side visibility — see
             // docs/BUILDER_DOMAIN_DESIGN.md §11 and the Phase 4F.4 final
             // report. Richer than the public `builders` shape by exactly

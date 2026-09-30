@@ -8,8 +8,9 @@ names a different one), and write a Phase prompt in the same style as
 §1/§2 here in the same commit/session — this file must never drift from
 reality the way an unread doc would.
 
-Last updated: 2026-09-30, after Phase 5.11 (Global Search) + the first git
-commit (`decf853`, root commit covering everything through Phase 5.11).
+Last updated: 2026-09-30, after Phase 5.12 (Problem Intelligence: admin-only
+demand metrics). First git commit `decf853` covers through Phase 5.11;
+Phase 5.12 is a separate commit on top of it.
 
 ---
 
@@ -28,9 +29,12 @@ commit (`decf853`, root commit covering everything through Phase 5.11).
 | Solution (CRUD, workflow: draft→pending→published/rejected/archived) | ✅ (5.1–5.2) | ✅ (5.3) | ✅ (5.9) |
 | Solution Signal (`interested`/`would_use`/`used`/`would_pay`) | ✅ (5.5–5.6) | ✅ (5.8) | ✅ read-only summary (5.9) |
 | Solution Feedback (qualitative, visible/hidden moderation) | ✅ (5.5–5.6) | ✅ (5.8) | ✅ hide/unhide (5.9) |
+| Problem Intelligence (admin-only `unique_validators`/`multi_signal_count`, dynamic, no score) | ✅ (5.12) | n/a (deliberately not public) | ✅ shown in `ProblemModerationPanel.vue` |
 
-Full backend test suite: 405/405 passing as of Phase 5.11. Pint clean.
-One git commit exists (`decf853`); everything above is captured in it.
+Full backend test suite: 414/414 passing as of Phase 5.12. Pint clean.
+Two git commits exist so far: `decf853` (root, through Phase 5.11) and one
+covering the ROADMAP.md addition + Phase 5.12 — commit history should
+continue growing one phase at a time from here.
 
 ---
 
@@ -71,14 +75,13 @@ order. Re-rank if priorities change, but keep the table updated.
 
 ### 2.2 Medium priority — real product value, not blocking
 
-5. **Problem Intelligence / Opportunity Score**
-   (`docs/PROBLEM_OPPORTUNITY_DESIGN.md`) — the one box in the original
-   lifecycle diagram with zero code. The doc's own headline recommendation
-   is deliberately narrow: **don't build a persisted/weighted score yet** —
-   only add small, dynamically-computed metrics (unique validator count,
-   multi-signal depth) to the existing Problem detail/admin responses.
-   Build exactly that narrow scope, not a speculative scoring engine — the
-   doc is explicit that a real formula/persisted column isn't justified yet.
+5. ~~**Problem Intelligence / Opportunity Score**~~ — **DONE (Phase 5.12)**.
+   Scope was deliberately narrow per the design doc's own conclusion:
+   `unique_validators`/`multi_signal_count`, admin-only, dynamic, no
+   persisted score. Still fully deferred per that same doc (do not build
+   without new evidence): any formula/weighted score, budget aggregation,
+   velocity/trend metrics, segmented dashboards, public exposure, demand-
+   based sort.
 
 6. **Admin Dashboard** (`GET /api/v1/admin/dashboard`, `docs/ADMIN_MODULES.md`
    §2) — currently the admin panel has no `/` landing page with KPIs at all

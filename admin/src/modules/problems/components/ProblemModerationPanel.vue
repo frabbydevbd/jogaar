@@ -43,6 +43,16 @@ function archive() {
       </div>
     </dl>
 
+    <!-- Dynamically computed, admin-only demand-intelligence numbers — see
+         docs/PROBLEM_OPPORTUNITY_DESIGN.md §4/§7. Plain labeled numbers,
+         deliberately no badge/color/threshold label (not a disguised score). -->
+    <p v-if="problem.unique_validators !== undefined" class="mb-3 text-sm text-gray-700">
+      {{ problem.unique_validators }} unique people gave a signal on this problem
+      <template v-if="problem.multi_signal_count">
+        &mdash; {{ problem.multi_signal_count }} of them gave multiple signals.
+      </template>
+    </p>
+
     <div v-if="problem.status === 'pending_review'" class="flex flex-col gap-2">
       <button
         type="button"
