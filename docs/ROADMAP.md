@@ -51,7 +51,10 @@ order. Re-rank if priorities change, but keep the table updated.
    exists. Without this, "AI Processing" in the core lifecycle is fake.
    Medium size: one real adapter (pick one provider first, e.g. OpenAI),
    config wiring, real `ai_jobs`/`ai_logs` behavior, error/retry handling,
-   cost/rate-limit awareness. **Recommended next phase (5.12).**
+   cost/rate-limit awareness. **Explicitly deferred for this version** (user
+   decision, 2026-09-30) — needs a real API key/provider choice the user
+   isn't ready to commit to yet. Do not propose this again unless the user
+   brings it up or every other item on this list is done.
 
 2. ~~**Password reset flow**~~ — **DONE (Phase 5.14)**. Laravel's built-in
    Password broker, `/forgot-password` + `/reset-password` pages, reset
