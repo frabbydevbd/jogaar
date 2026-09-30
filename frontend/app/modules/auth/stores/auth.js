@@ -80,5 +80,42 @@ export const useAuthStore = defineStore('auth', {
       await request({ url: '/auth/logout', method: 'POST' })
       this.user = null
     },
+
+    /**
+     * Same generic response whether or not the email has an account (see
+     * docs/API_DOCUMENTATION.md §2) — this store, like the backend, never
+     * branches UI state on that distinction.
+     */
+    async forgotPassword(email) {
+      this.loading = true
+      this.errors = {}
+
+      const { request } = useApi()
+      const result = await request({ url: '/auth/forgot-password', method: 'POST', data: { email } })
+
+      this.loading = false
+
+      if (!result.success) this.errors = result.errors
+
+      return result
+    },
+
+    /**
+     * Laravel's reset doesn't start a session — never sets this.user here,
+     * unlike login()/register().
+     */
+    async resetPassword(data) {
+      this.loading = true
+      this.errors = {}
+
+      const { request } = useApi()
+      const result = await request({ url: '/auth/reset-password', method: 'POST', data })
+
+      this.loading = false
+
+      if (!result.success) this.errors = result.errors
+
+      return result
+    },
   },
 })

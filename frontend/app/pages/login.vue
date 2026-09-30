@@ -35,6 +35,10 @@ useSeoMeta({ title: t('auth.login_title') })
   <div class="max-w-sm mx-auto px-4 py-8">
     <h1 class="text-2xl font-semibold mb-6">{{ t('auth.login_title') }}</h1>
 
+    <p v-if="route.query.reset === 'success'" class="mb-4 text-sm text-emerald-700" role="status">
+      {{ t('auth.password_reset_success') }}
+    </p>
+
     <form class="flex flex-col gap-3" @submit.prevent="submit">
       <label class="flex flex-col gap-1 text-sm font-semibold" for="login-email">
         {{ t('auth.email_label') }}
@@ -61,6 +65,10 @@ useSeoMeta({ title: t('auth.login_title') })
         />
       </label>
       <p v-if="authStore.errors.password" class="text-red-600 text-sm" role="alert">{{ authStore.errors.password[0] }}</p>
+
+      <NuxtLink to="/forgot-password" class="text-sm text-emerald-700 hover:underline self-start">
+        {{ t('auth.forgot_password_link') }}
+      </NuxtLink>
 
       <button
         type="submit"

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Resources\UserResource;
 use App\Http\Responses\ApiResponse;
 use App\Services\AuthenticationService;
@@ -41,5 +43,23 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return ApiResponse::success(new UserResource($request->user()), 'OK');
+    }
+
+    /**
+     * Always the same generic response, whether or not the email exists —
+     * see AuthenticationService::forgotPassword() and docs/API_DOCUMENTATION.md §2.
+     */
+    public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
+    {
+        $this->authService->forgotPassword($request->validated('email'));
+
+        return ApiResponse::success(null, 'If an account exists for that email, a password reset link has been sent.');
+    }
+
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
+    {
+        $this->authService->resetPassword($request->validated());
+
+        return ApiResponse::success(null, 'Your password has been reset successfully.');
     }
 }

@@ -8,9 +8,9 @@ names a different one), and write a Phase prompt in the same style as
 §1/§2 here in the same commit/session — this file must never drift from
 reality the way an unread doc would.
 
-Last updated: 2026-09-30, after Phase 5.13 (Category/Industry/Location
-detail pages). First git commit `decf853` covers through Phase 5.11;
-Phase 5.12 and 5.13 are separate commits on top of it.
+Last updated: 2026-09-30, after Phase 5.14 (Password Reset Flow). First git
+commit `decf853` covers through Phase 5.11; Phases 5.12–5.14 are separate
+commits on top of it.
 
 ---
 
@@ -18,7 +18,7 @@ Phase 5.12 and 5.13 are separate commits on top of it.
 
 | Domain | Backend | Public frontend | Admin UI |
 |---|---|---|---|
-| Auth (register/login/logout, session cookie) | ✅ | ✅ (Phase 5.7) | ✅ (Phase 5.10, incl. router guard) |
+| Auth (register/login/logout, session cookie, password reset) | ✅ (incl. 5.14) | ✅ (5.7, 5.14) | ✅ (Phase 5.10, incl. router guard) |
 | Categories / Industries / Locations (reference data) | ✅ CRUD | ✅ (5.13) `/categories` list + all three `/[slug]` detail pages, hierarchy-inclusive problem lists | ✅ CRUD |
 | Problem (submit, draft→published lifecycle, evidence, reports) | ✅ | ✅ | ✅ moderation |
 | AI structuring pipeline | ✅ (queue, `ai_jobs`, admin accept-per-field) | n/a | ✅ suggestion panel | — **but only `StubAiProvider` exists; no real OpenAI/Gemini/Claude adapter is wired in** |
@@ -53,12 +53,12 @@ order. Re-rank if priorities change, but keep the table updated.
    config wiring, real `ai_jobs`/`ai_logs` behavior, error/retry handling,
    cost/rate-limit awareness. **Recommended next phase (5.12).**
 
-2. **Password reset flow** (`POST /auth/forgot-password`, `/reset-password`)
-   — `docs/API_DOCUMENTATION.md` §2 lists these as not implemented. A user
-   who forgets their password today has no recovery path at all. Small-medium
-   size: Laravel's built-in password-broker, two frontend pages, email
-   sending (needs `config/mail.php` to actually be configured — check
-   current state first).
+2. ~~**Password reset flow**~~ — **DONE (Phase 5.14)**. Laravel's built-in
+   Password broker, `/forgot-password` + `/reset-password` pages, reset
+   link points at `FRONTEND_URL` (via `ResetPassword::createUrlUsing()`),
+   enumeration-safety verified (byte-identical response for a real vs.
+   nonexistent email). Still on `MAIL_MAILER=log` — real SMTP is a
+   deployment-time config change, not a code gap.
 
 3. ~~**Category/Industry/Location public detail pages**~~ — **DONE
    (Phase 5.13)**. `/categories` list + `/categories/[slug]`,

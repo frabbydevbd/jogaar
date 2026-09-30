@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 
 class AuthenticationService
@@ -65,5 +67,36 @@ class AuthenticationService
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+    }
+
+    /**
+     * Always resolves silently, whatever Password::sendResetLink() actually
+     * did (RESET_LINK_SENT or INVALID_USER) — the controller returns the
+     * exact same generic success response either way, so a caller can never
+     * learn from this call whether a given email has an account. See
+     * docs/API_DOCUMENTATION.md §2.
+     */
+    public function forgotPassword(string $email): void
+    {
+        Password::sendResetLink(['email' => $email]);
+    }
+
+    /**
+     * @param  array{token: string, email: string, password: string}  $data
+     */
+    public function resetPassword(array $data): void
+    {
+        $status = Password::reset(
+            $data,
+            function (User $user, string $password) {
+                $user->forceFill(['password' => Hash::make($password)])->save();
+            },
+        );
+
+        if ($status !== PasswordBroker::PASSWORD_RESET) {
+            throw ValidationException::withMessages([
+                'token' => ['This password reset link is invalid or has expired.'],
+            ]);
+        }
     }
 }

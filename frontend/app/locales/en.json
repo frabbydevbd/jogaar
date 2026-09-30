@@ -181,7 +181,20 @@
     "no_account_yet": "Don't have an account?",
     "register_link": "Create one",
     "already_have_account": "Already have an account?",
-    "login_link": "Log in"
+    "login_link": "Log in",
+    "forgot_password_link": "Forgot your password?",
+    "forgot_password_title": "Reset your password",
+    "forgot_password_instructions": "Enter the email address on your account and we'll send you a link to reset your password.",
+    "forgot_password_generic_success": "If an account exists for that email, a password reset link has been sent.",
+    "send_reset_link_button": "Send reset link",
+    "sending_reset_link": "Sending…",
+    "back_to_login": "Back to log in",
+    "reset_password_title": "Choose a new password",
+    "reset_password_missing_link_data": "This password reset link is missing required information. Please request a new one.",
+    "new_password_label": "New password",
+    "reset_password_button": "Reset password",
+    "resetting_password": "Resetting…",
+    "password_reset_success": "Your password has been reset. You can now log in with your new password."
   },
   "nav": {
     "site_name": "Jogaar Bangladesh",

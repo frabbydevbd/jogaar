@@ -181,7 +181,20 @@
     "no_account_yet": "অ্যাকাউন্ট নেই?",
     "register_link": "তৈরি করুন",
     "already_have_account": "ইতিমধ্যে অ্যাকাউন্ট আছে?",
-    "login_link": "লগইন করুন"
+    "login_link": "লগইন করুন",
+    "forgot_password_link": "পাসওয়ার্ড ভুলে গেছেন?",
+    "forgot_password_title": "আপনার পাসওয়ার্ড রিসেট করুন",
+    "forgot_password_instructions": "আপনার অ্যাকাউন্টের ইমেইল ঠিকানা লিখুন, আমরা আপনাকে পাসওয়ার্ড রিসেট করার একটি লিংক পাঠাবো।",
+    "forgot_password_generic_success": "যদি সেই ইমেইলে কোনো অ্যাকাউন্ট থাকে, তাহলে একটি পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে।",
+    "send_reset_link_button": "রিসেট লিংক পাঠান",
+    "sending_reset_link": "পাঠানো হচ্ছে…",
+    "back_to_login": "লগইনে ফিরে যান",
+    "reset_password_title": "নতুন পাসওয়ার্ড নির্বাচন করুন",
+    "reset_password_missing_link_data": "এই পাসওয়ার্ড রিসেট লিংকে প্রয়োজনীয় তথ্য নেই। অনুগ্রহ করে নতুন একটি অনুরোধ করুন।",
+    "new_password_label": "নতুন পাসওয়ার্ড",
+    "reset_password_button": "পাসওয়ার্ড রিসেট করুন",
+    "resetting_password": "রিসেট করা হচ্ছে…",
+    "password_reset_success": "আপনার পাসওয়ার্ড রিসেট করা হয়েছে। এখন আপনি নতুন পাসওয়ার্ড দিয়ে লগইন করতে পারেন।"
   },
   "nav": {
     "site_name": "জোগাড় বাংলাদেশ",
