@@ -220,12 +220,12 @@ Not implemented yet.
 
 ## 9. CMS (Public)
 
-Not implemented yet.
+**Implemented** (Phase 5.17). Mirrors Category/Industry's exact conventions — plain string status (not a DB enum/boolean), published/active-only public scoping, no delete (admin status toggle only). See `docs/DATABASE_DESIGN.md` §10.
 
-| Method | Endpoint |
-|---|---|
-| GET | `/api/v1/pages/{slug}` |
-| GET | `/api/v1/faqs` |
+| Method | Endpoint | Notes |
+|---|---|---|
+| GET | `/api/v1/pages/{slug}` | published only, `404` otherwise; `{id, title, title_bn, slug, body, body_bn, meta_title, meta_description, status, published_at, created_at, updated_at}` |
+| GET | `/api/v1/faqs` | active only, ordered by `sort_order` then `id`; same shape as the admin resource — `{id, question, question_bn, answer, answer_bn, category, sort_order, status, created_at, updated_at}`; `category` is a plain free-text grouping label, **not** a relation to the Problem-domain `categories` table — grouping (when more than one is present) happens client-side |
 
 ## 10. Admin API (`/api/v1/admin/*`, role-gated)
 
@@ -309,7 +309,26 @@ An auto-generated slug (POST/PUT with `slug` omitted) that would collide with an
 
 `validated_problems`/`unique_builders` are `COUNT(DISTINCT ...)`, never the raw row count (a problem with 3 validation rows, or a builder with 3 commitments, each counts once). `top_categories`/`top_locations` are capped at 5, ordered by published-problem count descending. Page views, submission/validation velocity, and a "trending problems" list are **not implemented** — see `docs/ADMIN_MODULES.md` §2 for the full deferred list and why.
 
-### 10.5 Not implemented yet
+### 10.6 CMS (implemented — Phase 5.17)
+
+Mirrors `CategoryController`'s exact CRUD shape — no delete, status toggle only. See `docs/DATABASE_DESIGN.md` §10.
+
+| Method | Endpoint | Notes |
+|---|---|---|
+| GET | `/api/v1/admin/cms/pages` | paginated, `?search=` (title/title_bn), `?status=` |
+| POST | `/api/v1/admin/cms/pages` | `{title, title_bn, body, body_bn, slug?, meta_title?, meta_description?, status?}` — slug auto-generated from title if omitted |
+| GET | `/api/v1/admin/cms/pages/{id}` | full detail, any status |
+| PUT | `/api/v1/admin/cms/pages/{id}` | same fields as create |
+| PUT | `/api/v1/admin/cms/pages/{id}/status` | `{status}` — `draft`\|`published`; first transition to `published` sets `published_at` |
+| GET | `/api/v1/admin/cms/faqs` | paginated, `?search=` (question/question_bn), `?status=` |
+| POST | `/api/v1/admin/cms/faqs` | `{question, question_bn, answer, answer_bn, category?, sort_order?, status?}` |
+| GET | `/api/v1/admin/cms/faqs/{id}` | full detail, any status |
+| PUT | `/api/v1/admin/cms/faqs/{id}` | same fields as create |
+| PUT | `/api/v1/admin/cms/faqs/{id}/status` | `{status}` — `active`\|`inactive` |
+
+No `DELETE` endpoint for either — status toggle only, same as Category/Industry/Location. `faqs.category` is a plain string grouping label, never a foreign key to the Problem-domain `categories` table.
+
+### 10.7 Not implemented yet
 
 | Method | Endpoint | Notes |
 |---|---|---|
@@ -320,8 +339,7 @@ An auto-generated slug (POST/PUT with `slug` omitted) that would collide with an
 | GET/POST/PUT | `/api/v1/admin/ai/providers` `/{id}` | manage AI provider config — the `ai_providers` table and one seeded `stub` row exist (§4B), but this management screen/endpoint set doesn't |
 | GET | `/api/v1/admin/ai/jobs` | general-purpose AI job list/inspect screen across every entity type — `GET /admin/problems/{id}/ai-suggestions` (§10.3) covers the Problem review screen's need today |
 | POST | `/api/v1/admin/ai/jobs/{id}/retry` | |
-| GET/POST/PUT/DELETE | `/api/v1/admin/cms/pages`, `/faqs` `/{id}` | CRUD |
-| GET/PUT | `/api/v1/admin/settings` | key-value config, incl. scoring weights |
+| GET/PUT | `/api/v1/admin/settings` | key-value config, incl. scoring weights — distinct, unrelated feature from CMS (§10.6); not built alongside it despite `docs/DATABASE_DESIGN.md` §10's original sketch bundling them together |
 | GET | `/api/v1/admin/analytics/*` | traffic + product analytics |
 | GET | `/api/v1/admin/audit-logs` | |
 

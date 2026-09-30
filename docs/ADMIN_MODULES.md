@@ -28,8 +28,8 @@ Internal tool, English-only UI, SPA behind auth (`role` in `admin`,`super_admin`
 | `/ai` | AI overview | job queue status, provider config |
 | `/ai/providers` | AI Providers | CRUD, set default per request type — `ai_providers` table exists (one seeded `stub` row), this management screen doesn't yet |
 | `/ai/jobs` | AI Jobs | general cross-entity job list/retry screen — the Problem review screen's own AI panel (§3) covers today's one use case |
-| `/cms/pages` | CMS Pages | CRUD |
-| `/cms/faqs` | FAQs | CRUD |
+| `/cms/pages` | CMS Pages | **implemented** (Phase 5.17) — list+status filter, create/edit form, status toggle (draft/published), no delete; mirrors the Category admin module exactly. See `docs/API_DOCUMENTATION.md` §10.6 |
+| `/cms/faqs` | FAQs | **implemented** (Phase 5.17) — list+status filter, create/edit form (question/answer bn+en, category text field, sort_order), status toggle (active/inactive), no delete |
 | `/settings` | Settings | scoring weights, feature flags, general config |
 | `/analytics` | Analytics | traffic + product analytics |
 | `/admin-users` | Admin Management | manage admin accounts, roles |

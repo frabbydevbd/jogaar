@@ -3,7 +3,11 @@ import Login from '../modules/auth/views/Login.vue'
 import { useAuthStore } from '../modules/auth/stores/auth'
 import CategoriesList from '../modules/categories/views/CategoriesList.vue'
 import CategoryForm from '../modules/categories/views/CategoryForm.vue'
+import CmsPageForm from '../modules/cms-pages/views/CmsPageForm.vue'
+import CmsPagesList from '../modules/cms-pages/views/CmsPagesList.vue'
 import Dashboard from '../modules/dashboard/views/Dashboard.vue'
+import FaqForm from '../modules/faqs/views/FaqForm.vue'
+import FaqsList from '../modules/faqs/views/FaqsList.vue'
 import IndustriesList from '../modules/industries/views/IndustriesList.vue'
 import IndustryForm from '../modules/industries/views/IndustryForm.vue'
 import LocationsList from '../modules/locations/views/LocationsList.vue'
@@ -45,6 +49,14 @@ const router = createRouter({
     { path: '/locations', name: 'locations.index', component: LocationsList },
     { path: '/locations/new', name: 'locations.create', component: LocationForm },
     { path: '/locations/:id', name: 'locations.edit', component: LocationForm, props: true },
+
+    { path: '/cms/pages', name: 'cms-pages.index', component: CmsPagesList },
+    { path: '/cms/pages/new', name: 'cms-pages.create', component: CmsPageForm },
+    { path: '/cms/pages/:id', name: 'cms-pages.edit', component: CmsPageForm, props: true },
+
+    { path: '/cms/faqs', name: 'cms-faqs.index', component: FaqsList },
+    { path: '/cms/faqs/new', name: 'cms-faqs.create', component: FaqForm },
+    { path: '/cms/faqs/:id', name: 'cms-faqs.edit', component: FaqForm, props: true },
   ],
 })
 

@@ -13,6 +13,8 @@ const links = [
   { to: '/categories', label: 'Categories' },
   { to: '/industries', label: 'Industries' },
   { to: '/locations', label: 'Locations' },
+  { to: '/cms/pages', label: 'Pages' },
+  { to: '/cms/faqs', label: 'FAQs' },
 ]
 
 const router = useRouter()

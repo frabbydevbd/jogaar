@@ -8,9 +8,9 @@ names a different one), and write a Phase prompt in the same style as
 §1/§2 here in the same commit/session — this file must never drift from
 reality the way an unread doc would.
 
-Last updated: 2026-09-30, after Phase 5.16 (Minimal Builder Directory). First
-git commit `decf853` covers through Phase 5.11; Phases 5.12–5.16 are
-separate commits on top of it.
+Last updated: 2026-09-30, after Phase 5.17 (CMS Pages & FAQ). First git
+commit `decf853` covers through Phase 5.11; Phases 5.12–5.17 are separate
+commits on top of it.
 
 ---
 
@@ -30,11 +30,14 @@ separate commits on top of it.
 | Solution Signal (`interested`/`would_use`/`used`/`would_pay`) | ✅ (5.5–5.6) | ✅ (5.8) | ✅ read-only summary (5.9) |
 | Solution Feedback (qualitative, visible/hidden moderation) | ✅ (5.5–5.6) | ✅ (5.8) | ✅ hide/unhide (5.9) |
 | Problem Intelligence (admin-only `unique_validators`/`multi_signal_count`, dynamic, no score) | ✅ (5.12) | n/a (deliberately not public) | ✅ shown in `ProblemModerationPanel.vue` |
+| Admin Dashboard (live KPIs, no cache/analytics table) | ✅ (5.15) | n/a | ✅ (5.15, admin `/`) |
+| Builder Directory (minimal, no profile table) | ✅ (5.16) `GET /builders`, `/builders/{id}` | ✅ (5.16) `/builders`, `/builders/[id]` | n/a |
+| CMS Pages (`cms_pages`, admin CRUD) | ✅ (5.17) | ✅ (5.17) `/how-it-works`, `/pages/[slug]` | ✅ (5.17) |
+| FAQ (`faqs`, admin CRUD) | ✅ (5.17) | ✅ (5.17) `/faq` | ✅ (5.17) |
 
-Full backend test suite: 414/414 passing as of Phase 5.12. Pint clean.
-Two git commits exist so far: `decf853` (root, through Phase 5.11) and one
-covering the ROADMAP.md addition + Phase 5.12 — commit history should
-continue growing one phase at a time from here.
+Full backend test suite: 468/468 passing as of Phase 5.17. Pint clean.
+Commit history: `decf853` (root, through Phase 5.11), then one commit per
+phase from 5.12 through 5.17 — keep this one-commit-per-phase convention.
 
 ---
 
@@ -115,9 +118,14 @@ order. Re-rank if priorities change, but keep the table updated.
 
 ### 2.3 Lower priority — real but not urgent
 
-9. **CMS pages / FAQ** (`/how-it-works`, `/faq`, `/pages/[slug]`,
-   `docs/API_DOCUMENTATION.md` §9) — fully unbuilt (no table, no page). Low
-   complexity, low urgency until there's real static content to publish.
+9. ~~**CMS pages / FAQ**~~ — **DONE (Phase 5.17)**. `cms_pages`/`faqs`
+   tables (plain-string `status`, deliberately deviating from
+   `docs/DATABASE_DESIGN.md` §10's original enum/boolean sketch to match
+   this project's actual convention), full admin CRUD mirroring Category's
+   module, and `/how-it-works`, `/faq`, `/pages/[slug]` public pages (SSR).
+   Seeded with 4 real pages + 6 real FAQs about this platform. The
+   `settings` key-value table from the same §10 sketch is a separate,
+   still-unbuilt concern — not part of this.
 
 10. **Notifications** (`docs/API_DOCUMENTATION.md` §8,
     `docs/DATABASE_DESIGN.md` §8) — `User` has Laravel's `Notifiable` trait
@@ -188,9 +196,15 @@ When a final report comes back:
 4. Propose the next item from §2 (top of its priority tier, unless the user
    has a preference), with a fresh Phase prompt ready to hand off.
 
-## 4. Suggested next prompt (Phase 5.12 — Real AI Provider)
+## 4. Suggested next item
 
-Drafted here so it's ready the moment work resumes — see §2.1 item 1 for why
-this is first. Read `docs/AI_ARCHITECTURE.md` in full before finalizing it;
-confirm which provider (OpenAI/Gemini/Claude) the user wants wired first —
-this file does not choose that on its own.
+As of Phase 5.17, everything in §2.1 (High priority) and §2.2 (Medium
+priority) is done except the explicitly-deferred Real AI Provider (§2.1
+item 1 — do not re-suggest this unless the user brings it up first, per
+their own 2026-09-30 decision). Remaining work is §2.3 (Lower priority):
+Notifications, Comments, Tags, the Problem feature/merge admin action.
+Notifications is the most natural next pick — it's the first one with a
+concrete design note already ("pick one trigger, not the whole system") —
+but Comments and Tags each need their own short design pass before code,
+same as this file's working convention already requires. Don't draft a
+Phase prompt for any of these until the user picks one.

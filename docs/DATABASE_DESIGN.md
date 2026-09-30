@@ -369,30 +369,37 @@ Traffic-level rollups (daily visitors, sessions, top pages) are computed from th
 
 ## 10. CMS & Settings
 
-### `cms_pages`
+`cms_pages`/`faqs` are **implemented** (Phase 5.17), with two deliberate deviations from this section's original sketch — both resolved in favor of this project's own established convention rather than the sketch, per that phase's own instruction:
+
+- `status` is a **plain string column** (`varchar`, code-level constants only), not a DB `enum` — same reasoning as `categories.status`/`users.status` throughout this schema; a DB enum has never been used anywhere else in this project.
+- `faqs.is_active` (boolean) became `faqs.status` (plain string, `active`\|`inactive`) — same reasoning, for consistency with every other status-bearing table.
+
+### `cms_pages` (as implemented)
 | Column | Type | Notes |
 |---|---|---|
 | id | bigint PK | |
 | title / title_bn | varchar | |
-| slug | varchar unique | index |
+| slug | varchar unique | index (from the unique constraint) |
 | body / body_bn | longtext | |
 | meta_title / meta_description | varchar nullable | SEO |
-| status | enum(`draft`,`published`) default `draft` | |
+| status | varchar default `draft` | `draft`\|`published` — plain string, not a DB enum |
 | published_at | timestamp nullable | |
 | created_at / updated_at | timestamp | |
 
-### `faqs`
+### `faqs` (as implemented)
 | Column | Type | Notes |
 |---|---|---|
 | id | bigint PK | |
 | question / question_bn | varchar | |
 | answer / answer_bn | text | |
-| category | varchar nullable | |
-| sort_order | int default 0 | |
-| is_active | boolean default true | |
+| category | varchar nullable | free-text grouping label only — **not** a foreign key to the Problem-domain `categories` table; an unrelated concept |
+| sort_order | unsigned int default 0 | index |
+| status | varchar default `active` | `active`\|`inactive` — plain string, not the `is_active` boolean this section originally sketched |
 | created_at / updated_at | timestamp | |
 
 ### `settings`
+
+**Not implemented.** A distinct, unrelated feature from CMS (opportunity-score weights, feature flags, homepage config) with no current consumer — this section's own sketch bundled it alongside `cms_pages`/`faqs`, but Phase 5.17 built only the CMS tables; `settings` remains exactly as originally sketched below, unbuilt.
 Simple key-value store for admin-configurable values (opportunity score weights, feature flags, homepage config).
 
 | Column | Type | Notes |

@@ -209,7 +209,19 @@
     "language_switcher_label": "ভাষা নির্বাচন করুন",
     "search_label": "অনুসন্ধান",
     "categories": "ক্যাটাগরি",
-    "builders": "নির্মাতা"
+    "builders": "নির্মাতা",
+    "how_it_works": "যেভাবে কাজ করে",
+    "faq": "সাধারণ জিজ্ঞাসা",
+    "about": "সম্পর্কে",
+    "terms": "শর্তাবলী",
+    "privacy": "গোপনীয়তা"
+  },
+  "cms": {
+    "page_not_found": "পাতা পাওয়া যায়নি।"
+  },
+  "faq": {
+    "title": "সাধারণ জিজ্ঞাসা",
+    "none_found": "এখনো কোনো প্রশ্ন নেই।"
   },
   "builders": {
     "list_title": "নির্মাতা",

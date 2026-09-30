@@ -209,7 +209,19 @@
     "language_switcher_label": "Choose language",
     "search_label": "Search",
     "categories": "Categories",
-    "builders": "Builders"
+    "builders": "Builders",
+    "how_it_works": "How It Works",
+    "faq": "FAQ",
+    "about": "About",
+    "terms": "Terms",
+    "privacy": "Privacy"
+  },
+  "cms": {
+    "page_not_found": "Page not found."
+  },
+  "faq": {
+    "title": "Frequently Asked Questions",
+    "none_found": "No FAQs yet."
   },
   "builders": {
     "list_title": "Builders",

@@ -124,5 +124,17 @@ function switchLocale(code) {
     <main class="flex-1">
       <slot />
     </main>
+
+    <!-- Secondary/informational links — a footer, not the primary nav
+         (Phase 5.17): those already carry Problems/Categories/Builders. -->
+    <footer class="border-t border-gray-200 mt-8">
+      <div class="max-w-4xl mx-auto px-4 py-6 flex flex-wrap gap-4 text-sm text-gray-600">
+        <NuxtLink to="/how-it-works" class="hover:text-emerald-700">{{ t('nav.how_it_works') }}</NuxtLink>
+        <NuxtLink to="/faq" class="hover:text-emerald-700">{{ t('nav.faq') }}</NuxtLink>
+        <NuxtLink to="/pages/about" class="hover:text-emerald-700">{{ t('nav.about') }}</NuxtLink>
+        <NuxtLink to="/pages/terms" class="hover:text-emerald-700">{{ t('nav.terms') }}</NuxtLink>
+        <NuxtLink to="/pages/privacy" class="hover:text-emerald-700">{{ t('nav.privacy') }}</NuxtLink>
+      </div>
+    </footer>
   </div>
 </template>

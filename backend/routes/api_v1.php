@@ -3,6 +3,8 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BuilderController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\CmsPageController;
+use App\Http\Controllers\Api\V1\FaqController;
 use App\Http\Controllers\Api\V1\IndustryController;
 use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\MyProblemController;
@@ -62,6 +64,10 @@ Route::get('/solutions/{slug}', [SolutionController::class, 'show']);
 // per-problem builder attribution.
 Route::get('/builders', [BuilderController::class, 'index']);
 Route::get('/builders/{id}', [BuilderController::class, 'show']);
+
+// Public CMS — published/active only. See docs/DATABASE_DESIGN.md §10.
+Route::get('/pages/{slug}', [CmsPageController::class, 'show']);
+Route::get('/faqs', [FaqController::class, 'index']);
 
 // Global search across published Problems and active Categories/
 // Industries/Locations — see docs/API_DOCUMENTATION.md §7. Solutions are

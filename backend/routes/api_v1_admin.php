@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\CategoryController;
+use App\Http\Controllers\Api\V1\Admin\CmsPageController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
+use App\Http\Controllers\Api\V1\Admin\FaqController;
 use App\Http\Controllers\Api\V1\Admin\IndustryController;
 use App\Http\Controllers\Api\V1\Admin\LocationController;
 use App\Http\Controllers\Api\V1\Admin\ProblemAiController;
@@ -78,3 +80,17 @@ Route::post('/solutions/{id}/archive', [SolutionController::class, 'archive']);
 // Hide/unhide only — mirrors /problems/{problemId}/evidence/{evidence}/status.
 // See docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md §11/§16.
 Route::put('/solutions/{id}/feedback/{feedbackId}/status', [SolutionFeedbackController::class, 'updateStatus']);
+
+// CMS — mirrors CategoryController's exact CRUD shape (no delete, status
+// toggle only). See docs/DATABASE_DESIGN.md §10.
+Route::get('/cms/pages', [CmsPageController::class, 'index']);
+Route::post('/cms/pages', [CmsPageController::class, 'store']);
+Route::get('/cms/pages/{id}', [CmsPageController::class, 'show']);
+Route::put('/cms/pages/{id}', [CmsPageController::class, 'update']);
+Route::put('/cms/pages/{id}/status', [CmsPageController::class, 'updateStatus']);
+
+Route::get('/cms/faqs', [FaqController::class, 'index']);
+Route::post('/cms/faqs', [FaqController::class, 'store']);
+Route::get('/cms/faqs/{id}', [FaqController::class, 'show']);
+Route::put('/cms/faqs/{id}', [FaqController::class, 'update']);
+Route::put('/cms/faqs/{id}/status', [FaqController::class, 'updateStatus']);
