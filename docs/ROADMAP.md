@@ -1,0 +1,186 @@
+# Jogaar Bangladesh — Roadmap & Remaining Work
+
+**Purpose of this file**: a single, living reference of what's built, what's
+left, and in what order to build it. When starting a new work session, read
+this file first, pick the next unstarted item (top of §2, unless the user
+names a different one), and write a Phase prompt in the same style as
+§3/§4 below. After a phase's final report comes back and is verified, update
+§1/§2 here in the same commit/session — this file must never drift from
+reality the way an unread doc would.
+
+Last updated: 2026-09-30, after Phase 5.11 (Global Search) + the first git
+commit (`decf853`, root commit covering everything through Phase 5.11).
+
+---
+
+## 1. What's actually done (verified, not just documented)
+
+| Domain | Backend | Public frontend | Admin UI |
+|---|---|---|---|
+| Auth (register/login/logout, session cookie) | ✅ | ✅ (Phase 5.7) | ✅ (Phase 5.10, incl. router guard) |
+| Categories / Industries / Locations (reference data) | ✅ CRUD | ✅ read-only (list filters only, no `/[slug]` detail pages) | ✅ CRUD |
+| Problem (submit, draft→published lifecycle, evidence, reports) | ✅ | ✅ | ✅ moderation |
+| AI structuring pipeline | ✅ (queue, `ai_jobs`, admin accept-per-field) | n/a | ✅ suggestion panel | — **but only `StubAiProvider` exists; no real OpenAI/Gemini/Claude adapter is wired in** |
+| Problem Validation (`have_problem`/`need_solution`/`willing_to_pay`) | ✅ | ✅ | n/a (public aggregate only) |
+| Problem Builder ("I'm building this") | ✅ | ✅ | ✅ read-only visibility |
+| Problem Discovery (search/filter/sort/pagination on `/problems`) | ✅ bilingual, AND-of-words | ✅ | ✅ (own filter set) |
+| Global Search (`/search`, cross-entity) | ✅ (Phase 5.11) | ✅ (Phase 5.11) | ❌ not built |
+| Solution (CRUD, workflow: draft→pending→published/rejected/archived) | ✅ (5.1–5.2) | ✅ (5.3) | ✅ (5.9) |
+| Solution Signal (`interested`/`would_use`/`used`/`would_pay`) | ✅ (5.5–5.6) | ✅ (5.8) | ✅ read-only summary (5.9) |
+| Solution Feedback (qualitative, visible/hidden moderation) | ✅ (5.5–5.6) | ✅ (5.8) | ✅ hide/unhide (5.9) |
+
+Full backend test suite: 405/405 passing as of Phase 5.11. Pint clean.
+One git commit exists (`decf853`); everything above is captured in it.
+
+---
+
+## 2. What's left — ranked, with why and rough size
+
+This list is ordered by what most blocks the product from being genuinely
+usable end-to-end, not strictly by the lifecycle diagram's left-to-right
+order. Re-rank if priorities change, but keep the table updated.
+
+### 2.1 High priority — real gaps a live product can't skip
+
+1. **Real AI provider** (`docs/AI_ARCHITECTURE.md`) — `StubAiProvider` is the
+   only implementation; no `OpenAiService`/`GeminiService`/`ClaudeService`
+   exists. Without this, "AI Processing" in the core lifecycle is fake.
+   Medium size: one real adapter (pick one provider first, e.g. OpenAI),
+   config wiring, real `ai_jobs`/`ai_logs` behavior, error/retry handling,
+   cost/rate-limit awareness. **Recommended next phase (5.12).**
+
+2. **Password reset flow** (`POST /auth/forgot-password`, `/reset-password`)
+   — `docs/API_DOCUMENTATION.md` §2 lists these as not implemented. A user
+   who forgets their password today has no recovery path at all. Small-medium
+   size: Laravel's built-in password-broker, two frontend pages, email
+   sending (needs `config/mail.php` to actually be configured — check
+   current state first).
+
+3. **Category/Industry/Location public detail pages** (`/categories/[slug]`,
+   `/industries/[slug]`, `/locations/[slug]`) — listed in
+   `docs/FRONTEND_ROUTES.md` as planned, never built. Phase 5.11's search
+   results already link around this gap by falling back to
+   `/problems?category_id=...` — a real fix removes that workaround. Small
+   size, mirrors `/problems` filtering, SEO-relevant (these are meant to be
+   indexable category pages).
+
+4. **Homepage completeness** — current `/` only shows hero + 3 latest
+   problems (Phase 5.7, deliberately minimal). `docs/FRONTEND_ROUTES.md`'s
+   original spec wants stats/trending/categories too. Low-medium priority,
+   depends on #3 and possibly #6 below for "trending."
+
+### 2.2 Medium priority — real product value, not blocking
+
+5. **Problem Intelligence / Opportunity Score**
+   (`docs/PROBLEM_OPPORTUNITY_DESIGN.md`) — the one box in the original
+   lifecycle diagram with zero code. The doc's own headline recommendation
+   is deliberately narrow: **don't build a persisted/weighted score yet** —
+   only add small, dynamically-computed metrics (unique validator count,
+   multi-signal depth) to the existing Problem detail/admin responses.
+   Build exactly that narrow scope, not a speculative scoring engine — the
+   doc is explicit that a real formula/persisted column isn't justified yet.
+
+6. **Admin Dashboard** (`GET /api/v1/admin/dashboard`, `docs/ADMIN_MODULES.md`
+   §2) — currently the admin panel has no `/` landing page with KPIs at all
+   (router redirects `/` → `/problems`). All the underlying counts already
+   exist via other endpoints; this is mostly aggregation + a new screen. No
+   `analytics_daily_stats` table exists — start with live-computed counts,
+   defer the cached/historical-trend part.
+
+7. **Builder Domain — Phase 2** (`docs/BUILDER_DOMAIN_DESIGN.md` §9–§11) —
+   "I'm building this" (commitment) already works; a builder *directory*
+   (`/builders`, `/builders/[id]`) and any admin builder screen do not
+   exist. The doc's own §3 explicitly argues against a `builders` profile
+   table until a concrete directory/profile feature needs one — so this
+   phase would need to either (a) build a minimal directory over existing
+   `User`+`problem_builders` data with no new table, or (b) make the
+   profile-table case explicitly before building one. Don't skip that
+   judgment call.
+
+8. **Global Search polish** — `/search` currently has no admin-side search,
+   no Solutions in results (both deliberately deferred by Phase 5.11), and
+   Categories/Industries/Locations results link to filtered `/problems`
+   instead of their own pages (fixed automatically once #3 ships). Revisit
+   once #3 exists — likely a 30-minute follow-up, not its own phase.
+
+### 2.3 Lower priority — real but not urgent
+
+9. **CMS pages / FAQ** (`/how-it-works`, `/faq`, `/pages/[slug]`,
+   `docs/API_DOCUMENTATION.md` §9) — fully unbuilt (no table, no page). Low
+   complexity, low urgency until there's real static content to publish.
+
+10. **Notifications** (`docs/API_DOCUMENTATION.md` §8,
+    `docs/DATABASE_DESIGN.md` §8) — `User` has Laravel's `Notifiable` trait
+    but it's inert; no `notifications` table, no notification classes, no
+    `/account/notifications` page. Needs a first real trigger event to be
+    worth building (e.g. "your problem was published," "someone gave your
+    solution feedback") — pick one trigger, not the whole system, when this
+    is tackled.
+
+11. **Comments** (`docs/DATABASE_DESIGN.md` §"problem_comments — deferred")
+    — no table, no design doc section beyond "deferred." Would need its own
+    short design pass before implementation (moderation rules, who can
+    comment, nesting or flat) — don't skip straight to code.
+
+12. **Tags** (`GET /api/v1/tags`, `problem_tag` pivot) — no table, mentioned
+    only as "deferred, not implemented" everywhere it's referenced. No
+    concrete design exists yet either.
+
+13. **Solution Feedback Adoption — future analytics/reporting** (everything
+    in `docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md` §21: outbound click
+    tracking, verified usage, revenue, traction scores, a dedicated report
+    mechanism, owner replies) — every one of these is explicitly deferred by
+    that document's own reasoning, pending real usage volume. Don't build
+    ahead of evidence.
+
+14. **Problem feature/merge admin actions** (`is_featured`, merge-into-
+    duplicate) — `docs/PROBLEM_DOMAIN_DESIGN.md`/`ADMIN_MODULES.md` §3 defer
+    both; no columns exist. Needs its own small design decision (what
+    "featured" actually changes) before building.
+
+15. **AI provider management screen** (`/admin/ai/providers`, `/admin/ai/jobs`
+    + retry) — `ai_providers` table exists with one seeded stub row; no admin
+    CRUD screen exists yet. Natural follow-on to #1 once a real provider
+    exists to manage.
+
+### 2.4 Explicitly not on this list (by design, not oversight)
+
+Per their own design docs, these are deliberately deferred pending real
+evidence/volume, not simply "not done yet" — don't schedule them without a
+concrete trigger event occurring first: Solution search/browse page,
+multi-builder collaboration on a Solution, a persisted/weighted opportunity
+score, an external search engine (Meilisearch/etc.), `MATCH...AGAINST`
+FULLTEXT search, analytics_events infrastructure, revenue/transaction
+tracking, AI-assisted ranking/summarization of anything.
+
+---
+
+## 3. Working convention for the next phase
+
+Numbering continues from **Phase 5.12**. Each phase prompt should, like every
+prior one in this project:
+
+1. Name the exact docs to read first, and the exact existing files to mirror
+   (a reference implementation, not "figure it out").
+2. State an explicit out-of-scope list.
+3. Require a final report in the same lettered-section format used since
+   Phase 5.5 (A. Summary … through Deviations/conflicts).
+4. End with `STOP after Phase 5.<n>.`
+
+When a final report comes back:
+1. Spot-check its concrete, falsifiable claims against the real repo
+   (run the test suite, grep for the files/routes/bindings it names) —
+   don't just trust the prose.
+2. Flag anything that doesn't check out or any deviation worth the user's
+   attention, but don't relitigate a reasonable judgment call the agent
+   already justified.
+3. Update §1/§2 of this file to reflect the new state.
+4. Propose the next item from §2 (top of its priority tier, unless the user
+   has a preference), with a fresh Phase prompt ready to hand off.
+
+## 4. Suggested next prompt (Phase 5.12 — Real AI Provider)
+
+Drafted here so it's ready the moment work resumes — see §2.1 item 1 for why
+this is first. Read `docs/AI_ARCHITECTURE.md` in full before finalizing it;
+confirm which provider (OpenAI/Gemini/Claude) the user wants wired first —
+this file does not choose that on its own.

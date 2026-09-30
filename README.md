@@ -11,6 +11,7 @@ Bangladesh-focused Problem Intelligence, Problem Validation, and Builder Discove
 
 ## Documentation
 
+- [Roadmap & Remaining Work](docs/ROADMAP.md) — **start here** for what's built and what's next
 - [Project Architecture](docs/PROJECT_ARCHITECTURE.md)
 - [Database Design](docs/DATABASE_DESIGN.md)
 - [API Documentation](docs/API_DOCUMENTATION.md)
