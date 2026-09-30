@@ -8,9 +8,9 @@ names a different one), and write a Phase prompt in the same style as
 §1/§2 here in the same commit/session — this file must never drift from
 reality the way an unread doc would.
 
-Last updated: 2026-09-30, after Phase 5.15 (Admin Dashboard). First git
-commit `decf853` covers through Phase 5.11; Phases 5.12–5.15 are separate
-commits on top of it.
+Last updated: 2026-09-30, after Phase 5.16 (Minimal Builder Directory). First
+git commit `decf853` covers through Phase 5.11; Phases 5.12–5.16 are
+separate commits on top of it.
 
 ---
 
@@ -96,15 +96,18 @@ order. Re-rank if priorities change, but keep the table updated.
    page views, submission/validation time-series trends, a "trending
    problems" list, `analytics_daily_stats`, any caching layer.
 
-7. **Builder Domain — Phase 2** (`docs/BUILDER_DOMAIN_DESIGN.md` §9–§11) —
-   "I'm building this" (commitment) already works; a builder *directory*
-   (`/builders`, `/builders/[id]`) and any admin builder screen do not
-   exist. The doc's own §3 explicitly argues against a `builders` profile
-   table until a concrete directory/profile feature needs one — so this
-   phase would need to either (a) build a minimal directory over existing
-   `User`+`problem_builders` data with no new table, or (b) make the
-   profile-table case explicitly before building one. Don't skip that
-   judgment call.
+7. ~~**Builder Domain — Phase 2 (Directory)**~~ — **DONE (Phase 5.16)**.
+   User explicitly chose the minimal option: `/builders` (list) +
+   `/builders/[id]` (detail), derived entirely from existing `User`+
+   `problem_builders` data, no new table. `{id, name, commitment_count}`
+   is the privacy ceiling (verified by negative test); a builder's detail
+   page only ever shows their *published* problems. **Review caught and
+   fixed one real issue before acceptance**: the list was initially ordered
+   by `commitment_count DESC` (a de facto leaderboard, exactly what the
+   design doc's own discipline rules out) — corrected to alphabetical-by-
+   name. Still explicitly NOT built, by design: profile fields (bio/skills/
+   portfolio), a "become a builder" role/flow, a verified badge, any
+   ranking/"top builders" framing, admin-side directory changes.
 
 8. ~~**Global Search polish**~~ — the Category/Industry/Location link fix is
    **DONE** (Phase 5.13, see item 3 above). Still open, deliberately

@@ -144,7 +144,14 @@ Locations add `type` and drop `description`/`icon`/`children` (children aren't i
 
 ## 6. Builders & Solutions
 
-**Builders**: implemented — see §4/§5 above (`POST`/`DELETE /api/v1/problems/{id}/builders`, `builder_count`/`builders` on the Problem resource) and `docs/BUILDER_DOMAIN_DESIGN.md`. There is no `builders` profile table, no `role=builder`, no builder directory, and no `PUT`/edit endpoint — a Builder is just an authenticated `User` who created a `problem_builders` row. The rows below (list/profile/edit-profile) describe the original Phase-0 sketch and were **not** what got built; kept struck-through only for historical traceability, superseded by §4/§5.
+**Builders**: per-problem commitment implemented — see §4/§5 above (`POST`/`DELETE /api/v1/problems/{id}/builders`, `builder_count`/`builders` on the Problem resource) and `docs/BUILDER_DOMAIN_DESIGN.md`. A minimal, no-new-table public directory is **implemented** (Phase 5.16 — see `docs/BUILDER_DOMAIN_DESIGN.md`'s "Phase 5.16 status" note):
+
+| Method | Endpoint | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/v1/builders` | public | paginated; each row `{id, name, commitment_count}` — only users with ≥1 `problem_builders` row appear at all; `commitment_count` is a plain `COUNT(*)`, never weighted/ranked; optional `?search=` (simple name LIKE); `?per_page=` clamped like `ProblemService`'s own convention |
+| GET | `/api/v1/builders/{id}` | public | `{id, name, commitment_count, problems: [{id, title, slug, category, published_at}]}` — `problems` is **published-only**; a commitment on a draft/pending/rejected/archived problem never appears here, same as everywhere else those statuses stay non-public; `404` for a user with zero commitments (not every `User` row is a directory entry) |
+
+Still no `builders` profile table, no `role=builder`, no "become a builder" flow, no verified-builder concept, no ranking/"top builders" framing, and no `PUT`/edit endpoint — a Builder is still just an authenticated `User` who created a `problem_builders` row, and `{id, name}` remains the ceiling of what's ever shown. The original Phase-0 sketch's richer list/profile/edit-profile proposal is **not** what got built; superseded by §4/§5 and this minimal directory, not resurrected.
 
 **Solutions**: backend API implemented (Phase 5.1 foundation + Phase 5.2 CRUD/workflow + Phase 5.6 signals/feedback). Full rationale, data model, and every decision's status in `docs/SOLUTION_DOMAIN_DESIGN.md` and `docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md`. No frontend for signals/feedback, admin UI, AI, collaboration, or search exists yet.
 

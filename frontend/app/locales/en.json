@@ -208,7 +208,16 @@
     "logout": "Log Out",
     "language_switcher_label": "Choose language",
     "search_label": "Search",
-    "categories": "Categories"
+    "categories": "Categories",
+    "builders": "Builders"
+  },
+  "builders": {
+    "list_title": "Builders",
+    "none_found": "No builders yet.",
+    "not_found": "Builder not found.",
+    "commitment_count": "{count} commitments",
+    "published_problems_heading": "Published problems they're building",
+    "no_published_problems": "No published problems yet."
   },
   "categories": {
     "list_title": "Categories",

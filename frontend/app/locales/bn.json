@@ -208,7 +208,16 @@
     "logout": "লগআউট",
     "language_switcher_label": "ভাষা নির্বাচন করুন",
     "search_label": "অনুসন্ধান",
-    "categories": "ক্যাটাগরি"
+    "categories": "ক্যাটাগরি",
+    "builders": "নির্মাতা"
+  },
+  "builders": {
+    "list_title": "নির্মাতা",
+    "none_found": "এখনো কোনো নির্মাতা নেই।",
+    "not_found": "নির্মাতা পাওয়া যায়নি।",
+    "commitment_count": "{count} টি প্রতিশ্রুতি",
+    "published_problems_heading": "তারা যেসব প্রকাশিত সমস্যা তৈরি করছেন",
+    "no_published_problems": "এখনো কোনো প্রকাশিত সমস্যা নেই।"
   },
   "categories": {
     "list_title": "ক্যাটাগরি",

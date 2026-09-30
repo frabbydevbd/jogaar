@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BuilderController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\IndustryController;
 use App\Http\Controllers\Api\V1\LocationController;
@@ -53,6 +54,14 @@ Route::get('/problems/{id}/validation-summary', [ProblemValidationController::cl
 // Published only — see SolutionService::findPublishedBySlug(). See
 // docs/SOLUTION_DOMAIN_DESIGN.md §15.
 Route::get('/solutions/{slug}', [SolutionController::class, 'show']);
+
+// Minimal, no-new-table builder directory — see
+// docs/BUILDER_DOMAIN_DESIGN.md §3/§7. A "builder" is any User with >=1
+// problem_builders row; {id, name} + a plain commitment count is the
+// ceiling of what's ever shown, same privacy posture as the existing
+// per-problem builder attribution.
+Route::get('/builders', [BuilderController::class, 'index']);
+Route::get('/builders/{id}', [BuilderController::class, 'show']);
 
 // Global search across published Problems and active Categories/
 // Industries/Locations — see docs/API_DOCUMENTATION.md §7. Solutions are
