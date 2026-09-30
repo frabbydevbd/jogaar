@@ -33,6 +33,7 @@ class IndexProblemRequest extends FormRequest
             'category_id' => ['sometimes', 'nullable', 'integer', Rule::exists('categories', 'id')],
             'industry_id' => ['sometimes', 'nullable', 'integer', Rule::exists('industries', 'id')],
             'location_id' => ['sometimes', 'nullable', 'integer', Rule::exists('locations', 'id')],
+            'is_featured' => ['sometimes', 'nullable', 'boolean'],
             'sort' => ['sometimes', 'nullable', Rule::in(['published_at', 'created_at'])],
             'direction' => ['sometimes', 'nullable', Rule::in(['asc', 'desc'])],
             'per_page' => ['sometimes', 'nullable', 'integer', 'min:1'],

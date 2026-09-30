@@ -54,6 +54,8 @@ Route::get('/problems', [ProblemController::class, 'index']);
 Route::get('/problems/{id}', [ProblemController::class, 'show']);
 Route::put('/problems/{id}', [ProblemController::class, 'update']);
 Route::put('/problems/{id}/status', [ProblemController::class, 'updateStatus']);
+Route::put('/problems/{id}/featured', [ProblemController::class, 'updateFeatured']);
+Route::post('/problems/{id}/merge', [ProblemController::class, 'merge']);
 
 Route::get('/problems/{problemId}/evidence', [ProblemEvidenceController::class, 'index']);
 Route::post('/problems/{problemId}/evidence', [ProblemEvidenceController::class, 'store']);

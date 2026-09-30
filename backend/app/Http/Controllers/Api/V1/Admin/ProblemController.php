@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Problem\MergeProblemRequest;
 use App\Http\Requests\Problem\UpdateProblemRequest;
 use App\Http\Requests\Problem\UpdateProblemStatusRequest;
 use App\Http\Resources\AdminProblemResource;
@@ -73,5 +74,41 @@ class ProblemController extends Controller
         $updated = $this->problemService->transitionStatus($problem, $data['status'], $data['reason'] ?? null, $request->user());
 
         return ApiResponse::success(new AdminProblemResource($updated), 'Problem status updated successfully.');
+    }
+
+    /**
+     * A plain toggle, not a status transition — mirrors Category's own
+     * simple-toggle-endpoint convention (inline validate()) rather than a
+     * dedicated Form Request, since there's no conditional field here the
+     * way UpdateProblemStatusRequest's `reason` needs.
+     */
+    public function updateFeatured(Request $request, int $id): JsonResponse
+    {
+        $problem = $this->problemService->findAdminById($id);
+
+        if (! $problem) {
+            return ApiResponse::error('Problem not found.', [], 404);
+        }
+
+        $data = $request->validate([
+            'is_featured' => ['required', 'boolean'],
+        ]);
+
+        $updated = $this->problemService->updateFeatured($problem, $data['is_featured']);
+
+        return ApiResponse::success(new AdminProblemResource($updated), 'Problem featured status updated successfully.');
+    }
+
+    public function merge(MergeProblemRequest $request, int $id): JsonResponse
+    {
+        $problem = $this->problemService->findAdminById($id);
+
+        if (! $problem) {
+            return ApiResponse::error('Problem not found.', [], 404);
+        }
+
+        $updated = $this->problemService->mergeIntoDuplicate($problem, $request->validated('duplicate_of_id'), $request->user());
+
+        return ApiResponse::success(new AdminProblemResource($updated), 'Problem merged into duplicate successfully.');
     }
 }

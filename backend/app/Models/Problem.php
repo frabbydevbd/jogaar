@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'description', 'description_bn', 'category_id', 'industry_id', 'location_id',
     'frequency', 'severity', 'current_workaround', 'current_workaround_bn',
     'affected_people_count', 'status', 'rejection_reason', 'admin_notes',
-    'reviewed_by', 'reviewed_at', 'published_at',
+    'reviewed_by', 'reviewed_at', 'published_at', 'is_featured', 'duplicate_of_id',
 ])]
 class Problem extends Model
 {
@@ -77,6 +77,7 @@ class Problem extends Model
         return [
             'reviewed_at' => 'datetime',
             'published_at' => 'datetime',
+            'is_featured' => 'boolean',
         ];
     }
 

@@ -38,6 +38,8 @@ class AdminProblemResource extends JsonResource
             'current_workaround' => $this->current_workaround,
             'current_workaround_bn' => $this->current_workaround_bn,
             'affected_people_count' => $this->affected_people_count,
+            'is_featured' => (bool) $this->is_featured,
+            'duplicate_of_id' => $this->duplicate_of_id,
             'status' => $this->status,
             'rejection_reason' => $this->rejection_reason,
             'admin_notes' => $this->admin_notes,

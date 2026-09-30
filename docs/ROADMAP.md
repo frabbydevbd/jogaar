@@ -8,9 +8,9 @@ names a different one), and write a Phase prompt in the same style as
 §1/§2 here in the same commit/session — this file must never drift from
 reality the way an unread doc would.
 
-Last updated: 2026-09-30, after Phase 5.17 (CMS Pages & FAQ). First git
-commit `decf853` covers through Phase 5.11; Phases 5.12–5.17 are separate
-commits on top of it.
+Last updated: 2026-09-30, after Phase 5.18 (Problem Feature Toggle &
+Merge-into-Duplicate). First git commit `decf853` covers through Phase
+5.11; Phases 5.12–5.18 are separate commits on top of it.
 
 ---
 
@@ -34,10 +34,12 @@ commits on top of it.
 | Builder Directory (minimal, no profile table) | ✅ (5.16) `GET /builders`, `/builders/{id}` | ✅ (5.16) `/builders`, `/builders/[id]` | n/a |
 | CMS Pages (`cms_pages`, admin CRUD) | ✅ (5.17) | ✅ (5.17) `/how-it-works`, `/pages/[slug]` | ✅ (5.17) |
 | FAQ (`faqs`, admin CRUD) | ✅ (5.17) | ✅ (5.17) `/faq` | ✅ (5.17) |
+| Problem `is_featured` (toggle, homepage section, public filter) | ✅ (5.18) | ✅ (5.18) homepage Featured section + `?is_featured=1` | ✅ (5.18) |
+| Problem `duplicate_of_id` (merge-into-duplicate, pending_review only) | ✅ (5.18) | n/a (merged problem archives, 404s like any archived problem) | ✅ (5.18) |
 
-Full backend test suite: 468/468 passing as of Phase 5.17. Pint clean.
+Full backend test suite: 486/486 passing as of Phase 5.18. Pint clean.
 Commit history: `decf853` (root, through Phase 5.11), then one commit per
-phase from 5.12 through 5.17 — keep this one-commit-per-phase convention.
+phase from 5.12 through 5.18 — keep this one-commit-per-phase convention.
 
 ---
 
@@ -151,10 +153,15 @@ order. Re-rank if priorities change, but keep the table updated.
     that document's own reasoning, pending real usage volume. Don't build
     ahead of evidence.
 
-14. **Problem feature/merge admin actions** (`is_featured`, merge-into-
-    duplicate) — `docs/PROBLEM_DOMAIN_DESIGN.md`/`ADMIN_MODULES.md` §3 defer
-    both; no columns exist. Needs its own small design decision (what
-    "featured" actually changes) before building.
+14. ~~**Problem feature/merge admin actions**~~ — **DONE (Phase 5.18)**.
+    `is_featured` paired with a real consumer (homepage Featured section +
+    `?is_featured=1` public filter — published-only, never a ranking
+    boost) so it isn't a column nothing reads. `duplicate_of_id` +
+    "Merge into Duplicate" admin action, valid only from `pending_review`,
+    rejects self-merge/nonexistent-canonical/duplicate-chains, archives
+    the duplicate. Still explicitly NOT built: a redirect from a merged
+    problem's old slug to its canonical, an autocomplete picker for the
+    canonical, any AI/similarity duplicate suggestion, a "Trending" section.
 
 15. **AI provider management screen** (`/admin/ai/providers`, `/admin/ai/jobs`
     + retry) — `ai_providers` table exists with one seeded stub row; no admin

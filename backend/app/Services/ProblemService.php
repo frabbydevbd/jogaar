@@ -228,6 +228,72 @@ class ProblemService
     }
 
     /**
+     * Only a PUBLISHED problem may be featured — featuring an unpublished
+     * one would have no public meaning (there'd be nowhere for it to
+     * appear). Independent of the lifecycle status machine otherwise —
+     * this is a plain toggle, not a transition, so it doesn't go through
+     * ALLOWED_TRANSITIONS/transitionStatus().
+     */
+    public function updateFeatured(Problem $problem, bool $isFeatured): Problem
+    {
+        if ($isFeatured && $problem->status !== Problem::STATUS_PUBLISHED) {
+            throw ValidationException::withMessages([
+                'is_featured' => ['Only a published problem can be featured.'],
+            ]);
+        }
+
+        $problem->update(['is_featured' => $isFeatured]);
+
+        return $problem->fresh();
+    }
+
+    /**
+     * "Merge into duplicate" — an alternative outcome to Approve/Reject
+     * from pending_review (docs/PROBLEM_DOMAIN_DESIGN.md §10), not a
+     * plain status transition, so it's kept as its own method rather than
+     * folded into ALLOWED_TRANSITIONS/transitionStatus() (it also writes
+     * duplicate_of_id, which that map has no way to express). Mirrors
+     * transitionStatus()'s reviewed_by/reviewed_at update shape.
+     */
+    public function mergeIntoDuplicate(Problem $problem, int $canonicalId, User $admin): Problem
+    {
+        if ($problem->status !== Problem::STATUS_PENDING_REVIEW) {
+            throw ValidationException::withMessages([
+                'status' => ["Cannot merge a problem from status \"{$problem->status}\" — merge is only available while pending review."],
+            ]);
+        }
+
+        if ($canonicalId === $problem->id) {
+            throw ValidationException::withMessages([
+                'duplicate_of_id' => ['A problem cannot be merged into itself.'],
+            ]);
+        }
+
+        $canonical = Problem::find($canonicalId);
+
+        if (! $canonical) {
+            throw ValidationException::withMessages([
+                'duplicate_of_id' => ['The canonical problem does not exist.'],
+            ]);
+        }
+
+        if ($canonical->duplicate_of_id !== null) {
+            throw ValidationException::withMessages([
+                'duplicate_of_id' => ['The canonical problem is itself a duplicate — merge into its own canonical instead, not a duplicate chain.'],
+            ]);
+        }
+
+        $problem->update([
+            'duplicate_of_id' => $canonical->id,
+            'status' => Problem::STATUS_ARCHIVED,
+            'reviewed_by' => $admin->id,
+            'reviewed_at' => now(),
+        ]);
+
+        return $problem->fresh();
+    }
+
+    /**
      * Generates a slug from the English title the first time one exists —
      * docs/PROBLEM_DOMAIN_DESIGN.md §2.1. Unlike Categories/Industries/
      * Locations (admin-curated, so a slug collision is a correctable
@@ -298,6 +364,10 @@ class ProblemService
 
         if (filled($filters['location_id'] ?? null)) {
             $query->whereIn('location_id', $this->resolveLocationIds($filters['location_id']));
+        }
+
+        if (filled($filters['is_featured'] ?? null)) {
+            $query->where('is_featured', filter_var($filters['is_featured'], FILTER_VALIDATE_BOOLEAN));
         }
     }
 

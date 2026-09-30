@@ -25,6 +25,8 @@ export const useProblemsStore = defineStore('problems', {
       detail: false,
       save: false,
       status: false,
+      featured: false,
+      merge: false,
       evidenceAdd: false,
       evidenceStatus: false,
       ai: false,
@@ -36,6 +38,8 @@ export const useProblemsStore = defineStore('problems', {
       detail: '',
       save: {},
       status: {},
+      featured: {},
+      merge: {},
       evidenceAdd: {},
       evidenceStatus: '',
       ai: '',
@@ -123,6 +127,52 @@ export const useProblemsStore = defineStore('problems', {
       }
 
       this.loading.status = false
+
+      return result
+    },
+
+    async updateFeatured(id, isFeatured) {
+      this.loading.featured = true
+      this.errors.featured = {}
+
+      const result = await apiRequest({
+        url: `/admin/problems/${id}/featured`,
+        method: 'PUT',
+        data: { is_featured: isFeatured },
+        confirm: true,
+        confirmMessage: isFeatured ? 'Feature this problem?' : 'Unfeature this problem?',
+      })
+
+      if (result.success) {
+        this.current = result.data
+      } else if (!result.cancelled) {
+        this.errors.featured = result.errors
+      }
+
+      this.loading.featured = false
+
+      return result
+    },
+
+    async merge(id, duplicateOfId) {
+      this.loading.merge = true
+      this.errors.merge = {}
+
+      const result = await apiRequest({
+        url: `/admin/problems/${id}/merge`,
+        method: 'POST',
+        data: { duplicate_of_id: duplicateOfId },
+        confirm: true,
+        confirmMessage: `Merge this problem into problem #${duplicateOfId} as a duplicate? This archives it.`,
+      })
+
+      if (result.success) {
+        this.current = result.data
+      } else if (!result.cancelled) {
+        this.errors.merge = result.errors
+      }
+
+      this.loading.merge = false
 
       return result
     },

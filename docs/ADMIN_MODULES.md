@@ -9,7 +9,7 @@ Internal tool, English-only UI, SPA behind auth (`role` in `admin`,`super_admin`
 | `/login` | Auth | admin login; guest-only, router-guarded — **implemented** (Phase 5.10, see §5.1) |
 | `/` | Dashboard | KPI overview — **implemented** (Phase 5.15, see §2). Renders directly, not a redirect (the previous `redirect: '/problems'` is gone) — nothing depended on that redirect (no test referenced it) and this is the route the original route map itself always specified |
 | `/problems` | Problems | list, filter by status/category/industry — **implemented** |
-| `/problems/:id` | Problem detail/edit | review raw submission, AI suggestions, evidence, reports, builder commitments (read-only); approve/reject/archive — **implemented**; feature/merge not yet (see §3) |
+| `/problems/:id` | Problem detail/edit | review raw submission, AI suggestions, evidence, reports, builder commitments (read-only); approve/reject/archive/feature/merge-into-duplicate — **all implemented** (see §3) |
 | `/categories` | Categories | list, search, filter by status/parent — **implemented** |
 | `/categories/new`, `/categories/:id` | Category form (create/edit) | incl. parent picker (root categories only) — **implemented** |
 | `/industries` | Industries | list, search, filter by status — **implemented** |
@@ -60,11 +60,13 @@ Backend: `GET/PUT /api/v1/admin/problems*` (API_DOCUMENTATION.md §10.3), gated 
 4. **`ProblemEvidenceList.vue`** — existing evidence (visible/hidden), a hide/unhide toggle per item, and a form to add new evidence as the admin.
 5. **`ProblemReportsList.vue`** — reports filed against this problem (read-only summary; full triage happens in the `/problem-reports` queue, §3.3).
 6. **`ProblemBuilders.vue`** (Phase 4F.4) — supply-side "I'm building this" commitments, read-only: total count, each committed builder's name, and their optional `note` — visible to admins only, never the public (`docs/BUILDER_DOMAIN_DESIGN.md` §11). No admin action exists here — no remove/edit/approve/reject — visibility only, same as evidence/reports are otherwise moderated through their own dedicated actions, not this panel.
-7. **`ProblemModerationPanel.vue`** — status actions, gated by the problem's current status: **Approve & Publish** and **Reject** (with a required reason) while `pending_review`; **Archive** while `published`; nothing while `draft`/`rejected`/`archived` (no admin action is defined for a still-`draft` problem in this phase — the owner submits it first).
+7. **`ProblemModerationPanel.vue`** — status actions, gated by the problem's current status: **Approve & Publish**, **Reject** (with a required reason), and **Merge into Duplicate** (Phase 5.18 — prompts for the canonical problem's id, a plain number input, no search/autocomplete picker) while `pending_review`; **Archive** and a **Feature/Unfeature** toggle (Phase 5.18 — independent of lifecycle status, not gated by a state machine) while `published`; nothing while `draft`/`rejected`/`archived` (no admin action is defined for a still-`draft` problem in this phase — the owner submits it first).
 
 This screen is what makes the "AI output is never auto-published truth" rule operational — every AI field is visibly a suggestion until an admin accepts it, and accepting one never touches `raw_submission`.
 
-**Not implemented this phase** (see `PROBLEM_DOMAIN_DESIGN.md`'s Phase 4B implementation notes): Feature toggle and Merge-into-duplicate actions — `is_featured`/`duplicate_of_id` aren't even columns yet, since nothing in this phase's approved API surface operationalizes either. Opportunity score breakdown — those columns don't exist yet either (needs the AI opportunity pipeline + `settings` weights).
+**Implemented (Phase 5.18)**: Feature toggle (`PUT /admin/problems/{id}/featured`, only while `published`) and Merge-into-duplicate (`POST /admin/problems/{id}/merge`, only while `pending_review`, rejects self-merge/duplicate chains) — see `docs/PROBLEM_DOMAIN_DESIGN.md`'s Phase 5.18 status note and `docs/API_DOCUMENTATION.md` §10.3.
+
+**Still not implemented**: Opportunity score breakdown — those columns don't exist yet (needs the AI opportunity pipeline + `settings` weights). A redirect from a merged problem's old slug to its canonical, a search/autocomplete picker for the canonical problem, and an AI/similarity "possible duplicates" suggestion also remain deferred (Phase 5.18 built the minimum the design doc's own workflow calls for, nothing more).
 
 ## 3.3 Reports Queue — implemented (Phase 4B)
 

@@ -14,12 +14,15 @@ export const useProblemsStore = defineStore('problems', {
     meta: null,
     current: null,
 
+    featuredList: [],
+
     myList: [],
     myMeta: null,
     myCurrent: null,
 
     loading: {
       list: false,
+      featured: false,
       detail: false,
       myList: false,
       myDetail: false,
@@ -41,6 +44,7 @@ export const useProblemsStore = defineStore('problems', {
     // on the admin side.
     errors: {
       list: '',
+      featured: '',
       detail: '',
       myList: '',
       myDetail: '',
@@ -74,6 +78,30 @@ export const useProblemsStore = defineStore('problems', {
       }
 
       this.loading.list = false
+
+      return result
+    },
+
+    /**
+     * A separate slot from `list` — the homepage renders both a "latest"
+     * and a "featured" section side by side, so one must not clobber the
+     * other. Same `GET /problems` endpoint, just `?is_featured=1`; no new
+     * endpoint. See docs/PROBLEM_DOMAIN_DESIGN.md.
+     */
+    async fetchFeaturedProblems(filters = {}) {
+      this.loading.featured = true
+      this.errors.featured = ''
+
+      const { request } = useApi()
+      const result = await request({ url: '/problems', params: { ...filters, is_featured: 1 } })
+
+      if (result.success) {
+        this.featuredList = result.data
+      } else {
+        this.errors.featured = result.message
+      }
+
+      this.loading.featured = false
 
       return result
     },

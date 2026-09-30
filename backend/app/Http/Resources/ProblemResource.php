@@ -33,6 +33,7 @@ class ProblemResource extends JsonResource
             'current_workaround' => $this->current_workaround,
             'current_workaround_bn' => $this->current_workaround_bn,
             'affected_people_count' => $this->affected_people_count,
+            'is_featured' => (bool) $this->is_featured,
             'evidence' => ProblemEvidenceResource::collection($this->whenLoaded('evidence')),
             'published_at' => $this->published_at,
             'created_at' => $this->created_at,
