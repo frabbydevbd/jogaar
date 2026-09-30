@@ -280,11 +280,32 @@ An auto-generated slug (POST/PUT with `slug` omitted) that would collide with an
 
 `is_featured`/`duplicate_of_id` (feature toggle, merge-into-duplicate) are **not implemented** — see `PROBLEM_DOMAIN_DESIGN.md`'s Phase 4B implementation notes for why.
 
-### 10.4 Not implemented yet
+### 10.4 Dashboard (implemented — Phase 5.15)
+
+`GET /api/v1/admin/dashboard` — admin-only (same `auth:sanctum` + `admin` route-group gate as every other endpoint in this section), no request parameters. Every field is a live `COUNT`/`GROUP BY` query computed at request time — no `analytics_daily_stats` table, no cache/Redis layer (see `docs/ADMIN_MODULES.md` §2 and `docs/PROBLEM_OPPORTUNITY_DESIGN.md` §12 for why). Response:
+
+```json
+{
+  "success": true, "message": "OK",
+  "data": {
+    "total_users": 42, "total_problems": 130,
+    "problems_by_status": { "draft": 10, "pending_review": 5, "published": 100, "rejected": 8, "archived": 7 },
+    "validated_problems": 60,
+    "validation_totals": { "have_problem": 80, "need_solution": 55, "willing_to_pay": 20 },
+    "unique_builders": 15,
+    "solutions_by_status": { "draft": 3, "pending_review": 2, "published": 40, "rejected": 1, "archived": 4 },
+    "top_categories": [{ "id": 1, "name": "E-commerce", "name_bn": "...", "slug": "e-commerce", "count": 22 }],
+    "top_locations": [{ "id": 1, "name": "Dhaka", "name_bn": "...", "slug": "dhaka-division", "count": 40 }]
+  }
+}
+```
+
+`validated_problems`/`unique_builders` are `COUNT(DISTINCT ...)`, never the raw row count (a problem with 3 validation rows, or a builder with 3 commitments, each counts once). `top_categories`/`top_locations` are capped at 5, ordered by published-problem count descending. Page views, submission/validation velocity, and a "trending problems" list are **not implemented** — see `docs/ADMIN_MODULES.md` §2 for the full deferred list and why.
+
+### 10.5 Not implemented yet
 
 | Method | Endpoint | Notes |
 |---|---|---|
-| GET | `/api/v1/admin/dashboard` | aggregate stats (§ ADMIN_MODULES.md) |
 | GET/POST/PUT/DELETE | `/api/v1/admin/tags` `/{id}` | CRUD |
 | GET/PUT/DELETE | `/api/v1/admin/comments` `/{id}` | moderate |
 | GET | `/api/v1/admin/builders` | not implemented — a dedicated builder-directory screen; today's read-only builder visibility lives inside `/admin/problems/{id}` instead (§10.3, `docs/BUILDER_DOMAIN_DESIGN.md`) |

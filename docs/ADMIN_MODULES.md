@@ -7,7 +7,7 @@ Internal tool, English-only UI, SPA behind auth (`role` in `admin`,`super_admin`
 | Route | Module | Notes |
 |---|---|---|
 | `/login` | Auth | admin login; guest-only, router-guarded — **implemented** (Phase 5.10, see §5.1) |
-| `/` | Dashboard | KPI overview |
+| `/` | Dashboard | KPI overview — **implemented** (Phase 5.15, see §2). Renders directly, not a redirect (the previous `redirect: '/problems'` is gone) — nothing depended on that redirect (no test referenced it) and this is the route the original route map itself always specified |
 | `/problems` | Problems | list, filter by status/category/industry — **implemented** |
 | `/problems/:id` | Problem detail/edit | review raw submission, AI suggestions, evidence, reports, builder commitments (read-only); approve/reject/archive — **implemented**; feature/merge not yet (see §3) |
 | `/categories` | Categories | list, search, filter by status/parent — **implemented** |
@@ -35,11 +35,18 @@ Internal tool, English-only UI, SPA behind auth (`role` in `admin`,`super_admin`
 | `/admin-users` | Admin Management | manage admin accounts, roles |
 | `/audit-log` | Audit Log | read-only history of admin actions |
 
-## 2. Dashboard KPIs
+## 2. Dashboard KPIs — implemented (Phase 5.15, live-computed subset)
 
-Total users · Total problems · Published problems · Pending problems · Validated problems · Builders · Solutions (count only — not implemented; the `/solutions` list/detail module itself is implemented, see §3.4) · Page views · Problem submissions · Problem validations · "Need solution" count · "Would pay" count · Top categories · Top locations · Trending problems.
+`GET /api/v1/admin/dashboard` (admin-only) returns exactly the KPIs computable from data that already exists, with no new table, no cache, no analytics infrastructure — every number is a plain `COUNT`/`GROUP BY` query run live on every request (docs/PROBLEM_OPPORTUNITY_DESIGN.md §12's "dynamic aggregation, revisit only if a real load problem is observed" posture, extended here from Problem validation summaries to the whole dashboard):
 
-All sourced from `/api/v1/admin/dashboard`, which aggregates from `analytics_daily_stats` + live counts (cached briefly in Redis to avoid recomputation on every dashboard load).
+**Built**: `total_users`, `total_problems`, `problems_by_status` (draft/pending_review/published/rejected/archived, all five keys always present), `validated_problems` (`COUNT(DISTINCT problem_id)` on `problem_validations` — problems with at least one signal, never the raw row count, same double-counting caution as `unique_validators` in §"Problem Intelligence"/Phase 5.12), `validation_totals` (have_problem/need_solution/willing_to_pay, extending `ProblemValidationService::summary()`'s own GROUP BY pattern unscoped to one problem), `unique_builders` (`COUNT(DISTINCT user_id)` on `problem_builders`), `solutions_by_status` (same five-key shape as problems), `top_categories`/`top_locations` (top 5 by published-problem count each).
+
+**Deliberately not built, and why** (this is the original wishlist's remainder, not silently dropped):
+- **Page views** — no page-view tracking exists anywhere in this project; would need new instrumentation this phase explicitly doesn't add.
+- **Problem submissions (as a time-series/velocity metric) and "trending problems"** — `docs/PROBLEM_OPPORTUNITY_DESIGN.md` §6 already concluded velocity/trend metrics need a dedicated `(problem_id, created_at)` index and real evidence of demand before being built; this phase doesn't reintroduce them. (A plain, non-trending `total_problems`/`problems_by_status` count is still shown — only the *rate-of-change* framing is deferred.)
+- **`analytics_daily_stats` table + Redis caching** — §12 of the same design doc rules out both a persisted snapshot and a cache layer at this stage; every KPI here is computed fresh instead.
+- **"Need solution"/"would pay" as separate top-level KPIs** — folded into `validation_totals` (they're two of its three keys) rather than duplicated as standalone numbers.
+- **Solutions "count only"** — shown as `solutions_by_status`, a strict superset of a single count.
 
 ## 3. Problem Review Workflow — implemented (Phase 4B)
 

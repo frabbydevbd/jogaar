@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\CategoryController;
+use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\IndustryController;
 use App\Http\Controllers\Api\V1\Admin\LocationController;
 use App\Http\Controllers\Api\V1\Admin\ProblemAiController;
@@ -21,6 +22,8 @@ use Illuminate\Support\Facades\Route;
 | applies "auth:sanctum" + "admin" (EnsureUserIsAdmin) to this whole file —
 | see docs/PROJECT_ARCHITECTURE.md §5.5 and docs/ADMIN_MODULES.md.
 */
+
+Route::get('/dashboard', [DashboardController::class, 'index']);
 
 Route::get('/users', [UserController::class, 'index']);
 Route::get('/users/{user}', [UserController::class, 'show']);

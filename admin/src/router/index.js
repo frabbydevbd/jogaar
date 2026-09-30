@@ -3,6 +3,7 @@ import Login from '../modules/auth/views/Login.vue'
 import { useAuthStore } from '../modules/auth/stores/auth'
 import CategoriesList from '../modules/categories/views/CategoriesList.vue'
 import CategoryForm from '../modules/categories/views/CategoryForm.vue'
+import Dashboard from '../modules/dashboard/views/Dashboard.vue'
 import IndustriesList from '../modules/industries/views/IndustriesList.vue'
 import IndustryForm from '../modules/industries/views/IndustryForm.vue'
 import LocationsList from '../modules/locations/views/LocationsList.vue'
@@ -18,7 +19,7 @@ import UsersList from '../modules/users/views/UsersList.vue'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', redirect: '/problems' },
+    { path: '/', name: 'dashboard', component: Dashboard },
 
     { path: '/login', name: 'login', component: Login },
 

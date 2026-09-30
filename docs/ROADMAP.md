@@ -8,8 +8,8 @@ names a different one), and write a Phase prompt in the same style as
 §1/§2 here in the same commit/session — this file must never drift from
 reality the way an unread doc would.
 
-Last updated: 2026-09-30, after Phase 5.14 (Password Reset Flow). First git
-commit `decf853` covers through Phase 5.11; Phases 5.12–5.14 are separate
+Last updated: 2026-09-30, after Phase 5.15 (Admin Dashboard). First git
+commit `decf853` covers through Phase 5.11; Phases 5.12–5.15 are separate
 commits on top of it.
 
 ---
@@ -87,12 +87,14 @@ order. Re-rank if priorities change, but keep the table updated.
    velocity/trend metrics, segmented dashboards, public exposure, demand-
    based sort.
 
-6. **Admin Dashboard** (`GET /api/v1/admin/dashboard`, `docs/ADMIN_MODULES.md`
-   §2) — currently the admin panel has no `/` landing page with KPIs at all
-   (router redirects `/` → `/problems`). All the underlying counts already
-   exist via other endpoints; this is mostly aggregation + a new screen. No
-   `analytics_daily_stats` table exists — start with live-computed counts,
-   defer the cached/historical-trend part.
+6. ~~**Admin Dashboard**~~ — **DONE (Phase 5.15)**. `GET /api/v1/admin/
+   dashboard`, admin `/` now renders it directly (no more redirect to
+   `/problems`). Live-computed only: user/problem/solution counts by status,
+   validated-problem/unique-builder counts (double-counting-safe, same
+   discipline as Phase 5.12), top 5 categories/locations by published-
+   problem count. Still deliberately deferred, same reasoning as before:
+   page views, submission/validation time-series trends, a "trending
+   problems" list, `analytics_daily_stats`, any caching layer.
 
 7. **Builder Domain — Phase 2** (`docs/BUILDER_DOMAIN_DESIGN.md` §9–§11) —
    "I'm building this" (commitment) already works; a builder *directory*

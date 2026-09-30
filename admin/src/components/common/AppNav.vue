@@ -5,6 +5,7 @@ import { useAuthStore } from '../../modules/auth/stores/auth'
 // Static list — grows as modules are added; still a plain array, not a
 // generic nav-registry system (avoid over-engineering).
 const links = [
+  { to: '/', label: 'Dashboard' },
   { to: '/problems', label: 'Problems' },
   { to: '/problem-reports', label: 'Reports' },
   { to: '/solutions', label: 'Solutions' },
