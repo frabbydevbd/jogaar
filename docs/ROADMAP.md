@@ -8,9 +8,9 @@ names a different one), and write a Phase prompt in the same style as
 §1/§2 here in the same commit/session — this file must never drift from
 reality the way an unread doc would.
 
-Last updated: 2026-09-30, after Phase 5.18 (Problem Feature Toggle &
-Merge-into-Duplicate). First git commit `decf853` covers through Phase
-5.11; Phases 5.12–5.18 are separate commits on top of it.
+Last updated: 2026-10-03, after Phase 5.19 (Design Review: Comments & Tags —
+docs-only, no code). First git commit `decf853` covers through Phase 5.11;
+Phases 5.12–5.19 are separate commits on top of it.
 
 ---
 
@@ -137,14 +137,29 @@ order. Re-rank if priorities change, but keep the table updated.
     solution feedback") — pick one trigger, not the whole system, when this
     is tackled.
 
-11. **Comments** (`docs/DATABASE_DESIGN.md` §"problem_comments — deferred")
-    — no table, no design doc section beyond "deferred." Would need its own
-    short design pass before implementation (moderation rules, who can
-    comment, nesting or flat) — don't skip straight to code.
+11. **Comments** — design review **DONE (Phase 5.19)**, see
+    `docs/COMMENT_DOMAIN_DESIGN.md`. Recommends building: authenticated-
+    only, published-problems-only, self-commenting allowed, one-level
+    nesting, hard delete (not soft), visible/hidden moderation only, public
+    name attribution. **Two open questions need explicit user confirmation
+    before an implementation phase**: (1) the public-identity recommendation
+    (§8, the one call furthest from a clean precedent match), (2) orphaned
+    vs. cascaded replies when a top-level comment with replies is deleted
+    (§9/§12). Ask the user about both before drafting an implementation
+    Phase prompt — do not assume either answer.
 
-12. **Tags** (`GET /api/v1/tags`, `problem_tag` pivot) — no table, mentioned
-    only as "deferred, not implemented" everywhere it's referenced. No
-    concrete design exists yet either.
+12. ~~**Tags**~~ — design review **DONE (Phase 5.19)**, see
+    `docs/TAG_DOMAIN_DESIGN.md`. **Conclusion: "not yet"** — no evidence the
+    three existing filter dimensions (category/industry/location) are
+    insufficient, the identical evidentiary bar `PROBLEM_DOMAIN_DESIGN.md`
+    itself set for this feature. The doc still works through every design
+    question (admin-curated only, dynamic usage count not a denormalized
+    column, Problems-only not polymorphic, merge deferred until duplicates
+    exist) so a future phase can implement straight from it once real
+    evidence of discovery-need actually appears. **Do not schedule an
+    implementation phase for Tags unless the user presents that evidence**
+    — re-reading three filter dimensions as insufficient is not this
+    session's call to make unilaterally.
 
 13. **Solution Feedback Adoption — future analytics/reporting** (everything
     in `docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md` §21: outbound click
