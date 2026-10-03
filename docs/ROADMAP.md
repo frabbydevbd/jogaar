@@ -137,29 +137,26 @@ order. Re-rank if priorities change, but keep the table updated.
     solution feedback") — pick one trigger, not the whole system, when this
     is tackled.
 
-11. **Comments** — design review **DONE (Phase 5.19)**, see
-    `docs/COMMENT_DOMAIN_DESIGN.md`. Recommends building: authenticated-
-    only, published-problems-only, self-commenting allowed, one-level
-    nesting, hard delete (not soft), visible/hidden moderation only, public
-    name attribution. **Two open questions need explicit user confirmation
-    before an implementation phase**: (1) the public-identity recommendation
-    (§8, the one call furthest from a clean precedent match), (2) orphaned
-    vs. cascaded replies when a top-level comment with replies is deleted
-    (§9/§12). Ask the user about both before drafting an implementation
-    Phase prompt — do not assume either answer.
+11. **Comments** — design review **DONE (Phase 5.19)**, both open questions
+    **CONFIRMED by the user (2026-10-03)**: (1) public name attribution —
+    confirmed, build as recommended in `docs/COMMENT_DOMAIN_DESIGN.md` §8;
+    (2) deleting a top-level comment **cascade-deletes its replies** (not
+    the doc's alternative "[deleted] placeholder" option) — this overrides
+    nothing else in the doc, just resolves its one explicitly-open §9/§12
+    wrinkle. **Ready for an implementation Phase prompt** — no remaining
+    open question blocks it.
 
 12. ~~**Tags**~~ — design review **DONE (Phase 5.19)**, see
-    `docs/TAG_DOMAIN_DESIGN.md`. **Conclusion: "not yet"** — no evidence the
-    three existing filter dimensions (category/industry/location) are
-    insufficient, the identical evidentiary bar `PROBLEM_DOMAIN_DESIGN.md`
-    itself set for this feature. The doc still works through every design
-    question (admin-curated only, dynamic usage count not a denormalized
-    column, Problems-only not polymorphic, merge deferred until duplicates
-    exist) so a future phase can implement straight from it once real
-    evidence of discovery-need actually appears. **Do not schedule an
-    implementation phase for Tags unless the user presents that evidence**
-    — re-reading three filter dimensions as insufficient is not this
-    session's call to make unilaterally.
+    `docs/TAG_DOMAIN_DESIGN.md`. **Conclusion: "not yet," CONFIRMED by the
+    user (2026-10-03)** — no evidence the three existing filter dimensions
+    (category/industry/location) are insufficient. The doc still works
+    through every design question (admin-curated only, dynamic usage count
+    not a denormalized column, Problems-only not polymorphic, merge
+    deferred until duplicates exist) so a future phase can implement
+    straight from it once real evidence of discovery-need actually
+    appears. **Do not schedule an implementation phase for Tags unless the
+    user presents that evidence** — this has now been asked and confirmed
+    once; don't re-ask on every session, just don't build it unprompted.
 
 13. **Solution Feedback Adoption — future analytics/reporting** (everything
     in `docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md` §21: outbound click
