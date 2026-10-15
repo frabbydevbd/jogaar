@@ -13,6 +13,8 @@ import IndustriesList from '../modules/industries/views/IndustriesList.vue'
 import IndustryForm from '../modules/industries/views/IndustryForm.vue'
 import LocationsList from '../modules/locations/views/LocationsList.vue'
 import LocationForm from '../modules/locations/views/LocationForm.vue'
+import ProblemChallengeForm from '../modules/problem-challenges/views/ProblemChallengeForm.vue'
+import ProblemChallengesList from '../modules/problem-challenges/views/ProblemChallengesList.vue'
 import ProblemDetail from '../modules/problems/views/ProblemDetail.vue'
 import ProblemsList from '../modules/problems/views/ProblemsList.vue'
 import ReportsList from '../modules/reports/views/ReportsList.vue'
@@ -59,6 +61,10 @@ const router = createRouter({
     { path: '/cms/faqs/new', name: 'cms-faqs.create', component: FaqForm },
     { path: '/cms/faqs/:id', name: 'cms-faqs.edit', component: FaqForm, props: true },
     { path: '/analytics', name: 'analytics', component: Analytics },
+
+    { path: '/problem-challenges', name: 'problem-challenges.index', component: ProblemChallengesList },
+    { path: '/problem-challenges/new', name: 'problem-challenges.create', component: ProblemChallengeForm },
+    { path: '/problem-challenges/:id', name: 'problem-challenges.edit', component: ProblemChallengeForm, props: true },
 
   ],
 })

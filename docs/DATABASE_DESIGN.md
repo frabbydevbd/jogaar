@@ -395,6 +395,22 @@ Simple key-value store for admin-configurable values (opportunity score weights,
 | updated_by | bigint nullable FK→users.id | |
 | created_at / updated_at | timestamp | |
 
+## 10a. "Can You Solve This?" — implemented
+
+See `docs/CAN_YOU_SOLVE_THIS_DESIGN.md`. A small curation table pointing at an existing, published `Problem` — not a duplicate content store. `faqs`/`cms_pages` (§10 above) were audited first as a possible fit; neither supports "point at an existing Problem with an optional schedule window," so a new table was justified, following those same two tables' own established conventions (plain string `status`, `sort_order`, no DB enum) rather than inventing new ones.
+
+### `problem_challenges`
+| Column | Type | Notes |
+|---|---|---|
+| id | bigint PK | |
+| problem_id | bigint FK→problems.id, `cascadeOnDelete` | same FK convention as every other Problem-child table |
+| title / title_bn | varchar nullable | optional override only — falls back to the Problem's own `title`/`title_bn` when null, resolved server-side by the public endpoint |
+| intro / intro_bn | text nullable | optional override only — falls back to the Problem's own `description`/`description_bn` |
+| status | varchar default `inactive` | `active`\|`inactive` — plain string, same convention as `faqs.status`. Defaults to `inactive` (unlike `faqs.status`'s default `active`) since an admin is still mid-curation (picking a Problem, writing an optional override) before this is fit to show publicly — an explicit activation step, matching the task's own "create it, then activate/deactivate it" framing |
+| starts_at / ends_at | timestamp nullable | optional schedule window — a null bound is unbounded on that side |
+| sort_order | unsigned int default 0 | tie-breaker only if more than one challenge is ever active at once; the public endpoint still only ever returns one |
+| created_at / updated_at | timestamp | |
+
 ## 11. Admin Management
 
 ### `admin_audit_logs`

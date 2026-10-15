@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BuilderController;
+use App\Http\Controllers\Api\V1\CanYouSolveThisController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CmsPageController;
 use App\Http\Controllers\Api\V1\FaqController;
@@ -86,6 +87,10 @@ Route::get('/faqs', [FaqController::class, 'index']);
 // Industries/Locations — see docs/API_DOCUMENTATION.md §7. Solutions are
 // deliberately not included (see docs/SOLUTION_DOMAIN_DESIGN.md).
 Route::get('/search', [SearchController::class, 'search']);
+
+// A single curated challenge snapshot, not a list — see
+// docs/CAN_YOU_SOLVE_THIS_DESIGN.md.
+Route::get('/can-you-solve-this', [CanYouSolveThisController::class, 'show']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);

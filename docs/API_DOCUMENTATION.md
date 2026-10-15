@@ -197,6 +197,12 @@ No `PATCH .../status` or any generic status-mutation endpoint exists — every t
 
 Search is bilingual and multi-word AND (every whitespace-separated word in `q` must appear in at least one of an entity's searchable columns — Problems: `title`/`description`/`title_bn`/`description_bn`; Categories/Industries/Locations: `name`/`name_bn`), mirroring `ProblemService`'s own search semantics exactly. Only `Problem::published()` and `Category`/`Industry`/`Location::active()` rows are matched.
 
+### Can You Solve This?
+
+| Method | Endpoint | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/v1/can-you-solve-this` | optional | Public, a single curated challenge snapshot — not a list, no pagination. See `docs/CAN_YOU_SOLVE_THIS_DESIGN.md`. `data` is `null` when no challenge is currently active/scheduled, or when the selected Problem is no longer published (re-checked live, not just at admin-curation time) — a normal empty state, not a `404`. Otherwise returns `{title, title_bn, intro, intro_bn, problem}` — `title`/`intro` (and their `_bn` pairs) are already the *resolved* value (the admin's custom override if set, otherwise the Problem's own `title`/`description`), so the frontend needs no fallback logic of its own. `problem` is a full `ProblemResource` with the same detail-only fields `ProblemController::show()` attaches (`validation_summary`, `builder_count`/`builders`/`am_building`, `solution_count`) — `am_building`/the builder-commitment action on this page reuse the existing `POST/DELETE /problems/{id}/builders` endpoints directly, no second builder system. Fires a `can_you_solve_viewed` analytics event (only when a challenge is actually returned). |
+
 Response shape — grouped by type, not a single merged/ranked list (there is no relevance scoring):
 
 ```json
@@ -365,6 +371,20 @@ Mirrors `CategoryController`'s exact CRUD shape — no delete, status toggle onl
 | PUT | `/api/v1/admin/cms/faqs/{id}/status` | `{status}` — `active`\|`inactive` |
 
 No `DELETE` endpoint for either — status toggle only, same as Category/Industry/Location. `faqs.category` is a plain string grouping label, never a foreign key to the Problem-domain `categories` table.
+
+### 10.6a "Can You Solve This?" Curation (implemented)
+
+Mirrors `Admin\FaqController`'s exact CRUD shape — no delete, status toggle only. See `docs/CAN_YOU_SOLVE_THIS_DESIGN.md`.
+
+| Method | Endpoint | Notes |
+|---|---|---|
+| GET | `/api/v1/admin/problem-challenges` | paginated, `?status=` |
+| POST | `/api/v1/admin/problem-challenges` | `{problem_id, title?, title_bn?, intro?, intro_bn?, starts_at?, ends_at?, sort_order?, status?}` — `problem_id` must reference a **published** Problem (`422` on `problem_id` otherwise, same validation-not-silent-failure discipline as every other cross-entity reference in this API); `ends_at` must be after `starts_at` when both are given |
+| GET | `/api/v1/admin/problem-challenges/{id}` | full detail, any status |
+| PUT | `/api/v1/admin/problem-challenges/{id}` | same fields as create, all optional |
+| PUT | `/api/v1/admin/problem-challenges/{id}/status` | `{status}` — `active`\|`inactive` |
+
+No `DELETE` endpoint — status toggle only. Selecting a non-published Problem is rejected at write time; separately, if a Problem *becomes* unpublished/archived after being selected, the **public** endpoint (`GET /api/v1/can-you-solve-this`) stops exposing it immediately — re-checked live on every public read, not just enforced once at creation.
 
 ### 10.7 Not implemented yet
 

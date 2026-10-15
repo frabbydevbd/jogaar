@@ -16,6 +16,7 @@ const links = [
   { to: '/cms/pages', label: 'Pages' },
   { to: '/cms/faqs', label: 'FAQs' },
   { to: '/analytics', label: 'Analytics' },
+  { to: '/problem-challenges', label: 'Can You Solve This?' },
 ]
 
 const router = useRouter()

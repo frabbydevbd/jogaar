@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Admin\FaqController;
 use App\Http\Controllers\Api\V1\Admin\IndustryController;
 use App\Http\Controllers\Api\V1\Admin\LocationController;
 use App\Http\Controllers\Api\V1\Admin\ProblemAiController;
+use App\Http\Controllers\Api\V1\Admin\ProblemChallengeController;
 use App\Http\Controllers\Api\V1\Admin\ProblemCommentController;
 use App\Http\Controllers\Api\V1\Admin\ProblemController;
 use App\Http\Controllers\Api\V1\Admin\ProblemEvidenceController;
@@ -103,3 +104,9 @@ Route::post('/cms/faqs', [FaqController::class, 'store']);
 Route::get('/cms/faqs/{id}', [FaqController::class, 'show']);
 Route::put('/cms/faqs/{id}', [FaqController::class, 'update']);
 Route::put('/cms/faqs/{id}/status', [FaqController::class, 'updateStatus']);
+// "Can You Solve This?" curation — see docs/CAN_YOU_SOLVE_THIS_DESIGN.md.
+Route::get('/problem-challenges', [ProblemChallengeController::class, 'index']);
+Route::post('/problem-challenges', [ProblemChallengeController::class, 'store']);
+Route::get('/problem-challenges/{id}', [ProblemChallengeController::class, 'show']);
+Route::put('/problem-challenges/{id}', [ProblemChallengeController::class, 'update']);
+Route::put('/problem-challenges/{id}/status', [ProblemChallengeController::class, 'updateStatus']);
