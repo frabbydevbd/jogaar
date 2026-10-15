@@ -1,7 +1,7 @@
 <?php
 
+use App\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Cookie\Middleware\EncryptCookies;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Laravel\Sanctum\Http\Middleware\AuthenticateSession;
 use Laravel\Sanctum\Sanctum;
 
@@ -81,7 +81,13 @@ return [
     'middleware' => [
         'authenticate_session' => AuthenticateSession::class,
         'encrypt_cookies' => EncryptCookies::class,
-        'validate_csrf_token' => ValidateCsrfToken::class,
+        // Our own subclass, not the framework default — gives the admin
+        // panel its own "XSRF-TOKEN-ADMIN" cookie instead of colliding
+        // with the public frontend's plain "XSRF-TOKEN" (both apps hit
+        // this one backend from different origins but the same
+        // "localhost" cookie domain in dev — see
+        // App\Http\Middleware\VerifyCsrfToken/ScopeSessionCookieToOrigin).
+        'validate_csrf_token' => VerifyCsrfToken::class,
     ],
 
 ];

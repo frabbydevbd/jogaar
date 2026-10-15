@@ -22,10 +22,21 @@ return [
     // Explicit origins only — required because supports_credentials is true
     // (a wildcard origin is rejected by browsers when credentials are sent).
     // See docs/PROJECT_ARCHITECTURE.md §5 and docs/DEPLOYMENT.md §3.
-    'allowed_origins' => array_filter([
+    //
+    // Both the "localhost" and "127.0.0.1" forms of the dev frontend/admin
+    // are listed — a browser treats them as different origins even though
+    // they're the same machine, and the dev server is reachable at either
+    // one. Without both, any client-side request (filters, pagination,
+    // signals, locale switch) silently fails CORS while SSR-rendered pages
+    // still work fine (server-to-server fetches aren't subject to it) —
+    // found via a real "the filter doesn't work" report that was actually
+    // this, not an application bug.
+    'allowed_origins' => array_unique(array_filter([
         env('FRONTEND_URL', 'http://localhost:3000'),
         env('ADMIN_URL', 'http://localhost:5173'),
-    ]),
+        env('APP_ENV') !== 'production' ? 'http://127.0.0.1:3000' : null,
+        env('APP_ENV') !== 'production' ? 'http://127.0.0.1:5173' : null,
+    ])),
 
     'allowed_origins_patterns' => [],
 

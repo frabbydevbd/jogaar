@@ -89,8 +89,8 @@ router.beforeEach(async (to) => {
     // An authenticated non-admin is deliberately NOT redirected away from
     // /login — Login.vue's own submit flow already logs a non-admin back
     // out immediately on a failed authorization check (see Login.vue), but
-    // a user who reached this admin panel already authenticated via the
-    // shared session cookie (single identity, two surfaces —
+    // a user already authenticated on the admin panel's own session
+    // (independent of the public frontend's session since 2026-10-03 —
     // docs/PROJECT_ARCHITECTURE.md §5.6) as a non-admin should still be
     // able to see the login form (e.g. to sign in as a different, admin
     // account) rather than being bounced in a redirect loop against the

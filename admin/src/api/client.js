@@ -9,17 +9,35 @@
  * apiRequest({ url, method, params, data, formData, confirm,
  * confirmMessage, successMessage }) and get back a plain, never-thrown
  * result: { success, message, data, errors, meta, status, cancelled }.
+ *
+ * The admin panel reads its CSRF token from "XSRF-TOKEN-ADMIN", not the
+ * public frontend's plain "XSRF-TOKEN" — the backend's
+ * ScopeSessionCookieToOrigin/VerifyCsrfToken middleware give each app its
+ * own session + CSRF cookie *names* so the two apps never share a session
+ * (2026-10-03 decision reversing the original "single identity, two
+ * surfaces" design, docs/PROJECT_ARCHITECTURE.md §5.6).
  */
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000/api/v1'
 const API_ROOT = import.meta.env.VITE_API_ROOT || 'http://localhost:8000'
+const CSRF_COOKIE_NAME = 'XSRF-TOKEN-ADMIN'
 
 function readCookie(name) {
   const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'))
   return match ? decodeURIComponent(match[1]) : null
 }
 
-async function ensureCsrfCookie() {
-  if (readCookie('XSRF-TOKEN')) return
+/**
+ * Only re-fetches when the cookie is missing — cheap, but it means a
+ * *stale* cookie (session expired/rotated server-side, e.g. after a
+ * backend restart or `config:clear`) is never refreshed, since from here
+ * it still looks "present". That left login stuck in a permanent "CSRF
+ * token mismatch" loop: every retry reused the same dead token because a
+ * cookie existed, just not a valid one (a real report — repeated failed
+ * logins in the Network tab, all 419s). `force` bypasses the exists-check
+ * for the one-time retry in apiRequest() below.
+ */
+async function ensureCsrfCookie(force = false) {
+  if (!force && readCookie(CSRF_COOKIE_NAME)) return
 
   await fetch(`${API_ROOT}/sanctum/csrf-cookie`, { credentials: 'include' })
 }
@@ -54,7 +72,7 @@ function toFormData(data) {
   return formData
 }
 
-async function rawRequest(path, { method, body }) {
+async function rawRequest(path, { method, body }, { retryCsrf = true } = {}) {
   const isMutating = !['GET', 'HEAD'].includes(method)
   const headers = { Accept: 'application/json' }
 
@@ -63,7 +81,7 @@ async function rawRequest(path, { method, body }) {
 
   if (isMutating) {
     await ensureCsrfCookie()
-    const token = readCookie('XSRF-TOKEN')
+    const token = readCookie(CSRF_COOKIE_NAME)
     if (token) headers['X-XSRF-TOKEN'] = token
   }
 
@@ -73,6 +91,15 @@ async function rawRequest(path, { method, body }) {
     headers,
     body: hasJsonBody ? JSON.stringify(body) : body,
   })
+
+  // 419 means the token we just sent is stale (expired/rotated session —
+  // see ensureCsrfCookie()'s own note) — force a fresh CSRF cookie and
+  // replay the request exactly once, rather than surfacing a dead-end
+  // "CSRF token mismatch" the user can only escape with a full reload.
+  if (response.status === 419 && isMutating && retryCsrf) {
+    await ensureCsrfCookie(true)
+    return rawRequest(path, { method, body }, { retryCsrf: false })
+  }
 
   const payload = await response.json().catch(() => null)
 

@@ -1,10 +1,13 @@
 <?php
 
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\ScopeSessionCookieToOrigin;
+use App\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +24,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // Enables Sanctum SPA cookie auth for the stateful domains listed
         // in config/sanctum.php — see docs/PROJECT_ARCHITECTURE.md §5.
         $middleware->statefulApi();
+
+        // Admin panel and public frontend get fully independent sessions —
+        // see ScopeSessionCookieToOrigin's own comment. Must run before
+        // Sanctum's stateful wrapper / StartSession resolve the session in
+        // either group, so it's prepended, not appended, to both.
+        $middleware->prependToGroup('web', ScopeSessionCookieToOrigin::class);
+        $middleware->prependToGroup('api', ScopeSessionCookieToOrigin::class);
+        $middleware->replaceInGroup('web', PreventRequestForgery::class, VerifyCsrfToken::class);
 
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
