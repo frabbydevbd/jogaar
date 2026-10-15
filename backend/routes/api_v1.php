@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\SolutionController;
 use App\Http\Controllers\Api\V1\SolutionFeedbackController;
 use App\Http\Controllers\Api\V1\SolutionSignalController;
 use App\Http\Controllers\Api\V1\UserController;
+use App\Http\Controllers\Api\V1\WeeklyChallengeController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -91,6 +92,12 @@ Route::get('/search', [SearchController::class, 'search']);
 // A single curated challenge snapshot, not a list — see
 // docs/CAN_YOU_SOLVE_THIS_DESIGN.md.
 Route::get('/can-you-solve-this', [CanYouSolveThisController::class, 'show']);
+
+// A single current-week challenge snapshot, not a list — see
+// docs/WEEKLY_CHALLENGE_DESIGN.md. Deliberately distinct from
+// /can-you-solve-this above: explicit week_start/week_end cadence with
+// overlap prevention, not an optional ad-hoc schedule.
+Route::get('/weekly-challenge', [WeeklyChallengeController::class, 'show']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);

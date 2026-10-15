@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\Admin\ProblemReportController;
 use App\Http\Controllers\Api\V1\Admin\SolutionController;
 use App\Http\Controllers\Api\V1\Admin\SolutionFeedbackController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
+use App\Http\Controllers\Api\V1\Admin\WeeklyChallengeController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -110,3 +111,10 @@ Route::post('/problem-challenges', [ProblemChallengeController::class, 'store'])
 Route::get('/problem-challenges/{id}', [ProblemChallengeController::class, 'show']);
 Route::put('/problem-challenges/{id}', [ProblemChallengeController::class, 'update']);
 Route::put('/problem-challenges/{id}/status', [ProblemChallengeController::class, 'updateStatus']);
+// Weekly Challenge curation — mirrors the Admin\FaqController shape. See
+// docs/WEEKLY_CHALLENGE_DESIGN.md §4.
+Route::get('/weekly-challenges', [WeeklyChallengeController::class, 'index']);
+Route::post('/weekly-challenges', [WeeklyChallengeController::class, 'store']);
+Route::get('/weekly-challenges/{id}', [WeeklyChallengeController::class, 'show']);
+Route::put('/weekly-challenges/{id}', [WeeklyChallengeController::class, 'update']);
+Route::put('/weekly-challenges/{id}/status', [WeeklyChallengeController::class, 'updateStatus']);

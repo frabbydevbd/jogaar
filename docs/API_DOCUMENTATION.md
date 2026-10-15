@@ -203,6 +203,12 @@ Search is bilingual and multi-word AND (every whitespace-separated word in `q` m
 |---|---|---|---|
 | GET | `/api/v1/can-you-solve-this` | optional | Public, a single curated challenge snapshot — not a list, no pagination. See `docs/CAN_YOU_SOLVE_THIS_DESIGN.md`. `data` is `null` when no challenge is currently active/scheduled, or when the selected Problem is no longer published (re-checked live, not just at admin-curation time) — a normal empty state, not a `404`. Otherwise returns `{title, title_bn, intro, intro_bn, problem}` — `title`/`intro` (and their `_bn` pairs) are already the *resolved* value (the admin's custom override if set, otherwise the Problem's own `title`/`description`), so the frontend needs no fallback logic of its own. `problem` is a full `ProblemResource` with the same detail-only fields `ProblemController::show()` attaches (`validation_summary`, `builder_count`/`builders`/`am_building`, `solution_count`) — `am_building`/the builder-commitment action on this page reuse the existing `POST/DELETE /problems/{id}/builders` endpoints directly, no second builder system. Fires a `can_you_solve_viewed` analytics event (only when a challenge is actually returned). |
 
+### Weekly Challenge
+
+| Method | Endpoint | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/v1/weekly-challenge` | optional | Public, a single current-week challenge snapshot — not a list, no pagination. See `docs/WEEKLY_CHALLENGE_DESIGN.md`. A deliberately separate, parallel feature to "Can You Solve This?" above (built concurrently — see that doc's §1), with an enforced weekly cadence instead of an optional schedule: at most one *active* `weekly_challenges` row may ever cover a given day (overlap rejected at write time). `data` is `null` when no challenge is active for today, or when its Problem is no longer published (re-checked live) — a normal empty state, not a `404`. Returns `{id, title, title_bn, description, description_bn, week_start, week_end, status, sort_order, problem, validation_summary, builder_count, solution_count, created_at, updated_at}` — `problem` is a minimal summary (`id, slug, title, title_bn, category, industry, location`) plus `builder_count`/`builders`/`am_building` so the frontend can reuse `BuilderCommitment.vue` directly against it, never a full `ProblemResource`. Fires a `weekly_challenge_viewed` analytics event (only when a challenge is actually returned). |
+
 Response shape — grouped by type, not a single merged/ranked list (there is no relevance scoring):
 
 ```json
@@ -383,6 +389,16 @@ Mirrors `Admin\FaqController`'s exact CRUD shape — no delete, status toggle on
 | GET | `/api/v1/admin/problem-challenges/{id}` | full detail, any status |
 | PUT | `/api/v1/admin/problem-challenges/{id}` | same fields as create, all optional |
 | PUT | `/api/v1/admin/problem-challenges/{id}/status` | `{status}` — `active`\|`inactive` |
+
+### 10.6b Weekly Challenge Curation (implemented)
+
+| Method | Endpoint | Notes |
+|---|---|---|
+| GET | `/api/v1/admin/weekly-challenges` | paginated, `?status=`\|`?search=` |
+| POST | `/api/v1/admin/weekly-challenges` | `{problem_id, title, title_bn, description?, description_bn?, week_start, week_end, sort_order?, status?}` — `problem_id` must reference a **published** Problem (`422` otherwise); `week_end` must be after `week_start`; no overlapping *active* challenge is allowed (`422` on `week_start` otherwise — see `docs/WEEKLY_CHALLENGE_DESIGN.md` §3) |
+| GET | `/api/v1/admin/weekly-challenges/{id}` | full detail, any status |
+| PUT | `/api/v1/admin/weekly-challenges/{id}` | same fields as create |
+| PUT | `/api/v1/admin/weekly-challenges/{id}/status` | `{status}` — `draft`\|`active`\|`archived`; activating is also checked for overlap |
 
 No `DELETE` endpoint — status toggle only. Selecting a non-published Problem is rejected at write time; separately, if a Problem *becomes* unpublished/archived after being selected, the **public** endpoint (`GET /api/v1/can-you-solve-this`) stops exposing it immediately — re-checked live on every public read, not just enforced once at creation.
 

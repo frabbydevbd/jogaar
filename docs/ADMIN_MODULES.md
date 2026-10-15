@@ -31,7 +31,9 @@ Internal tool, English-only UI, SPA behind auth (`role` in `admin`,`super_admin`
 | `/cms/pages` | CMS Pages | **implemented** (Phase 5.17) — list+status filter, create/edit form, status toggle (draft/published), no delete; mirrors the Category admin module exactly. See `docs/API_DOCUMENTATION.md` §10.6 |
 | `/cms/faqs` | FAQs | **implemented** (Phase 5.17) — list+status filter, create/edit form (question/answer bn+en, category text field, sort_order), status toggle (active/inactive), no delete |
 | `/settings` | Settings | scoring weights, feature flags, general config |
-| `/analytics` | Analytics | traffic + product analytics |
+| `/analytics` | Analytics | **implemented** (Analytics Foundation & Product Analytics phase) — see §2a |
+| `/problem-challenges` | Can You Solve This? curation | **implemented** — list+status filter, create/edit form (problem id, optional title/intro bn+en overrides, optional schedule window, sort_order), status toggle (active/inactive), no delete; mirrors the FAQ admin module exactly. See `docs/API_DOCUMENTATION.md` §10.6a, `docs/CAN_YOU_SOLVE_THIS_DESIGN.md` |
+| `/weekly-challenges` | Weekly Challenge curation | **implemented** — list+status filter, create/edit form (problem id, required title/description bn+en, required week_start/week_end, sort_order), status toggle (draft/active/archived), no delete; mirrors the FAQ admin module exactly. Overlapping *active* challenges are rejected server-side. See `docs/API_DOCUMENTATION.md` §10.6b, `docs/WEEKLY_CHALLENGE_DESIGN.md` |
 | `/admin-users` | Admin Management | manage admin accounts, roles |
 | `/audit-log` | Audit Log | read-only history of admin actions |
 

@@ -374,6 +374,28 @@
     "location_label": "{name}",
     "category_label": "{name}"
   },
+  "weekly_challenge": {
+    "eyebrow": "সাপ্তাহিক চ্যালেঞ্জ",
+    "title": "সাপ্তাহিক চ্যালেঞ্জ",
+    "meta_description": "জোগার বাংলাদেশের এই সপ্তাহের বাছাইকৃত সমস্যা — কমিউনিটির জমা দেওয়া একটি বাস্তব সমস্যা, আমাদের তৈরি করা নয়।",
+    "homepage_heading": "সাপ্তাহিক চ্যালেঞ্জ",
+    "homepage_subtitle": "এই সপ্তাহের বাছাইকৃত সমস্যা — এটি দেখুন, যাচাই করুন, অথবা তৈরি শুরু করুন।",
+    "this_week_label": "এই সপ্তাহে",
+    "based_on_real_problem": "জোগার-এ জমা দেওয়া একটি বাস্তব সমস্যার উপর ভিত্তি করে।",
+    "have_problem_count": "{count} জনের এই সমস্যা আছে",
+    "need_solution_count": "{count} জনের সমাধান দরকার",
+    "willing_to_pay_count": "{count} জন টাকা দিতে রাজি",
+    "builder_count": "{count} জন নির্মাতা কাজ করছেন",
+    "solution_count": "{count} টি সমাধান আছে",
+    "tile_have_problem": "আছে",
+    "tile_need_solution": "দরকার",
+    "tile_willing_to_pay": "দিতে রাজি",
+    "tile_builders": "নির্মাণ হচ্ছে",
+    "tile_solutions": "সমাধান",
+    "explore_problem": "সমস্যাটি দেখুন",
+    "none_active": "এই মুহূর্তে কোনো সাপ্তাহিক চ্যালেঞ্জ চলছে না।",
+    "load_error": "সাপ্তাহিক চ্যালেঞ্জ লোড করা যায়নি।"
+  },
   "notifications": {
     "page_title": "নোটিফিকেশন",
     "none_yet": "আপনার এখনো কোনো নোটিফিকেশন নেই।",

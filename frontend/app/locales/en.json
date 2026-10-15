@@ -374,6 +374,28 @@
     "location_label": "{name}",
     "category_label": "{name}"
   },
+  "weekly_challenge": {
+    "eyebrow": "Weekly Challenge",
+    "title": "Weekly Challenge",
+    "meta_description": "This week's featured problem from Jogaar Bangladesh — a real problem submitted by the community, not invented by us.",
+    "homepage_heading": "Weekly Challenge",
+    "homepage_subtitle": "This week's featured problem — explore it, validate it, or start building.",
+    "this_week_label": "This Week",
+    "based_on_real_problem": "Based on a real problem submitted to Jogaar.",
+    "have_problem_count": "{count} people have this problem",
+    "need_solution_count": "{count} need a solution",
+    "willing_to_pay_count": "{count} are willing to pay",
+    "builder_count": "{count} builders are working on it",
+    "solution_count": "{count} solutions exist",
+    "tile_have_problem": "Have it",
+    "tile_need_solution": "Need it",
+    "tile_willing_to_pay": "Would pay",
+    "tile_builders": "Building",
+    "tile_solutions": "Solutions",
+    "explore_problem": "Explore Problem",
+    "none_active": "No weekly challenge is active right now.",
+    "load_error": "Could not load the weekly challenge."
+  },
   "notifications": {
     "page_title": "Notifications",
     "none_yet": "You don't have any notifications yet.",

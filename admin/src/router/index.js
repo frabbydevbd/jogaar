@@ -22,6 +22,8 @@ import SolutionDetail from '../modules/solutions/views/SolutionDetail.vue'
 import SolutionsList from '../modules/solutions/views/SolutionsList.vue'
 import UserDetail from '../modules/users/views/UserDetail.vue'
 import UsersList from '../modules/users/views/UsersList.vue'
+import WeeklyChallengeForm from '../modules/weekly-challenges/views/WeeklyChallengeForm.vue'
+import WeeklyChallengesList from '../modules/weekly-challenges/views/WeeklyChallengesList.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -60,12 +62,16 @@ const router = createRouter({
     { path: '/cms/faqs', name: 'cms-faqs.index', component: FaqsList },
     { path: '/cms/faqs/new', name: 'cms-faqs.create', component: FaqForm },
     { path: '/cms/faqs/:id', name: 'cms-faqs.edit', component: FaqForm, props: true },
+
     { path: '/analytics', name: 'analytics', component: Analytics },
 
     { path: '/problem-challenges', name: 'problem-challenges.index', component: ProblemChallengesList },
     { path: '/problem-challenges/new', name: 'problem-challenges.create', component: ProblemChallengeForm },
     { path: '/problem-challenges/:id', name: 'problem-challenges.edit', component: ProblemChallengeForm, props: true },
 
+    { path: '/weekly-challenges', name: 'weekly-challenges.index', component: WeeklyChallengesList },
+    { path: '/weekly-challenges/new', name: 'weekly-challenges.create', component: WeeklyChallengeForm },
+    { path: '/weekly-challenges/:id', name: 'weekly-challenges.edit', component: WeeklyChallengeForm, props: true },
   ],
 })
 
