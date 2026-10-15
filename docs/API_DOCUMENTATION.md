@@ -435,8 +435,18 @@ No `DELETE` endpoint — status toggle only. Selecting a non-published Problem i
 
 ## 11. Rate Limiting
 
-- Public write endpoints (submit problem, comment, validate, report): throttled per-user/IP (e.g. `throttle:submissions`).
-- Auth endpoints: throttled against brute force (`throttle:6,1`) — **implemented (Phase 5.7)** on `POST /auth/login` and `POST /auth/register` only (Laravel's built-in `ThrottleRequests`, keyed by IP for these guest routes; no named `RateLimiter` needed). Every attempt counts, including failed validation and CSRF-rejected ones. A throttled request returns `429` in the standard envelope: `{success: false, message: "Too many attempts. Please try again later.", errors: {}}` (via a `ThrottleRequestsException` render handler in `bootstrap/app.php`, alongside the existing validation/401/403 handlers). `POST /auth/logout` is not throttled. The other throttles listed here remain unimplemented.
+- Auth endpoints: throttled against brute force (`throttle:6,1`) — **implemented (Phase 5.7)** on `POST /auth/login`, `/auth/register`, `/auth/forgot-password` and `/auth/reset-password` (Laravel's built-in `ThrottleRequests`, keyed by IP for these guest routes; no named `RateLimiter` needed). Every attempt counts, including failed validation and CSRF-rejected ones. `POST /auth/logout` is not throttled.
+- Public write endpoints: **implemented (Phase 5.33)** via named limiters defined in `AppServiceProvider::configureRateLimiting()`. Keyed per authenticated user (`user:{id}`), falling back to IP for guests. Each pairs a per-minute burst cap with a per-hour ceiling (separate counters). Every attempt counts, including `422`s.
+
+| Limiter | Limits | Routes |
+|---|---|---|
+| `throttle:comments` | 10/min, 60/hour | `POST/PUT/DELETE /problems/{id}/comments[/{commentId}]` |
+| `throttle:submissions` | 5/min, 30/hour | `POST /problems`, `POST /problems/{id}/report`, `POST /problems/{id}/solutions`, `POST /my/problems/{id}/submit`, `POST /my/problems/{id}/evidence`, `POST /my/solutions/{id}/submit` |
+| `throttle:reactions` | 30/min, 300/hour | `POST/PUT/DELETE /problems/{id}/validations[/{signalType}]`, `POST/DELETE /problems/{id}/builders`, `POST/PUT/DELETE /solutions/{id}/signals[/{signalType}]`, `POST/PUT/DELETE /solutions/{id}/feedback` |
+| `throttle:social-card-track` | 30/min | `POST /social-cards/track` (guest-accessible, so in practice per IP) |
+
+  Limits are shared within a limiter — e.g. creating a Problem and a Solution both draw from the same `submissions` budget. Owner edits/deletes of their own Problems/Solutions (`PUT/DELETE /my/...`), profile updates and notification read-marking are not throttled.
+- A throttled request returns `429` in the standard envelope — `{success: false, message: "Too many attempts. Please try again later.", errors: {}}` (via a `ThrottleRequestsException` render handler in `bootstrap/app.php`) — with `Retry-After` and `X-RateLimit-*` headers preserved.
 
 ## 12. Conventions
 

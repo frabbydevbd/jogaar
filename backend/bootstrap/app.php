@@ -79,14 +79,15 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Phase 5.7 — brute-force throttling on /auth/login and
         // /auth/register (docs/API_DOCUMENTATION.md §11) needs the same
-        // envelope as every other API error.
+        // envelope as every other API error. Retry-After/X-RateLimit-* are
+        // carried over so a client can tell how long to wait.
         $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
             if ($request->is('api/*')) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Too many attempts. Please try again later.',
                     'errors' => (object) [],
-                ], 429);
+                ], 429, $e->getHeaders());
             }
         });
     })->create();

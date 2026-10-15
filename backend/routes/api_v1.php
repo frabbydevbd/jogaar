@@ -118,8 +118,12 @@ Route::get('/social-cards/solution/{slug}', [SocialCardController::class, 'solut
 // existing lifecycle Service, since neither corresponds to a real
 // backend action. Optional auth: recorded with a null user_id for a
 // guest, same as problem_view/solution_view.
-Route::post('/social-cards/track', [SocialCardController::class, 'track']);
+Route::post('/social-cards/track', [SocialCardController::class, 'track'])->middleware('throttle:social-card-track');
 
+// Write endpoints below carry a named limiter (throttle:submissions /
+// comments / reactions) — defined in AppServiceProvider, see
+// docs/API_DOCUMENTATION.md §11. Owner edits/deletes of their own drafts
+// and notification read-marking are not throttled.
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
@@ -128,24 +132,24 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/user/profile', [UserController::class, 'updateProfile']);
     Route::put('/user/password', [UserController::class, 'updatePassword']);
 
-    Route::post('/problems', [ProblemController::class, 'store']);
-    Route::post('/problems/{id}/report', [ProblemController::class, 'report']);
+    Route::post('/problems', [ProblemController::class, 'store'])->middleware('throttle:submissions');
+    Route::post('/problems/{id}/report', [ProblemController::class, 'report'])->middleware('throttle:submissions');
 
-    Route::post('/problems/{id}/validations', [ProblemValidationController::class, 'store']);
-    Route::put('/problems/{id}/validations/{signalType}', [ProblemValidationController::class, 'update']);
-    Route::delete('/problems/{id}/validations/{signalType}', [ProblemValidationController::class, 'destroy']);
+    Route::post('/problems/{id}/validations', [ProblemValidationController::class, 'store'])->middleware('throttle:reactions');
+    Route::put('/problems/{id}/validations/{signalType}', [ProblemValidationController::class, 'update'])->middleware('throttle:reactions');
+    Route::delete('/problems/{id}/validations/{signalType}', [ProblemValidationController::class, 'destroy'])->middleware('throttle:reactions');
 
-    Route::post('/problems/{id}/builders', [ProblemBuilderController::class, 'store']);
-    Route::delete('/problems/{id}/builders', [ProblemBuilderController::class, 'destroy']);
+    Route::post('/problems/{id}/builders', [ProblemBuilderController::class, 'store'])->middleware('throttle:reactions');
+    Route::delete('/problems/{id}/builders', [ProblemBuilderController::class, 'destroy'])->middleware('throttle:reactions');
 
     // Self-commenting allowed — see docs/COMMENT_DOMAIN_DESIGN.md §3.
-    Route::post('/problems/{id}/comments', [ProblemCommentController::class, 'store']);
-    Route::put('/problems/{id}/comments/{commentId}', [ProblemCommentController::class, 'update']);
-    Route::delete('/problems/{id}/comments/{commentId}', [ProblemCommentController::class, 'destroy']);
+    Route::post('/problems/{id}/comments', [ProblemCommentController::class, 'store'])->middleware('throttle:comments');
+    Route::put('/problems/{id}/comments/{commentId}', [ProblemCommentController::class, 'update'])->middleware('throttle:comments');
+    Route::delete('/problems/{id}/comments/{commentId}', [ProblemCommentController::class, 'destroy'])->middleware('throttle:comments');
 
     // Create only — published-Problem gate lives in SolutionController::store().
     // See docs/SOLUTION_DOMAIN_DESIGN.md §17. No builder-commitment prerequisite.
-    Route::post('/problems/{id}/solutions', [SolutionController::class, 'store']);
+    Route::post('/problems/{id}/solutions', [SolutionController::class, 'store'])->middleware('throttle:submissions');
 
     // The caller's own problems, any status — see
     // docs/PROBLEM_DOMAIN_DESIGN.md §21 and MyProblemController.
@@ -153,8 +157,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/my/problems/{id}', [MyProblemController::class, 'show']);
     Route::put('/my/problems/{id}', [MyProblemController::class, 'update']);
     Route::delete('/my/problems/{id}', [MyProblemController::class, 'destroy']);
-    Route::post('/my/problems/{id}/submit', [MyProblemController::class, 'submit']);
-    Route::post('/my/problems/{id}/evidence', [MyProblemController::class, 'storeEvidence']);
+    Route::post('/my/problems/{id}/submit', [MyProblemController::class, 'submit'])->middleware('throttle:submissions');
+    Route::post('/my/problems/{id}/evidence', [MyProblemController::class, 'storeEvidence'])->middleware('throttle:submissions');
 
     // The caller's own solutions, any status — mirrors MyProblemController.
     // See docs/SOLUTION_DOMAIN_DESIGN.md §17.
@@ -162,7 +166,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/my/solutions/{id}', [MySolutionController::class, 'show']);
     Route::put('/my/solutions/{id}', [MySolutionController::class, 'update']);
     Route::delete('/my/solutions/{id}', [MySolutionController::class, 'destroy']);
-    Route::post('/my/solutions/{id}/submit', [MySolutionController::class, 'submit']);
+    Route::post('/my/solutions/{id}/submit', [MySolutionController::class, 'submit'])->middleware('throttle:submissions');
 
     // The caller's own notifications — see docs/NOTIFICATIONS_DESIGN.md.
     // `unread-count` before `{id}/read` so "unread-count" is never matched
@@ -174,14 +178,14 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Structured Solution signals — see
     // docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md §5/§17.
-    Route::post('/solutions/{id}/signals', [SolutionSignalController::class, 'store']);
-    Route::put('/solutions/{id}/signals/{signalType}', [SolutionSignalController::class, 'update']);
-    Route::delete('/solutions/{id}/signals/{signalType}', [SolutionSignalController::class, 'destroy']);
+    Route::post('/solutions/{id}/signals', [SolutionSignalController::class, 'store'])->middleware('throttle:reactions');
+    Route::put('/solutions/{id}/signals/{signalType}', [SolutionSignalController::class, 'update'])->middleware('throttle:reactions');
+    Route::delete('/solutions/{id}/signals/{signalType}', [SolutionSignalController::class, 'destroy'])->middleware('throttle:reactions');
 
     // Qualitative Solution feedback — one record per (solution, user), no
     // {feedbackId} needed here. See
     // docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md §6/§17.
-    Route::post('/solutions/{id}/feedback', [SolutionFeedbackController::class, 'store']);
-    Route::put('/solutions/{id}/feedback', [SolutionFeedbackController::class, 'update']);
-    Route::delete('/solutions/{id}/feedback', [SolutionFeedbackController::class, 'destroy']);
+    Route::post('/solutions/{id}/feedback', [SolutionFeedbackController::class, 'store'])->middleware('throttle:reactions');
+    Route::put('/solutions/{id}/feedback', [SolutionFeedbackController::class, 'update'])->middleware('throttle:reactions');
+    Route::delete('/solutions/{id}/feedback', [SolutionFeedbackController::class, 'destroy'])->middleware('throttle:reactions');
 });
