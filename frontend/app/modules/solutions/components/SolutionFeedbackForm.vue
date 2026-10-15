@@ -68,7 +68,7 @@ async function remove() {
           v-model="text"
           rows="3"
           :maxlength="MAX_LENGTH"
-          class="border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          class="border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-secondary"
         />
         <p class="text-xs text-gray-500">{{ t('solutions.feedback.char_count', { count: text.length, max: MAX_LENGTH }) }}</p>
         <p v-if="solutionsStore.errors.updateFeedback.feedback_text" class="text-red-600 text-sm" role="alert">
@@ -103,7 +103,7 @@ async function remove() {
           rows="3"
           :maxlength="MAX_LENGTH"
           :placeholder="t('solutions.feedback.placeholder')"
-          class="border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          class="border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-secondary"
         />
         <p class="text-xs text-gray-500">{{ t('solutions.feedback.char_count', { count: text.length, max: MAX_LENGTH }) }}</p>
         <p v-if="solutionsStore.errors.feedback.feedback_text" class="text-red-600 text-sm" role="alert">

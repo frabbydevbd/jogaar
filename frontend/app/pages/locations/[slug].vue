@@ -1,6 +1,7 @@
 <script setup>
 import Pagination from '~/components/ui/Pagination.vue'
 import ProblemCard from '~/modules/problems/components/ProblemCard.vue'
+import BackLink from '~/components/ui/BackLink.vue'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -42,13 +43,9 @@ useHead({
 </script>
 
 <template>
-  <div class="max-w-4xl mx-auto px-4 py-8">
+  <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
     <template v-if="commonStore.currentLocation">
-      <p v-if="commonStore.currentLocation.parent" class="mb-2 text-sm">
-        <NuxtLink :to="`/locations/${commonStore.currentLocation.parent.slug}`" class="text-emerald-700 hover:underline">
-          &larr; {{ displayName(commonStore.currentLocation.parent) }}
-        </NuxtLink>
-      </p>
+      <BackLink v-if="commonStore.currentLocation.parent" :to="`/locations/${commonStore.currentLocation.parent.slug}`">{{ displayName(commonStore.currentLocation.parent) }}</BackLink>
 
       <h1 class="text-2xl font-semibold">{{ displayName(commonStore.currentLocation) }}</h1>
 

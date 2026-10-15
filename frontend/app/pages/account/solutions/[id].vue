@@ -1,4 +1,6 @@
 <script setup>
+import BackLink from '~/components/ui/BackLink.vue'
+
 // See middleware/auth.js — plugins/auth.js already resolved the current
 // user before this page rendered.
 definePageMeta({ middleware: ['auth'] })
@@ -54,10 +56,9 @@ async function remove() {
 </script>
 
 <template>
-  <div class="max-w-2xl mx-auto px-4 py-8">
-    <p class="mb-4">
-      <NuxtLink to="/account/solutions" class="text-emerald-700 hover:underline">&larr; {{ t('solutions.back_to_my_solutions') }}</NuxtLink>
-    </p>
+  <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
+   <div class="max-w-2xl mx-auto">
+    <BackLink to="/account/solutions">{{ t('solutions.back_to_my_solutions') }}</BackLink>
 
     <p v-if="loading">…</p>
     <p v-else-if="loadError" class="text-red-600" role="alert">{{ loadError }}</p>
@@ -79,35 +80,35 @@ async function remove() {
       <form v-if="isEditable" class="flex flex-col gap-3 mb-6" @submit.prevent="save">
         <label class="flex flex-col gap-1 text-sm font-semibold" for="edit-title">
           {{ t('solutions.form.title_label') }}
-          <input id="edit-title" v-model="form.title" type="text" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="edit-title" v-model="form.title" type="text" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary" />
         </label>
         <p v-if="solutionsStore.errors.save.title" class="text-red-600 text-sm" role="alert">{{ solutionsStore.errors.save.title[0] }}</p>
 
         <label class="flex flex-col gap-1 text-sm font-semibold" for="edit-title-bn">
           {{ t('solutions.form.title_bn_label') }}
-          <input id="edit-title-bn" v-model="form.title_bn" type="text" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="edit-title-bn" v-model="form.title_bn" type="text" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary" />
         </label>
 
         <label class="flex flex-col gap-1 text-sm font-semibold" for="edit-description">
           {{ t('solutions.form.description_label') }}
-          <textarea id="edit-description" v-model="form.description" rows="4" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <textarea id="edit-description" v-model="form.description" rows="4" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary" />
         </label>
         <p v-if="solutionsStore.errors.save.description" class="text-red-600 text-sm" role="alert">{{ solutionsStore.errors.save.description[0] }}</p>
 
         <label class="flex flex-col gap-1 text-sm font-semibold" for="edit-description-bn">
           {{ t('solutions.form.description_bn_label') }}
-          <textarea id="edit-description-bn" v-model="form.description_bn" rows="4" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <textarea id="edit-description-bn" v-model="form.description_bn" rows="4" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary" />
         </label>
 
         <label class="flex flex-col gap-1 text-sm font-semibold" for="edit-website">
           {{ t('solutions.form.website_url_label') }}
-          <input id="edit-website" v-model="form.website_url" type="url" :placeholder="t('solutions.form.url_placeholder')" class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="edit-website" v-model="form.website_url" type="url" :placeholder="t('solutions.form.url_placeholder')" class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary" />
         </label>
         <p v-if="solutionsStore.errors.save.website_url" class="text-red-600 text-sm" role="alert">{{ solutionsStore.errors.save.website_url[0] }}</p>
 
         <label class="flex flex-col gap-1 text-sm font-semibold" for="edit-demo">
           {{ t('solutions.form.demo_url_label') }}
-          <input id="edit-demo" v-model="form.demo_url" type="url" :placeholder="t('solutions.form.url_placeholder')" class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="edit-demo" v-model="form.demo_url" type="url" :placeholder="t('solutions.form.url_placeholder')" class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary" />
         </label>
         <p v-if="solutionsStore.errors.save.demo_url" class="text-red-600 text-sm" role="alert">{{ solutionsStore.errors.save.demo_url[0] }}</p>
 
@@ -115,7 +116,7 @@ async function remove() {
           <button
             type="submit"
             :disabled="solutionsStore.loading.save"
-            class="rounded-md bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
+            class="rounded-md bg-secondary px-4 py-1.5 text-sm font-medium text-white hover:bg-secondary/90 disabled:opacity-60"
           >
             {{ solutionsStore.loading.save ? t('solutions.form.saving') : t('solutions.form.save_button') }}
           </button>
@@ -147,5 +148,6 @@ async function remove() {
         <p class="whitespace-pre-line">{{ solutionsStore.myCurrent.description }}</p>
       </template>
     </template>
+   </div>
   </div>
 </template>

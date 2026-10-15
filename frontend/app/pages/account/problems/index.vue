@@ -17,12 +17,11 @@ const statusLabel = (status) => t(`problems.statuses.${status}`)
 </script>
 
 <template>
-  <div class="max-w-2xl mx-auto px-4 py-8">
-    <div class="flex items-center justify-between mb-6">
-      <h1 class="text-2xl font-semibold">{{ t('problems.my_problems_title') }}</h1>
+  <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
+    <div class="flex justify-end mb-6">
       <NuxtLink
         to="/problems/submit"
-        class="rounded-md bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-700"
+        class="rounded-md bg-secondary px-4 py-1.5 text-sm font-medium text-white hover:bg-secondary/90"
       >
         {{ t('problems.submit_button') }}
       </NuxtLink>
@@ -36,7 +35,7 @@ const statusLabel = (status) => t(`problems.statuses.${status}`)
       <li v-for="problem in problemsStore.myList" :key="problem.id">
         <NuxtLink
           :to="`/account/problems/${problem.id}`"
-          class="block rounded-lg border border-gray-200 p-4 hover:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          class="block rounded-lg border border-gray-200 p-4 hover:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary"
         >
           <div class="flex items-center justify-between">
             <span class="font-medium">{{ problem.title || t('problems.untitled') }}</span>

@@ -1,6 +1,7 @@
 <script setup>
 import Pagination from '~/components/ui/Pagination.vue'
 import ProblemCard from '~/modules/problems/components/ProblemCard.vue'
+import BackLink from '~/components/ui/BackLink.vue'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -47,13 +48,9 @@ useHead({
 </script>
 
 <template>
-  <div class="max-w-4xl mx-auto px-4 py-8">
+  <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
     <template v-if="commonStore.currentCategory">
-      <p v-if="commonStore.currentCategory.parent" class="mb-2 text-sm">
-        <NuxtLink :to="`/categories/${commonStore.currentCategory.parent.slug}`" class="text-emerald-700 hover:underline">
-          &larr; {{ displayName(commonStore.currentCategory.parent) }}
-        </NuxtLink>
-      </p>
+      <BackLink v-if="commonStore.currentCategory.parent" :to="`/categories/${commonStore.currentCategory.parent.slug}`">{{ displayName(commonStore.currentCategory.parent) }}</BackLink>
 
       <h1 class="text-2xl font-semibold flex items-center gap-2">
         <span v-if="commonStore.currentCategory.icon">{{ commonStore.currentCategory.icon }}</span>
@@ -69,7 +66,7 @@ useHead({
           v-for="child in commonStore.currentCategory.children"
           :key="child.id"
           :to="`/categories/${child.slug}`"
-          class="rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-700 hover:bg-emerald-100 hover:text-emerald-800"
+          class="rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-700 hover:bg-secondary/10 hover:text-secondary"
         >
           {{ displayName(child) }}
         </NuxtLink>

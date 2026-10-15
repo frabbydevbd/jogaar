@@ -1,5 +1,6 @@
 <script setup>
 import SolutionCard from '~/modules/solutions/components/SolutionCard.vue'
+import Modal from '~/components/ui/Modal.vue'
 
 /**
  * The Problem detail page's "Solutions" section — the published Solutions
@@ -38,6 +39,10 @@ function openForm() {
   showForm.value = true
 }
 
+function closeForm() {
+  showForm.value = false
+}
+
 async function submit() {
   const result = await solutionsStore.createSolution(props.problem.id, { ...form })
   if (result.success) router.push(`/account/solutions/${result.data.id}`)
@@ -45,7 +50,7 @@ async function submit() {
 </script>
 
 <template>
-  <section class="rounded-md border border-gray-200 p-3">
+  <section class="rounded-2xl border border-[#E7E6F0] bg-white p-5">
     <h2 class="font-semibold mb-3">{{ t('solutions.section_title') }}</h2>
 
     <p v-if="!problem.solutions?.length" class="text-sm text-gray-600">{{ t('solutions.none_yet') }}</p>
@@ -57,9 +62,8 @@ async function submit() {
 
     <div class="mt-4">
       <button
-        v-if="!showForm"
         type="button"
-        class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:border-emerald-500"
+        class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:border-secondary"
         @click="openForm"
       >
         {{ t('solutions.have_a_solution') }}
@@ -69,52 +73,54 @@ async function submit() {
         {{ t('solutions.login_required') }}
         <NuxtLink :to="loginLink" class="underline">{{ t('auth.login_link') }}</NuxtLink>
       </p>
+    </div>
 
-      <form v-if="showForm" class="mt-3 flex flex-col gap-3" @submit.prevent="submit">
+    <Modal :open="showForm" :title="t('solutions.have_a_solution')" @close="closeForm">
+      <form class="flex max-h-[70vh] flex-col gap-3 overflow-y-auto pr-1" @submit.prevent="submit">
         <label class="flex flex-col gap-1 text-sm font-semibold" for="solution-title">
           {{ t('solutions.form.title_label') }}
-          <input id="solution-title" v-model="form.title" type="text" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="solution-title" v-model="form.title" type="text" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary" />
         </label>
         <p v-if="solutionsStore.errors.create.title" class="text-red-600 text-sm" role="alert">{{ solutionsStore.errors.create.title[0] }}</p>
 
         <label class="flex flex-col gap-1 text-sm font-semibold" for="solution-title-bn">
           {{ t('solutions.form.title_bn_label') }}
-          <input id="solution-title-bn" v-model="form.title_bn" type="text" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="solution-title-bn" v-model="form.title_bn" type="text" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary" />
         </label>
         <p v-if="solutionsStore.errors.create.title_bn" class="text-red-600 text-sm" role="alert">{{ solutionsStore.errors.create.title_bn[0] }}</p>
 
         <label class="flex flex-col gap-1 text-sm font-semibold" for="solution-description">
           {{ t('solutions.form.description_label') }}
-          <textarea id="solution-description" v-model="form.description" rows="4" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <textarea id="solution-description" v-model="form.description" rows="4" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary" />
         </label>
         <p v-if="solutionsStore.errors.create.description" class="text-red-600 text-sm" role="alert">{{ solutionsStore.errors.create.description[0] }}</p>
 
         <label class="flex flex-col gap-1 text-sm font-semibold" for="solution-description-bn">
           {{ t('solutions.form.description_bn_label') }}
-          <textarea id="solution-description-bn" v-model="form.description_bn" rows="4" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <textarea id="solution-description-bn" v-model="form.description_bn" rows="4" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary" />
         </label>
         <p v-if="solutionsStore.errors.create.description_bn" class="text-red-600 text-sm" role="alert">{{ solutionsStore.errors.create.description_bn[0] }}</p>
 
         <label class="flex flex-col gap-1 text-sm font-semibold" for="solution-website">
           {{ t('solutions.form.website_url_label') }}
-          <input id="solution-website" v-model="form.website_url" type="url" :placeholder="t('solutions.form.url_placeholder')" class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="solution-website" v-model="form.website_url" type="url" :placeholder="t('solutions.form.url_placeholder')" class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary" />
         </label>
         <p v-if="solutionsStore.errors.create.website_url" class="text-red-600 text-sm" role="alert">{{ solutionsStore.errors.create.website_url[0] }}</p>
 
         <label class="flex flex-col gap-1 text-sm font-semibold" for="solution-demo">
           {{ t('solutions.form.demo_url_label') }}
-          <input id="solution-demo" v-model="form.demo_url" type="url" :placeholder="t('solutions.form.url_placeholder')" class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="solution-demo" v-model="form.demo_url" type="url" :placeholder="t('solutions.form.url_placeholder')" class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary" />
         </label>
         <p v-if="solutionsStore.errors.create.demo_url" class="text-red-600 text-sm" role="alert">{{ solutionsStore.errors.create.demo_url[0] }}</p>
 
         <button
           type="submit"
           :disabled="solutionsStore.loading.create"
-          class="self-start rounded-md bg-emerald-600 px-5 py-2 font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-1"
+          class="self-start rounded-md bg-secondary px-5 py-2 font-semibold text-white hover:bg-secondary/90 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-secondary focus:ring-offset-1"
         >
           {{ solutionsStore.loading.create ? t('solutions.form.submitting') : t('solutions.form.submit_button') }}
         </button>
       </form>
-    </div>
+    </Modal>
   </section>
 </template>

@@ -1,4 +1,6 @@
 <script setup>
+import EmptyState from '~/components/ui/EmptyState.vue'
+
 const { t, locale } = useI18n()
 const route = useRoute()
 const config = useRuntimeConfig()
@@ -29,22 +31,20 @@ useHead({
 </script>
 
 <template>
-  <div class="max-w-4xl mx-auto px-4 py-8">
-    <h1 class="text-2xl font-semibold mb-6">{{ t('categories.list_title') }}</h1>
-
+  <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
     <p v-if="commonStore.errors.categories" class="text-red-600" role="alert">{{ commonStore.errors.categories }}</p>
-    <p v-else-if="!commonStore.loading.categories && !roots.length">{{ t('categories.none_found') }}</p>
+    <EmptyState v-else-if="!commonStore.loading.categories && !roots.length" :text="t('categories.none_found')" />
 
-    <div v-else class="grid gap-4 sm:grid-cols-2">
+    <div v-else v-reveal-stagger class="grid gap-4 sm:grid-cols-2">
       <div v-for="root in roots" :key="root.id" class="rounded-lg border border-gray-200 p-4">
-        <NuxtLink :to="`/categories/${root.slug}`" class="flex items-center gap-2 font-semibold text-gray-900 hover:text-emerald-700">
+        <NuxtLink :to="`/categories/${root.slug}`" class="flex items-center gap-2 font-semibold text-gray-900 hover:text-secondary">
           <span v-if="root.icon">{{ root.icon }}</span>
           {{ displayName(root) }}
         </NuxtLink>
 
         <ul v-if="childrenOf(root.id).length" class="mt-2 flex flex-col gap-1 text-sm text-gray-600">
           <li v-for="child in childrenOf(root.id)" :key="child.id">
-            <NuxtLink :to="`/categories/${child.slug}`" class="hover:text-emerald-700">{{ displayName(child) }}</NuxtLink>
+            <NuxtLink :to="`/categories/${child.slug}`" class="hover:text-secondary">{{ displayName(child) }}</NuxtLink>
           </li>
         </ul>
       </div>

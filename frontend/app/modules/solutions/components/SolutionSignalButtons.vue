@@ -26,11 +26,20 @@ const isOwner = computed(() => !!authStore.user && !!props.solution.user && auth
 
 const hasSignal = (type) => props.solution.my_signals?.includes(type)
 
+// A local flag, not a store error — writing the login-required message into
+// solutionsStore.errors.signal left it stuck there even after the user
+// logged in, since nothing ever cleared it (a real report: "login korar
+// por o need login error ashtese"). A plain component ref can't leak
+// across navigations or linger past the login that resolves it.
+const authRequired = ref(false)
+
 async function toggle(signalType) {
   if (!authStore.isAuthenticated) {
-    solutionsStore.errors.signal = { auth: [t('solutions.signals.login_required')] }
+    authRequired.value = true
     return
   }
+
+  authRequired.value = false
 
   if (hasSignal(signalType)) {
     await solutionsStore.retractSignal(props.solution.id, signalType)
@@ -47,86 +56,81 @@ async function submitPrice() {
 </script>
 
 <template>
-  <section v-if="!isOwner" class="rounded-md border border-gray-200 p-3">
-    <dl class="mb-3 flex flex-wrap gap-4 text-sm">
-      <div>
-        <dt class="text-gray-500">{{ t('solutions.signals.interested') }}</dt>
-        <dd class="font-semibold">{{ solution.signal_summary?.interested ?? 0 }}</dd>
-      </div>
-      <div>
-        <dt class="text-gray-500">{{ t('solutions.signals.would_use') }}</dt>
-        <dd class="font-semibold">{{ solution.signal_summary?.would_use ?? 0 }}</dd>
-      </div>
-      <div>
-        <dt class="text-gray-500">{{ t('solutions.signals.used') }}</dt>
-        <dd class="font-semibold">{{ solution.signal_summary?.used ?? 0 }}</dd>
-      </div>
-      <div>
-        <dt class="text-gray-500">{{ t('solutions.signals.would_pay') }}</dt>
-        <dd class="font-semibold">{{ solution.signal_summary?.would_pay ?? 0 }}</dd>
-      </div>
-    </dl>
-
-    <div class="flex flex-wrap gap-2">
+  <section v-if="!isOwner" class="rounded-2xl border border-[#E7E6F0] bg-white p-5">
+    <div class="grid grid-cols-2 gap-2.5">
       <button
         type="button"
         :disabled="solutionsStore.loading.signal || solutionsStore.loading.retractSignal"
-        class="rounded-md border px-3 py-1.5 text-sm font-medium disabled:opacity-60"
-        :class="hasSignal('interested') ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-gray-300 text-gray-700 hover:border-emerald-500'"
+        class="flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-3 text-center transition disabled:opacity-60"
+        :class="hasSignal('interested') ? 'border-secondary bg-secondary text-white shadow-sm' : 'border-[#E7E6F0] bg-[#F6F6FA] text-secondary hover:border-secondary/40'"
         @click="toggle('interested')"
       >
-        {{ t('solutions.signals.interested_button') }}
+        <span class="text-xl font-bold leading-none sm:text-2xl">{{ solution.signal_summary?.interested ?? 0 }}</span>
+        <span class="inline-flex items-center gap-1 text-[11px] font-semibold uppercase leading-tight tracking-normal" :class="hasSignal('interested') ? 'text-white/90' : 'text-secondary/60'">
+          {{ t('solutions.signals.interested_button') }}
+        </span>
       </button>
       <button
         type="button"
         :disabled="solutionsStore.loading.signal || solutionsStore.loading.retractSignal"
-        class="rounded-md border px-3 py-1.5 text-sm font-medium disabled:opacity-60"
-        :class="hasSignal('would_use') ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-gray-300 text-gray-700 hover:border-emerald-500'"
+        class="flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-3 text-center transition disabled:opacity-60"
+        :class="hasSignal('would_use') ? 'border-secondary bg-secondary text-white shadow-sm' : 'border-[#E7E6F0] bg-[#F6F6FA] text-secondary hover:border-secondary/40'"
         @click="toggle('would_use')"
       >
-        {{ t('solutions.signals.would_use_button') }}
+        <span class="text-xl font-bold leading-none sm:text-2xl">{{ solution.signal_summary?.would_use ?? 0 }}</span>
+        <span class="inline-flex items-center gap-1 text-[11px] font-semibold uppercase leading-tight tracking-normal" :class="hasSignal('would_use') ? 'text-white/90' : 'text-secondary/60'">
+          {{ t('solutions.signals.would_use_button') }}
+        </span>
       </button>
       <button
         type="button"
         :disabled="solutionsStore.loading.signal || solutionsStore.loading.retractSignal"
-        class="rounded-md border px-3 py-1.5 text-sm font-medium disabled:opacity-60"
-        :class="hasSignal('used') ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-gray-300 text-gray-700 hover:border-emerald-500'"
+        class="flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-3 text-center transition disabled:opacity-60"
+        :class="hasSignal('used') ? 'border-secondary bg-secondary text-white shadow-sm' : 'border-[#E7E6F0] bg-[#F6F6FA] text-secondary hover:border-secondary/40'"
         @click="toggle('used')"
       >
-        {{ t('solutions.signals.used_button') }}
+        <span class="text-xl font-bold leading-none sm:text-2xl">{{ solution.signal_summary?.used ?? 0 }}</span>
+        <span class="inline-flex items-center gap-1 text-[11px] font-semibold uppercase leading-tight tracking-normal" :class="hasSignal('used') ? 'text-white/90' : 'text-secondary/60'">
+          {{ t('solutions.signals.used_button') }}
+        </span>
       </button>
       <button
         type="button"
         :disabled="solutionsStore.loading.signal || solutionsStore.loading.retractSignal"
-        class="rounded-md border px-3 py-1.5 text-sm font-medium disabled:opacity-60"
-        :class="hasSignal('would_pay') ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-gray-300 text-gray-700 hover:border-emerald-500'"
+        class="flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-3 text-center transition disabled:opacity-60"
+        :class="hasSignal('would_pay') ? 'border-secondary bg-secondary text-white shadow-sm' : 'border-[#E7E6F0] bg-[#F6F6FA] text-secondary hover:border-secondary/40'"
         @click="toggle('would_pay')"
       >
-        {{ t('solutions.signals.would_pay_button') }}
+        <span class="text-xl font-bold leading-none sm:text-2xl">{{ solution.signal_summary?.would_pay ?? 0 }}</span>
+        <span class="inline-flex items-center gap-1 text-[11px] font-semibold uppercase leading-tight tracking-normal" :class="hasSignal('would_pay') ? 'text-white/90' : 'text-secondary/60'">
+          {{ t('solutions.signals.would_pay_button') }}
+        </span>
       </button>
     </div>
 
-    <form v-if="hasSignal('would_pay')" class="mt-2 flex items-center gap-2" @submit.prevent="submitPrice">
-      <label class="text-sm text-gray-600" for="expected-price">{{ t('solutions.signals.price_label') }}</label>
-      <input
-        id="expected-price"
-        v-model="priceInput"
-        type="number"
-        min="1"
-        :placeholder="t('solutions.signals.price_placeholder')"
-        class="w-28 border border-gray-300 rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-      />
+    <form v-if="hasSignal('would_pay')" class="mt-3 flex flex-col gap-2.5 rounded-xl bg-[#F6F6FA] p-3.5 sm:flex-row sm:items-end" @submit.prevent="submitPrice">
+      <label class="flex-1 text-xs font-semibold text-secondary/70" for="expected-price">
+        {{ t('solutions.signals.price_label') }}
+        <input
+          id="expected-price"
+          v-model="priceInput"
+          type="number"
+          min="1"
+          :placeholder="t('solutions.signals.price_placeholder')"
+          class="mt-1 w-full rounded-lg border border-[#D8D7E4] bg-white px-3 py-2 text-sm font-medium text-secondary focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/30"
+        />
+      </label>
       <button
         type="submit"
         :disabled="solutionsStore.loading.updateSignal || !priceInput"
-        class="rounded-md bg-gray-900 px-3 py-1 text-sm text-white hover:bg-gray-800 disabled:opacity-60"
+        class="shrink-0 rounded-lg bg-secondary px-5 py-2 text-sm font-semibold text-white transition hover:bg-secondary/90 disabled:opacity-60"
       >
         {{ t('solutions.signals.price_submit') }}
       </button>
     </form>
 
-    <p v-if="solutionsStore.errors.signal.auth" class="mt-2 text-sm text-red-600" role="alert">
-      {{ solutionsStore.errors.signal.auth[0] }}
+    <p v-if="authRequired" class="mt-2 text-sm text-red-600" role="alert">
+      {{ t('solutions.signals.login_required') }}
       <NuxtLink :to="loginLink" class="underline">{{ t('auth.login_link') }}</NuxtLink>
     </p>
     <p v-else-if="solutionsStore.errors.signal.signal_type" class="mt-2 text-sm text-red-600" role="alert">

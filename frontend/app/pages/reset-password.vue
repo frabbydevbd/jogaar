@@ -33,7 +33,8 @@ useSeoMeta({ title: t('auth.reset_password_title') })
 </script>
 
 <template>
-  <div class="max-w-sm mx-auto px-4 py-8">
+  <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
+   <div v-reveal class="max-w-sm mx-auto">
     <h1 class="text-2xl font-semibold mb-6">{{ t('auth.reset_password_title') }}</h1>
 
     <p v-if="!token || !email" class="text-red-600 text-sm" role="alert">{{ t('auth.reset_password_missing_link_data') }}</p>
@@ -47,7 +48,7 @@ useSeoMeta({ title: t('auth.reset_password_title') })
           type="password"
           required
           autocomplete="new-password"
-          class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary"
         />
       </label>
       <p v-if="authStore.errors.password" class="text-red-600 text-sm" role="alert">{{ authStore.errors.password[0] }}</p>
@@ -60,7 +61,7 @@ useSeoMeta({ title: t('auth.reset_password_title') })
           type="password"
           required
           autocomplete="new-password"
-          class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary"
         />
       </label>
 
@@ -69,10 +70,11 @@ useSeoMeta({ title: t('auth.reset_password_title') })
       <button
         type="submit"
         :disabled="authStore.loading"
-        class="rounded-md bg-emerald-600 px-5 py-2 font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-1"
+        class="rounded-md bg-secondary px-5 py-2 font-semibold text-white hover:bg-secondary/90 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-secondary focus:ring-offset-1"
       >
         {{ authStore.loading ? t('auth.resetting_password') : t('auth.reset_password_button') }}
       </button>
     </form>
+   </div>
   </div>
 </template>

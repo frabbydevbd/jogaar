@@ -22,7 +22,7 @@ useHead({
 </script>
 
 <template>
-  <div class="max-w-2xl mx-auto px-4 py-8">
+  <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
     <template v-if="buildersStore.current">
       <h1 class="text-2xl font-semibold">{{ buildersStore.current.name }}</h1>
       <p class="mt-1 text-sm text-gray-600">

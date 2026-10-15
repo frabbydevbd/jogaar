@@ -16,6 +16,8 @@ export const useProblemsStore = defineStore('problems', {
 
     featuredList: [],
 
+    comments: [],
+
     myList: [],
     myMeta: null,
     myCurrent: null,
@@ -37,6 +39,10 @@ export const useProblemsStore = defineStore('problems', {
       retractValidation: false,
       commitToBuild: false,
       retractBuildCommitment: false,
+      comments: false,
+      postComment: false,
+      updateComment: false,
+      deleteComment: false,
     },
     // list/detail/myList/myDetail hold a plain message (404/network);
     // submit/save/evidence/report hold field-error objects (422) — same
@@ -59,6 +65,10 @@ export const useProblemsStore = defineStore('problems', {
       retractValidation: '',
       commitToBuild: {},
       retractBuildCommitment: '',
+      comments: '',
+      postComment: {},
+      updateComment: {},
+      deleteComment: '',
     },
   }),
 
@@ -153,6 +163,97 @@ export const useProblemsStore = defineStore('problems', {
       if (!result.success) this.errors.report = result.errors
 
       this.loading.report = false
+
+      return result
+    },
+
+    /**
+     * Comments — see docs/COMMENT_DOMAIN_DESIGN.md §11. Public read, no
+     * auth required. After any mutation, the simplest-correct approach is
+     * to refetch the (small, unpaginated) list rather than patch the
+     * nested parent/replies shape client-side.
+     */
+    async fetchComments(problemId) {
+      this.loading.comments = true
+      this.errors.comments = ''
+
+      const { request } = useApi()
+      const result = await request({ url: `/problems/${problemId}/comments` })
+
+      if (result.success) {
+        this.comments = result.data
+      } else {
+        this.errors.comments = result.message
+      }
+
+      this.loading.comments = false
+
+      return result
+    },
+
+    async postComment(problemId, { body, parentId = null }) {
+      this.loading.postComment = true
+      this.errors.postComment = {}
+
+      const { request } = useApi()
+      const result = await request({
+        url: `/problems/${problemId}/comments`,
+        method: 'POST',
+        data: { body, parent_id: parentId },
+      })
+
+      if (result.success) {
+        await this.fetchComments(problemId)
+      } else {
+        this.errors.postComment = result.errors
+      }
+
+      this.loading.postComment = false
+
+      return result
+    },
+
+    async updateComment(problemId, commentId, body) {
+      this.loading.updateComment = true
+      this.errors.updateComment = {}
+
+      const { request } = useApi()
+      const result = await request({
+        url: `/problems/${problemId}/comments/${commentId}`,
+        method: 'PUT',
+        data: { body },
+      })
+
+      if (result.success) {
+        await this.fetchComments(problemId)
+      } else {
+        this.errors.updateComment = result.errors
+      }
+
+      this.loading.updateComment = false
+
+      return result
+    },
+
+    async deleteComment(problemId, commentId) {
+      this.loading.deleteComment = true
+      this.errors.deleteComment = ''
+
+      const { request } = useApi()
+      const result = await request({
+        url: `/problems/${problemId}/comments/${commentId}`,
+        method: 'DELETE',
+        confirm: true,
+        confirmMessage: 'Delete this comment? Any replies to it will be deleted too.',
+      })
+
+      if (result.success) {
+        await this.fetchComments(problemId)
+      } else if (!result.cancelled) {
+        this.errors.deleteComment = result.message
+      }
+
+      this.loading.deleteComment = false
 
       return result
     },
@@ -262,7 +363,12 @@ export const useProblemsStore = defineStore('problems', {
         formData: !!data.file,
       })
 
-      if (result.success && this.myCurrent?.id === id) {
+      // `id` arrives as route.params.id — a string — while myCurrent.id is
+      // the numeric id from the API; a strict === here silently never
+      // matched, so a successful add (201) never appeared in the list
+      // until a full reload (a real report: "Add evidence click korle
+      // last created evidence list a show hoy na").
+      if (result.success && String(this.myCurrent?.id) === String(id)) {
         this.myCurrent.evidence = [...(this.myCurrent.evidence || []), result.data]
       } else if (!result.success) {
         this.errors.evidence = result.errors

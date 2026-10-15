@@ -55,9 +55,7 @@ useHead({
 </script>
 
 <template>
-  <div class="max-w-4xl mx-auto px-4 py-8">
-    <h1 class="text-2xl font-semibold mb-6">{{ t('search.title') }}</h1>
-
+  <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
     <form class="flex gap-2 mb-6" @submit.prevent="submit">
       <label class="sr-only" for="search-query">{{ t('nav.search_label') }}</label>
       <input
@@ -65,11 +63,11 @@ useHead({
         v-model="query"
         type="search"
         :placeholder="t('nav.search_label')"
-        class="flex-1 border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        class="flex-1 border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-secondary"
       />
       <button
         type="submit"
-        class="rounded-md bg-gray-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-1"
+        class="rounded-md bg-gray-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-secondary focus:ring-offset-1"
       >
         {{ t('search.search_button') }}
       </button>
@@ -94,7 +92,7 @@ useHead({
 
         <ul v-else class="grid gap-2">
           <li v-for="item in group.items" :key="item.id">
-            <NuxtLink :to="linkFor(item)" class="block rounded-md border border-gray-200 px-3 py-2 hover:border-emerald-500">
+            <NuxtLink :to="linkFor(item)" class="block rounded-md border border-gray-200 px-3 py-2 hover:border-secondary">
               {{ item.name }}
             </NuxtLink>
           </li>

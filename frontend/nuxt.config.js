@@ -18,6 +18,19 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  // Plus Jakarta Sans — the homepage redesign's one typeface (Design canvas
+  // "Jogaar Homepage Redesign"). Loaded globally via app.head since this
+  // project has no fonts module, not per-page.
+  app: {
+    head: {
+      link: [
+        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
+        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap' },
+      ],
+    },
+  },
+
   // Tailwind v4 via its own Vite plugin, not the @nuxtjs/tailwindcss
   // community module — that module still pins Tailwind v3, which would
   // put the frontend on a different major version than the admin panel.

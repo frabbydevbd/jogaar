@@ -44,7 +44,7 @@ useHead({
 </script>
 
 <template>
-  <div class="max-w-4xl mx-auto px-4 py-8">
+  <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
     <template v-if="commonStore.currentIndustry">
       <h1 class="text-2xl font-semibold">{{ displayName(commonStore.currentIndustry) }}</h1>
 

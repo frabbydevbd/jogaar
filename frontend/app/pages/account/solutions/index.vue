@@ -17,9 +17,7 @@ const statusLabel = (status) => t(`solutions.statuses.${status}`)
 </script>
 
 <template>
-  <div class="max-w-2xl mx-auto px-4 py-8">
-    <h1 class="text-2xl font-semibold mb-6">{{ t('solutions.my_solutions_title') }}</h1>
-
+  <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
     <p v-if="loading">…</p>
     <p v-else-if="solutionsStore.errors.myList" class="text-red-600" role="alert">{{ solutionsStore.errors.myList }}</p>
     <p v-else-if="!solutionsStore.myList.length">{{ t('solutions.none_submitted') }}</p>
@@ -28,7 +26,7 @@ const statusLabel = (status) => t(`solutions.statuses.${status}`)
       <li v-for="solution in solutionsStore.myList" :key="solution.id">
         <NuxtLink
           :to="`/account/solutions/${solution.id}`"
-          class="block rounded-lg border border-gray-200 p-4 hover:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          class="block rounded-lg border border-gray-200 p-4 hover:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary"
         >
           <div class="flex items-center justify-between">
             <span class="font-medium">{{ solution.title }}</span>
