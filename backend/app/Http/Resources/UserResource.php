@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class UserResource extends JsonResource
 {
@@ -18,6 +19,11 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'phone' => $this->phone,
+            // Computed from the stored relative path, same pattern as
+            // ProblemEvidenceResource's file_url — never a bare path or a
+            // baked-in host, always Storage::url() at request time.
+            'avatar_url' => $this->avatar_path ? Storage::disk('public')->url($this->avatar_path) : null,
             'role' => $this->role,
             'email_verified_at' => $this->email_verified_at,
             'created_at' => $this->created_at,

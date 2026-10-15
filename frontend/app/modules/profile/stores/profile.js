@@ -27,8 +27,19 @@ export const useProfileStore = defineStore('profile', {
       this.errors.profile = {}
       this.messages.profile = ''
 
+      // A real HTTP PUT with a multipart body is never parsed into
+      // $_FILES by PHP (only POST is) — Laravel's own convention for a
+      // file upload on an update is POST plus a `_method` override field,
+      // same as the avatar upload's own backend test uses.
+      const hasFile = !!data.avatar
       const { request } = useApi()
-      const result = await request({ url: '/user/profile', method: 'PUT', data, successMessage })
+      const result = await request({
+        url: '/user/profile',
+        method: hasFile ? 'POST' : 'PUT',
+        data: hasFile ? { ...data, _method: 'PUT' } : data,
+        formData: hasFile,
+        successMessage,
+      })
 
       if (result.success) {
         useAuthStore().user = result.data

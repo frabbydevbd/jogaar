@@ -4,7 +4,12 @@
   },
   "profile": {
     "title": "Your Profile",
+    "details_heading": "Account Details",
+    "avatar_label": "Profile picture",
+    "avatar_choose": "Choose photo",
     "name_label": "Name",
+    "phone_label": "Phone number",
+    "phone_placeholder": "e.g. +8801XXXXXXXXX",
     "email_label": "Email",
     "save": "Save",
     "saving": "Saving…",

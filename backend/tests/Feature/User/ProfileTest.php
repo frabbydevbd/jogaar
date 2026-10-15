@@ -4,7 +4,9 @@ namespace Tests\Feature\User;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -62,6 +64,93 @@ class ProfileTest extends TestCase
         $response->assertStatus(422)
             ->assertJson(['success' => false])
             ->assertJsonValidationErrors('email');
+    }
+
+    public function test_user_can_update_phone(): void
+    {
+        $user = User::factory()->create(['phone' => null]);
+
+        $response = $this->actingAs($user)->putJson('/api/v1/user/profile', [
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => '+8801712345678',
+        ]);
+
+        $response->assertOk()->assertJsonPath('data.phone', '+8801712345678');
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'phone' => '+8801712345678']);
+    }
+
+    public function test_omitting_phone_on_update_does_not_clear_an_existing_value(): void
+    {
+        $user = User::factory()->create(['phone' => '+8801712345678']);
+
+        $this->actingAs($user)->putJson('/api/v1/user/profile', [
+            'name' => $user->name,
+            'email' => $user->email,
+            // No "phone" key at all.
+        ])->assertOk();
+
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'phone' => '+8801712345678']);
+    }
+
+    public function test_user_can_upload_avatar(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create(['avatar_path' => null]);
+
+        $response = $this->actingAs($user)->post('/api/v1/user/profile', [
+            '_method' => 'PUT',
+            'name' => $user->name,
+            'email' => $user->email,
+            'avatar' => UploadedFile::fake()->image('avatar.jpg'),
+        ]);
+
+        $response->assertOk();
+        $user->refresh();
+        $this->assertNotNull($user->avatar_path);
+        Storage::disk('public')->assertExists($user->avatar_path);
+        $this->assertNotNull($response->json('data.avatar_url'));
+    }
+
+    public function test_avatar_must_be_an_image(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post('/api/v1/user/profile', [
+            '_method' => 'PUT',
+            'name' => $user->name,
+            'email' => $user->email,
+            'avatar' => UploadedFile::fake()->create('not-an-image.txt', 10),
+        ]);
+
+        $response->assertStatus(422)->assertJsonValidationErrors('avatar');
+    }
+
+    public function test_uploading_a_new_avatar_removes_the_old_file(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post('/api/v1/user/profile', [
+            '_method' => 'PUT',
+            'name' => $user->name,
+            'email' => $user->email,
+            'avatar' => UploadedFile::fake()->image('first.jpg'),
+        ])->assertOk();
+
+        $firstPath = $user->fresh()->avatar_path;
+        Storage::disk('public')->assertExists($firstPath);
+
+        $this->actingAs($user)->post('/api/v1/user/profile', [
+            '_method' => 'PUT',
+            'name' => $user->name,
+            'email' => $user->email,
+            'avatar' => UploadedFile::fake()->image('second.jpg'),
+        ])->assertOk();
+
+        Storage::disk('public')->assertMissing($firstPath);
+        Storage::disk('public')->assertExists($user->fresh()->avatar_path);
     }
 
     public function test_user_cannot_change_own_role_through_profile_update(): void

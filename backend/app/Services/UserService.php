@@ -5,8 +5,10 @@ namespace App\Services;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class UserService
@@ -19,10 +21,30 @@ class UserService
 
     public function updateProfile(User $user, array $data): User
     {
-        $user->update([
+        $attributes = [
             'name' => $data['name'],
             'email' => $data['email'],
-        ]);
+            // Only touched when the caller actually sent the key — `??`
+            // alone would wipe an existing phone to null on any request
+            // that simply omits it (an avatar-only update, a future
+            // partial-update caller), since `phone` is a plain nullable
+            // rule, not `sometimes`.
+            'phone' => array_key_exists('phone', $data) ? $data['phone'] : $user->phone,
+        ];
+
+        // Same store('<folder>', 'public') pattern as
+        // ProblemEvidenceService::create() — the old file is removed only
+        // after a new one is actually uploaded, so a failed/absent upload
+        // never orphans the user without an avatar.
+        if (isset($data['avatar']) && $data['avatar'] instanceof UploadedFile) {
+            if ($user->avatar_path) {
+                Storage::disk('public')->delete($user->avatar_path);
+            }
+
+            $attributes['avatar_path'] = $data['avatar']->store('avatars', 'public');
+        }
+
+        $user->update($attributes);
 
         return $user->fresh();
     }

@@ -34,6 +34,10 @@ class UpdateProfileRequest extends FormRequest
                 'required', 'string', 'email', 'max:255',
                 Rule::unique('users', 'email')->ignore($this->user()->id),
             ],
+            'phone' => ['nullable', 'string', 'max:30'],
+            // image/max:5120 (5MB) — same convention as
+            // StoreProblemEvidenceRequest's screenshot upload.
+            'avatar' => ['nullable', 'file', 'image', 'max:5120'],
         ];
     }
 }

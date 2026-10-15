@@ -4,7 +4,12 @@
   },
   "profile": {
     "title": "আপনার তথ্য",
+    "details_heading": "অ্যাকাউন্ট তথ্য",
+    "avatar_label": "প্রোফাইল ছবি",
+    "avatar_choose": "ছবি বাছাই করুন",
     "name_label": "নাম",
+    "phone_label": "ফোন নম্বর",
+    "phone_placeholder": "যেমন +৮৮০১XXXXXXXXX",
     "email_label": "ইমেইল",
     "save": "সংরক্ষণ করুন",
     "saving": "সংরক্ষণ হচ্ছে…",

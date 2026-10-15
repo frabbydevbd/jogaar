@@ -69,10 +69,18 @@ onMounted(load)
     <p v-else-if="usersStore.errors.detail" class="text-red-600" role="alert">{{ usersStore.errors.detail }}</p>
 
     <div v-else-if="usersStore.current">
-      <h1 class="text-xl font-semibold">{{ usersStore.current.name }}</h1>
+      <div class="flex items-center gap-3">
+        <img v-if="usersStore.current.avatar_url" :src="usersStore.current.avatar_url" alt="" class="h-12 w-12 rounded-full object-cover" />
+        <div v-else class="flex h-12 w-12 items-center justify-center rounded-full bg-gray-200 text-lg font-semibold text-gray-600">
+          {{ usersStore.current.name.charAt(0).toUpperCase() }}
+        </div>
+        <h1 class="text-xl font-semibold">{{ usersStore.current.name }}</h1>
+      </div>
       <dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 mt-3 mb-6 text-sm">
         <dt class="font-semibold">Email</dt>
         <dd>{{ usersStore.current.email }}</dd>
+        <dt class="font-semibold">Phone</dt>
+        <dd>{{ usersStore.current.phone || '—' }}</dd>
         <dt class="font-semibold">Status</dt>
         <dd><StatusBadge :status="usersStore.current.status" /></dd>
         <dt class="font-semibold">Joined</dt>

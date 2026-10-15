@@ -77,8 +77,10 @@ onMounted(load)
     <table v-else-if="!usersStore.loading.list && usersStore.list.length" class="w-full border-collapse text-sm">
       <thead>
         <tr class="text-left border-b border-gray-200">
+          <th class="py-2 pr-2"></th>
           <th class="py-2 pr-2">Name</th>
           <th class="py-2 pr-2">Email</th>
+          <th class="py-2 pr-2">Phone</th>
           <th class="py-2 pr-2">Role</th>
           <th class="py-2 pr-2">Status</th>
           <th class="py-2 pr-2">Joined</th>
@@ -87,11 +89,18 @@ onMounted(load)
       <tbody>
         <tr v-for="user in usersStore.list" :key="user.id" class="border-b border-gray-100">
           <td class="py-2 pr-2">
+            <img v-if="user.avatar_url" :src="user.avatar_url" alt="" class="h-8 w-8 rounded-full object-cover" />
+            <div v-else class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-xs font-semibold text-gray-600">
+              {{ user.name.charAt(0).toUpperCase() }}
+            </div>
+          </td>
+          <td class="py-2 pr-2">
             <RouterLink :to="`/users/${user.id}`" class="text-emerald-700 hover:underline focus:outline-none focus:ring-2 focus:ring-emerald-500 rounded">
               {{ user.name }}
             </RouterLink>
           </td>
           <td class="py-2 pr-2">{{ user.email }}</td>
+          <td class="py-2 pr-2">{{ user.phone || '—' }}</td>
           <td class="py-2 pr-2">{{ user.role }}</td>
           <td class="py-2 pr-2"><StatusBadge :status="user.status" /></td>
           <td class="py-2 pr-2">{{ new Date(user.created_at).toLocaleDateString() }}</td>
