@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\MySolutionController;
 use App\Http\Controllers\Api\V1\ProblemBuilderController;
 use App\Http\Controllers\Api\V1\ProblemCommentController;
 use App\Http\Controllers\Api\V1\ProblemController;
+use App\Http\Controllers\Api\V1\ProblemPulseController;
 use App\Http\Controllers\Api\V1\ProblemValidationController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SolutionController;
@@ -88,6 +89,10 @@ Route::get('/faqs', [FaqController::class, 'index']);
 // Industries/Locations — see docs/API_DOCUMENTATION.md §7. Solutions are
 // deliberately not included (see docs/SOLUTION_DOMAIN_DESIGN.md).
 Route::get('/search', [SearchController::class, 'search']);
+
+// Public "what's happening right now" snapshot — observational, not a
+// ranking system. See docs/PROBLEM_PULSE_DESIGN.md.
+Route::get('/problem-pulse', [ProblemPulseController::class, 'index']);
 
 // A single curated challenge snapshot, not a list — see
 // docs/CAN_YOU_SOLVE_THIS_DESIGN.md.

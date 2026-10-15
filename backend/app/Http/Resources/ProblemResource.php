@@ -57,8 +57,21 @@ class ProblemResource extends JsonResource
             // `builders` is intentionally minimal (`{id, name}` only) — no
             // note, no timestamps, per the Phase 4F.3 task's explicit
             // tightening of this document's original proposal.
+            //
+            // `builders`/`solutions` below collide with this model's own
+            // builders()/solutions() HasMany relation names, so a plain
+            // isset($this->builders) check — unlike every other field on
+            // this page — silently lazy-loads that relation the moment it's
+            // evaluated and returns true, leaking the raw relation
+            // (private builder `note`/`user_id`, and full Solution rows
+            // including `status`/`deleted_at`) on every row of the
+            // paginated index() response, where neither attribute is ever
+            // actually attached. Same bug class already found and fixed for
+            // SolutionResource::feedback (see that file's comment) — found
+            // here via Problem Pulse's own no-leak check. getAttributes()
+            // reads only explicitly-set attributes, never a relation.
             'builder_count' => $this->when(isset($this->builder_count), fn () => $this->builder_count),
-            'builders' => $this->when(isset($this->builders), fn () => $this->builders),
+            'builders' => $this->when(array_key_exists('builders', $this->resource->getAttributes()), fn () => $this->builders),
             'am_building' => $this->when(isset($this->am_building), fn () => $this->am_building),
             // Solutions actually submitted against this problem — distinct
             // from builder_count/builders (intent to build, not a
@@ -67,7 +80,13 @@ class ProblemResource extends JsonResource
             // docs/SOLUTION_DOMAIN_DESIGN.md §15). `solution_count` is the
             // true total; `solutions` may be fewer than that.
             'solution_count' => $this->when(isset($this->solution_count), fn () => $this->solution_count),
-            'solutions' => $this->when(isset($this->solutions), fn () => $this->solutions),
+            'solutions' => $this->when(array_key_exists('solutions', $this->resource->getAttributes()), fn () => $this->solutions),
+            // Attached only by ProblemPulseService's "recently validated"/
+            // "builders working" sections — a count of activity within the
+            // pulse's own recent window, not an all-time total and not a
+            // score. See docs/PROBLEM_PULSE_DESIGN.md.
+            'recent_validation_count' => $this->when(isset($this->recent_validation_count), fn () => $this->recent_validation_count),
+            'recent_builder_count' => $this->when(isset($this->recent_builder_count), fn () => $this->recent_builder_count),
         ];
     }
 }

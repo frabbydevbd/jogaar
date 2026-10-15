@@ -197,6 +197,12 @@ No `PATCH .../status` or any generic status-mutation endpoint exists — every t
 
 Search is bilingual and multi-word AND (every whitespace-separated word in `q` must appear in at least one of an entity's searchable columns — Problems: `title`/`description`/`title_bn`/`description_bn`; Categories/Industries/Locations: `name`/`name_bn`), mirroring `ProblemService`'s own search semantics exactly. Only `Problem::published()` and `Category`/`Industry`/`Location::active()` rows are matched.
 
+### Problem Pulse
+
+| Method | Endpoint | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/v1/problem-pulse` | none | Public, observational "what's happening right now" snapshot — **not a ranking system**, see `docs/PROBLEM_PULSE_DESIGN.md`. No params. Returns `{summary: {new_problems, new_validations, new_builders, new_solutions}, sections: {new_problems, recently_validated, builders_working, recent_solutions}, period: {label, from, to}}`. Period is a rolling 7-day window (`"This Week"`), the one date-window definition this feature uses. Every section is `ProblemResource`/`SolutionResource` (published-only), capped at 9 items, ordered by recency — never by a score/count. `recently_validated`/`builders_working` items carry an extra `recent_validation_count`/`recent_builder_count` (activity within the period only, not an all-time total). |
+
 ### Can You Solve This?
 
 | Method | Endpoint | Auth | Notes |
