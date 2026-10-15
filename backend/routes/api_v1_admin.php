@@ -105,12 +105,14 @@ Route::post('/cms/faqs', [FaqController::class, 'store']);
 Route::get('/cms/faqs/{id}', [FaqController::class, 'show']);
 Route::put('/cms/faqs/{id}', [FaqController::class, 'update']);
 Route::put('/cms/faqs/{id}/status', [FaqController::class, 'updateStatus']);
+
 // "Can You Solve This?" curation — see docs/CAN_YOU_SOLVE_THIS_DESIGN.md.
 Route::get('/problem-challenges', [ProblemChallengeController::class, 'index']);
 Route::post('/problem-challenges', [ProblemChallengeController::class, 'store']);
 Route::get('/problem-challenges/{id}', [ProblemChallengeController::class, 'show']);
 Route::put('/problem-challenges/{id}', [ProblemChallengeController::class, 'update']);
 Route::put('/problem-challenges/{id}/status', [ProblemChallengeController::class, 'updateStatus']);
+
 // Weekly Challenge curation — mirrors the Admin\FaqController shape. See
 // docs/WEEKLY_CHALLENGE_DESIGN.md §4.
 Route::get('/weekly-challenges', [WeeklyChallengeController::class, 'index']);

@@ -1,11 +1,15 @@
 <script setup>
 import BuilderCommitment from '~/modules/problems/components/BuilderCommitment.vue'
+import CommentSection from '~/modules/problems/components/CommentSection.vue'
 import EvidenceList from '~/modules/problems/components/EvidenceList.vue'
 import ValidationButtons from '~/modules/problems/components/ValidationButtons.vue'
 import SolutionsSection from '~/modules/solutions/components/SolutionsSection.vue'
+import BackLink from '~/components/ui/BackLink.vue'
+import ShareButtons from '~/components/ui/ShareButtons.vue'
 
 const { t } = useI18n()
 const route = useRoute()
+const config = useRuntimeConfig()
 const problemsStore = useProblemsStore()
 
 const result = await problemsStore.fetchProblem(route.params.slug)
@@ -14,9 +18,33 @@ if (!result.success) {
   throw createError({ statusCode: 404, statusMessage: t('problems.not_found') })
 }
 
+// Comments live on their own endpoint, not embedded in ProblemResource —
+// see docs/COMMENT_DOMAIN_DESIGN.md §11 — so they're fetched separately,
+// by the problem's id (not slug), same as validation-summary/builders.
+await problemsStore.fetchComments(problemsStore.current.id)
+
+// The backend's own branded 1200×630 PNG card — see
+// docs/SOCIAL_CARDS_DESIGN.md. Absolute URL required for og:image/
+// twitter:image (both must be fully-qualified, never relative).
+const shareUrl = computed(() => `${config.public.siteUrl}${route.fullPath}`)
+const cardImageUrl = computed(() => `${config.public.apiBase}/social-cards/problem/${route.params.slug}`)
+
 useSeoMeta({
   title: () => problemsStore.current?.title,
   description: () => problemsStore.current?.description,
+  ogTitle: () => problemsStore.current?.title,
+  ogDescription: () => problemsStore.current?.description,
+  ogImage: () => cardImageUrl.value,
+  ogType: 'article',
+  ogUrl: () => shareUrl.value,
+  twitterCard: 'summary_large_image',
+  twitterTitle: () => problemsStore.current?.title,
+  twitterDescription: () => problemsStore.current?.description,
+  twitterImage: () => cardImageUrl.value,
+})
+
+useHead({
+  link: [{ rel: 'canonical', href: () => shareUrl.value }],
 })
 
 const reportReason = ref('spam')
@@ -33,66 +61,88 @@ async function submitReport() {
 </script>
 
 <template>
-  <div class="max-w-2xl mx-auto px-4 py-8">
+  <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
     <template v-if="problemsStore.current">
-      <h1 class="text-2xl font-semibold">{{ problemsStore.current.title }}</h1>
-      <div class="mt-2 flex flex-wrap gap-2 text-xs text-gray-500">
-        <span v-if="problemsStore.current.category" class="rounded-full bg-gray-100 px-2 py-0.5">{{ problemsStore.current.category.name }}</span>
-        <span v-if="problemsStore.current.industry" class="rounded-full bg-gray-100 px-2 py-0.5">{{ problemsStore.current.industry.name }}</span>
-        <span v-if="problemsStore.current.location" class="rounded-full bg-gray-100 px-2 py-0.5">{{ problemsStore.current.location.name }}</span>
+      <BackLink to="/problems">{{ t('problems.list_title') }}</BackLink>
+
+      <!-- The main story (title/description/evidence/comments) is the
+           reason a visitor is here — it gets the wide left column. The
+           action/status widgets (validate, commit, solutions, report) are
+           secondary to reading the problem, so they sit in a narrower
+           right-hand sidebar instead of interrupting the main content. -->
+      <div class="grid gap-6 lg:grid-cols-3 lg:items-start">
+        <div v-reveal-stagger class="flex flex-col gap-6 lg:col-span-2">
+          <div class="rounded-2xl border border-[#E7E6F0] bg-white p-6">
+            <h1 class="text-[26px] font-bold text-secondary sm:text-[28px]">{{ problemsStore.current.title }}</h1>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <span v-if="problemsStore.current.category" class="inline-flex rounded-lg bg-secondary/8 px-2.5 py-1 text-[11px] font-bold tracking-wide text-secondary uppercase">{{ problemsStore.current.category.name }}</span>
+              <span v-if="problemsStore.current.industry" class="inline-flex rounded-lg bg-secondary/8 px-2.5 py-1 text-[11px] font-bold tracking-wide text-secondary uppercase">{{ problemsStore.current.industry.name }}</span>
+              <span v-if="problemsStore.current.location" class="inline-flex rounded-lg bg-secondary/8 px-2.5 py-1 text-[11px] font-bold tracking-wide text-secondary uppercase">{{ problemsStore.current.location.name }}</span>
+            </div>
+
+            <p class="mt-5 text-[15px] leading-relaxed whitespace-pre-line text-[#42414E]">{{ problemsStore.current.description }}</p>
+
+            <div class="mt-5 border-t border-[#EFEEF5] pt-5">
+              <ShareButtons
+                :url="shareUrl"
+                :title="problemsStore.current.title"
+                card-type="problem"
+                entity-type="problem"
+                :entity-id="problemsStore.current.id"
+                :image-url="cardImageUrl"
+              />
+            </div>
+
+            <div v-if="problemsStore.current.current_workaround" class="mt-5 border-t border-[#EFEEF5] pt-5">
+              <h2 class="text-sm font-bold text-secondary">{{ t('problems.workaround_label') }}</h2>
+              <p class="mt-1.5 text-sm leading-relaxed whitespace-pre-line text-[#6B697A]">{{ problemsStore.current.current_workaround }}</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-[#E7E6F0] bg-white p-6">
+            <h2 class="mb-3 font-bold text-secondary">{{ t('problems.evidence_label') }}</h2>
+            <EvidenceList :evidence="problemsStore.current.evidence" />
+          </div>
+
+          <div class="rounded-2xl border border-[#E7E6F0] bg-white p-6">
+            <CommentSection :problem="problemsStore.current" />
+          </div>
+        </div>
+
+        <div v-reveal-stagger class="flex flex-col gap-5">
+          <ValidationButtons :problem="problemsStore.current" />
+          <BuilderCommitment :problem="problemsStore.current" />
+          <SolutionsSection :problem="problemsStore.current" />
+
+          <details class="rounded-2xl border border-[#E7E6F0] bg-white p-5 text-sm">
+            <summary class="cursor-pointer text-gray-600">{{ t('problems.report_toggle') }}</summary>
+            <form v-if="!reportSent" class="mt-3 flex flex-col gap-2" @submit.prevent="submitReport">
+              <select v-model="reportReason" class="border border-gray-300 rounded-md px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-secondary">
+                <option value="spam">{{ t('problems.report_reasons.spam') }}</option>
+                <option value="duplicate">{{ t('problems.report_reasons.duplicate') }}</option>
+                <option value="offensive">{{ t('problems.report_reasons.offensive') }}</option>
+                <option value="misleading">{{ t('problems.report_reasons.misleading') }}</option>
+                <option value="other">{{ t('problems.report_reasons.other') }}</option>
+              </select>
+              <textarea
+                v-model="reportNote"
+                rows="2"
+                :placeholder="t('problems.report_note_placeholder')"
+                class="border border-gray-300 rounded-md px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-secondary"
+              />
+              <p v-if="problemsStore.errors.report.reason" class="text-red-600" role="alert">{{ problemsStore.errors.report.reason[0] }}</p>
+              <button
+                type="submit"
+                :disabled="problemsStore.loading.report"
+                class="self-start rounded-md bg-gray-900 px-4 py-1.5 text-white hover:bg-gray-800 disabled:opacity-60"
+              >
+                {{ t('problems.report_submit') }}
+              </button>
+            </form>
+            <p v-else class="mt-2 text-secondary">{{ t('problems.report_sent') }}</p>
+          </details>
+        </div>
       </div>
-
-      <div class="mt-4">
-        <ValidationButtons :problem="problemsStore.current" />
-      </div>
-
-      <div class="mt-4">
-        <BuilderCommitment :problem="problemsStore.current" />
-      </div>
-
-      <div class="mt-4">
-        <SolutionsSection :problem="problemsStore.current" />
-      </div>
-
-      <p class="mt-4 whitespace-pre-line">{{ problemsStore.current.description }}</p>
-
-      <div v-if="problemsStore.current.current_workaround" class="mt-4">
-        <h2 class="font-semibold">{{ t('problems.workaround_label') }}</h2>
-        <p class="whitespace-pre-line">{{ problemsStore.current.current_workaround }}</p>
-      </div>
-
-      <div class="mt-6">
-        <h2 class="font-semibold mb-2">{{ t('problems.evidence_label') }}</h2>
-        <EvidenceList :evidence="problemsStore.current.evidence" />
-      </div>
-
-      <details class="mt-8 text-sm">
-        <summary class="cursor-pointer text-gray-600">{{ t('problems.report_toggle') }}</summary>
-        <form v-if="!reportSent" class="mt-2 flex flex-col gap-2 max-w-sm" @submit.prevent="submitReport">
-          <select v-model="reportReason" class="border border-gray-300 rounded-md px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <option value="spam">{{ t('problems.report_reasons.spam') }}</option>
-            <option value="duplicate">{{ t('problems.report_reasons.duplicate') }}</option>
-            <option value="offensive">{{ t('problems.report_reasons.offensive') }}</option>
-            <option value="misleading">{{ t('problems.report_reasons.misleading') }}</option>
-            <option value="other">{{ t('problems.report_reasons.other') }}</option>
-          </select>
-          <textarea
-            v-model="reportNote"
-            rows="2"
-            :placeholder="t('problems.report_note_placeholder')"
-            class="border border-gray-300 rounded-md px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          />
-          <p v-if="problemsStore.errors.report.reason" class="text-red-600" role="alert">{{ problemsStore.errors.report.reason[0] }}</p>
-          <button
-            type="submit"
-            :disabled="problemsStore.loading.report"
-            class="self-start rounded-md bg-gray-900 px-4 py-1.5 text-white hover:bg-gray-800 disabled:opacity-60"
-          >
-            {{ t('problems.report_submit') }}
-          </button>
-        </form>
-        <p v-else class="mt-2 text-emerald-700">{{ t('problems.report_sent') }}</p>
-      </details>
     </template>
   </div>
 </template>

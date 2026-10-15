@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\ProblemController;
 use App\Http\Controllers\Api\V1\ProblemPulseController;
 use App\Http\Controllers\Api\V1\ProblemValidationController;
 use App\Http\Controllers\Api\V1\SearchController;
+use App\Http\Controllers\Api\V1\SocialCardController;
 use App\Http\Controllers\Api\V1\SolutionController;
 use App\Http\Controllers\Api\V1\SolutionFeedbackController;
 use App\Http\Controllers\Api\V1\SolutionSignalController;
@@ -103,6 +104,21 @@ Route::get('/can-you-solve-this', [CanYouSolveThisController::class, 'show']);
 // /can-you-solve-this above: explicit week_start/week_end cadence with
 // overlap prevention, not an optional ad-hoc schedule.
 Route::get('/weekly-challenge', [WeeklyChallengeController::class, 'show']);
+
+// Branded, cached 1200×630 PNG social cards — see
+// docs/SOCIAL_CARDS_DESIGN.md. `?download=1` on any of these sends
+// Content-Disposition: attachment instead of inline.
+Route::get('/social-cards/problem/{slug}', [SocialCardController::class, 'problem']);
+Route::get('/social-cards/can-you-solve-this', [SocialCardController::class, 'canYouSolveThis']);
+Route::get('/social-cards/weekly-challenge', [SocialCardController::class, 'weeklyChallenge']);
+Route::get('/social-cards/problem-pulse', [SocialCardController::class, 'problemPulse']);
+Route::get('/social-cards/solution/{slug}', [SocialCardController::class, 'solution']);
+// Client-side-only events (share-button clicks, image downloads) — the
+// only two analytics events this project records from outside an
+// existing lifecycle Service, since neither corresponds to a real
+// backend action. Optional auth: recorded with a null user_id for a
+// guest, same as problem_view/solution_view.
+Route::post('/social-cards/track', [SocialCardController::class, 'track']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);

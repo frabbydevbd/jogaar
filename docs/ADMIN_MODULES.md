@@ -23,7 +23,6 @@ Internal tool, English-only UI, SPA behind auth (`role` in `admin`,`super_admin`
 | `/builders/:id` | Builder detail | |
 | `/solutions` | Solutions | list, filter by status — **implemented** (Phase 5.9) |
 | `/solutions/:id` | Solution detail | description/links, signal counts + `would_pay` prices (read-only), feedback list with hide/unhide, publish/reject/archive — **implemented** (Phase 5.9); see §3.4 |
-| `/comments` | Comments | moderation queue |
 | `/problem-reports` | Reports | open/reviewed/dismissed queue for `problem_reports` — **implemented** |
 | `/ai` | AI overview | job queue status, provider config |
 | `/ai/providers` | AI Providers | CRUD, set default per request type — `ai_providers` table exists (one seeded `stub` row), this management screen doesn't yet |
@@ -64,7 +63,7 @@ Internal tool, English-only UI, SPA behind auth (`role` in `admin`,`super_admin`
 
 Backend: `GET/PUT /api/v1/admin/problems*` (API_DOCUMENTATION.md §10.3), gated by `auth:sanctum` + `admin`. Full rationale in `docs/PROBLEM_DOMAIN_DESIGN.md`.
 
-`ProblemDetail.vue` is a thin orchestrator over seven sub-components (`modules/problems/components/`), each reading `useProblemsStore().current` and calling the store's own actions — exactly the split recommended ahead of time, since this is the one screen in the admin panel genuinely too complex for one file:
+`ProblemDetail.vue` is a thin orchestrator over its sub-components (`modules/problems/components/`), each reading `useProblemsStore().current` and calling the store's own actions — exactly the split recommended ahead of time, since this is the one screen in the admin panel genuinely too complex for one file:
 
 1. **`ProblemRawSubmission.vue`** — `raw_submission`, read-only, always visible.
 2. **`ProblemAiSuggestions.vue`** — the latest completed `ai_jobs` row(s), each suggested field shown with an "AI suggested" badge and a one-click **Accept** button (`POST .../ai-suggestions/{field}/accept`); a **Re-run AI** button dispatches a fresh job. Only `structuring` exists today — the panel is written to just as naturally show more `request_type`s once later phases add them.

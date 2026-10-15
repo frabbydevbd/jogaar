@@ -157,8 +157,7 @@ Locations add `type` and drop `description`/`icon`/`children` (children aren't i
 
 Still no `builders` profile table, no `role=builder`, no "become a builder" flow, no verified-builder concept, no ranking/"top builders" framing, and no `PUT`/edit endpoint — a Builder is still just an authenticated `User` who created a `problem_builders` row, and `{id, name}` remains the ceiling of what's ever shown. The original Phase-0 sketch's richer list/profile/edit-profile proposal is **not** what got built; superseded by §4/§5 and this minimal directory, not resurrected.
 
-**Solutions**: backend API implemented (Phase 5.1 foundation + Phase 5.2 CRUD/workflow + Phase 5.6 signals/feedback). Full rationale, data model, and every decision's status in `docs/SOLUTION_DOMAIN_DESIGN.md` and `docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md`. No frontend for signals/feedback, admin UI, AI, collaboration, or search exists yet.
-**Solutions**: backend API implemented (Phase 5.1 foundation + Phase 5.2 CRUD/workflow + Phase 5.6 signals/feedback + Solution Global Browse & Search phase). Full rationale, data model, and every decision's status in `docs/SOLUTION_DOMAIN_DESIGN.md` and `docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md`. No collaboration feature exists.
+**Solutions**: backend API implemented (Phase 5.1 foundation + Phase 5.2 CRUD/workflow + Phase 5.6 signals/feedback + Solution Global Browse & Search phase). Full rationale, data model, and every decision's status in `docs/SOLUTION_DOMAIN_DESIGN.md` and `docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md`. No frontend for signals/feedback, admin UI, AI, or collaboration exists yet.
 
 | Method | Endpoint | Auth | Notes |
 |---|---|---|---|
@@ -214,6 +213,21 @@ Search is bilingual and multi-word AND (every whitespace-separated word in `q` m
 | Method | Endpoint | Auth | Notes |
 |---|---|---|---|
 | GET | `/api/v1/weekly-challenge` | optional | Public, a single current-week challenge snapshot — not a list, no pagination. See `docs/WEEKLY_CHALLENGE_DESIGN.md`. A deliberately separate, parallel feature to "Can You Solve This?" above (built concurrently — see that doc's §1), with an enforced weekly cadence instead of an optional schedule: at most one *active* `weekly_challenges` row may ever cover a given day (overlap rejected at write time). `data` is `null` when no challenge is active for today, or when its Problem is no longer published (re-checked live) — a normal empty state, not a `404`. Returns `{id, title, title_bn, description, description_bn, week_start, week_end, status, sort_order, problem, validation_summary, builder_count, solution_count, created_at, updated_at}` — `problem` is a minimal summary (`id, slug, title, title_bn, category, industry, location`) plus `builder_count`/`builders`/`am_building` so the frontend can reuse `BuilderCommitment.vue` directly against it, never a full `ProblemResource`. Fires a `weekly_challenge_viewed` analytics event (only when a challenge is actually returned). |
+
+### Shareable Social Cards
+
+See `docs/SOCIAL_CARDS_DESIGN.md` for the full design (dimensions, data sources, caching strategy). Branded 1200×630 PNG images, pure PHP GD (no new package, no external image service) — English-only card text (Bengali conjunct shaping isn't something GD's text renderer can do correctly; the page's own `og:title`/`og:description` meta stays fully bilingual).
+
+| Method | Endpoint | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/v1/social-cards/problem/{slug}` | none | `404` for a draft/pending/rejected/archived Problem or an unknown slug. `?download=1` sends `Content-Disposition: attachment` instead of `inline`. |
+| GET | `/api/v1/social-cards/solution/{slug}` | none | Same gating, for a published Solution. |
+| GET | `/api/v1/social-cards/can-you-solve-this` | none | `404` when no challenge is currently active (same visibility rule as `GET /can-you-solve-this` above). |
+| GET | `/api/v1/social-cards/weekly-challenge` | none | `404` when no challenge is current (same visibility rule as `GET /weekly-challenge` above). |
+| GET | `/api/v1/social-cards/problem-pulse` | none | Always available — Problem Pulse has no "empty" state the way a single-item challenge does. |
+| POST | `/api/v1/social-cards/track` | optional | `{event: share_clicked\|card_downloaded, card_type, entity_type?, entity_id?, platform?}` — `card_type`/`platform` validated against fixed whitelists (`422` otherwise). Records `social_share_clicked`/`social_card_downloaded`; `user_id` is `null` for a guest. The only two analytics events in this project fired purely from a client-side interaction, not from inside an existing lifecycle Service. |
+
+Every image response: `Content-Type: image/png`, `Cache-Control: public, max-age=3600`. Cached on the existing `public` disk, keyed deterministically by `{type}-{id}-{content_fingerprint}-{hour_bucket}` — regenerates immediately on a real content edit, and at most hourly for live-count staleness. No permanent duplicate file per share/download click.
 
 Response shape — grouped by type, not a single merged/ranked list (there is no relevance scoring):
 
@@ -365,6 +379,8 @@ An auto-generated slug (POST/PUT with `slug` omitted) that would collide with an
 }
 ```
 
+`total_users` is the only all-time snapshot field (mirrors `/dashboard`'s own `total_users`); every other field is scoped to `[from, to]`. `active_users` is `COUNT(DISTINCT user_id)` across every tracked event in range — a user who triggers several events still counts once; guest (null-`user_id`) events never count toward it. No per-event-row listing, no per-user activity timeline, no search-term content is ever returned — aggregate counts only.
+
 ### 10.6 CMS (implemented — Phase 5.17)
 
 Mirrors `CategoryController`'s exact CRUD shape — no delete, status toggle only. See `docs/DATABASE_DESIGN.md` §10.
@@ -398,6 +414,8 @@ Mirrors `Admin\FaqController`'s exact CRUD shape — no delete, status toggle on
 
 ### 10.6b Weekly Challenge Curation (implemented)
 
+Mirrors `Admin\FaqController`'s exact CRUD shape — no delete, status toggle only. See `docs/WEEKLY_CHALLENGE_DESIGN.md`.
+
 | Method | Endpoint | Notes |
 |---|---|---|
 | GET | `/api/v1/admin/weekly-challenges` | paginated, `?status=`\|`?search=` |
@@ -413,14 +431,12 @@ No `DELETE` endpoint — status toggle only. Selecting a non-published Problem i
 | Method | Endpoint | Notes |
 |---|---|---|
 | GET/POST/PUT/DELETE | `/api/v1/admin/tags` `/{id}` | CRUD |
-| GET/PUT/DELETE | `/api/v1/admin/comments` `/{id}` | moderate |
 | GET | `/api/v1/admin/builders` | not implemented — a dedicated builder-directory screen; today's read-only builder visibility lives inside `/admin/problems/{id}` instead (§10.3, `docs/BUILDER_DOMAIN_DESIGN.md`) |
 | GET/POST | `/api/v1/admin/solutions*` | **implemented** — see §6 above (`docs/SOLUTION_DOMAIN_DESIGN.md`). No admin UI exists yet, backend only. |
 | GET/POST/PUT | `/api/v1/admin/ai/providers` `/{id}` | manage AI provider config — the `ai_providers` table and one seeded `stub` row exist (§4B), but this management screen/endpoint set doesn't |
 | GET | `/api/v1/admin/ai/jobs` | general-purpose AI job list/inspect screen across every entity type — `GET /admin/problems/{id}/ai-suggestions` (§10.3) covers the Problem review screen's need today |
 | POST | `/api/v1/admin/ai/jobs/{id}/retry` | |
 | GET/PUT | `/api/v1/admin/settings` | key-value config, incl. scoring weights — distinct, unrelated feature from CMS (§10.6); not built alongside it despite `docs/DATABASE_DESIGN.md` §10's original sketch bundling them together |
-| GET | `/api/v1/admin/analytics/*` | traffic + product analytics |
 | GET | `/api/v1/admin/audit-logs` | |
 
 ## 11. Rate Limiting

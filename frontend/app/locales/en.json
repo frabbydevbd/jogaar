@@ -352,6 +352,13 @@
     "cta_heading": "Stop looking for ideas. Start solving problems.",
     "cta_subtitle": "The next thing worth building may already be broken for someone. Find a problem, prove the demand, and build something people actually need."
   },
+  "share": {
+    "label": "Share",
+    "copy_link": "Copy Link",
+    "copied": "Copied!",
+    "more": "More",
+    "download_image": "Download Image"
+  },
   "can_you_solve": {
     "eyebrow": "Can You Solve This?",
     "title": "Can You Solve This?",

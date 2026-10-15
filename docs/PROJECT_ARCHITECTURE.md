@@ -143,7 +143,9 @@ Same mechanism, simpler because the admin panel is a pure client-side SPA (no SS
 4. `/api/v1/admin/*` routes additionally pass through an `EnsureUserIsAdmin` middleware checking `auth()->user()->role`. A non-admin authenticated user (e.g. a regular public-site user) gets `403`, not `401`.
 5. Logout and session expiration behave identically to §5.4 (steps 6–7), redirecting to the admin login screen on `401`.
 
-### 5.6 Single identity, two surfaces
+### 5.6 Independent sessions, one identity provider
+
+**Reversed 2026-10-03** (previously: "single identity, two surfaces" — both apps shared one session, so logging in or out on either surface affected the other). Both apps still authenticate against the same `users` table via one Laravel backend — there is still one identity provider, not two — but each app now gets its **own, fully independent session**: logging in or out on the public frontend has no effect on the admin panel's session, and vice versa, even when both are used in the same browser.
 
 Mechanism: both apps run from the same cookie-scoping domain (`localhost` in dev — ports aren't part of cookie scoping; distinct subdomains in production, e.g. `jogaar.com`/`admin.jogaar.com`, which browsers *would* separate automatically, but the explicit origin-based scoping below makes this robust in both topologies rather than depending on which one happens to be deployed). `App\Http\Middleware\ScopeSessionCookieToOrigin` (prepended to both the `web` and `api` middleware groups, so it runs before Sanctum's stateful wrapper/`StartSession` resolve anything) inspects the request's `Origin`/`Referer` header and gives admin-origin requests a distinct session cookie *name* (`<default>-session` → `<default>-session-admin`). `App\Http\Middleware\VerifyCsrfToken` (a `PreventRequestForgery` subclass, wired in via both `bootstrap/app.php`'s `replaceInGroup('web', ...)` for directly-`web`-tagged routes like `/sanctum/csrf-cookie`, and `config/sanctum.php`'s `middleware.validate_csrf_token` key for Sanctum's own internally-hardcoded stateful pipeline — both paths needed replacing, not just one) does the same for the CSRF cookie (`XSRF-TOKEN` → `XSRF-TOKEN-ADMIN`). The admin panel's `apiRequest()` client reads/sends `XSRF-TOKEN-ADMIN`; the public frontend's `useApi()` is unchanged (`XSRF-TOKEN`, the default). The `role` check gating `/api/v1/admin/*` is unchanged and remains the real authorization boundary — this only fixes *session* independence, not authorization.
 
@@ -170,17 +172,19 @@ app/
                                   # (public), OwnProblemResource (my/problems), AdminProblemResource
     Middleware/                  # incl. EnsureUserIsAdmin
   Models/                        # incl. Problem, ProblemEvidence, ProblemReport, ProblemValidation,
-                                  # AiProvider, AiJob, AiLog
-                                  # AnalyticsEvent (EVENT_NAMES constants)
+                                  # AiProvider, AiJob, AiLog, AnalyticsEvent (EVENT_NAMES constants)
   Services/                      # one service per module: ProblemService, ProblemEvidenceService,
                                   # ProblemReportService, ProblemValidationService, AiProcessingService,
+                                  # NotificationService (list/unread-count/mark-read, always scoped
+                                  # through $user->notifications()), AnalyticsService (record() + the
+                                  # admin dashboard's countsByEvent()/activeUserCount()/summary() —
+                                  # see docs/ANALYTICS_DESIGN.md), SocialCardService (pure PHP GD,
+                                  # five *CardPath() renderers — see docs/SOCIAL_CARDS_DESIGN.md),
                                   # incl. SearchService (future)
   Services/Ai/                   # AiProviderInterface (one method: structureProblem — grows with each
                                   # new AI use case, see PROBLEM_DOMAIN_DESIGN.md), AiResult, StubAiProvider
   Policies/
-  Jobs/                          # queued jobs — ProcessProblemWithAi (Phase 4B), notifications (future)
-  Notifications/
-  Events/ Listeners/             # only where genuinely decoupled (e.g. ProblemPublished)
+  Jobs/                          # queued jobs — ProcessProblemWithAi (Phase 4B)
   Notifications/                 # ProblemStatusChanged, SolutionStatusChanged (database channel only,
                                   # not queued — see docs/NOTIFICATIONS_DESIGN.md), fired directly from
                                   # ProblemService/SolutionService — no Events/Listeners introduced for this
@@ -272,7 +276,6 @@ src/
       views/                    # LocationsList.vue, LocationForm.vue
     problems/                 # implemented — Phase 4B
       stores/problems.js        # list/detail/moderation state + evidence + AI-suggestion actions
-      stores/problems.js        # list/detail/moderation state + evidence + comment actions
       views/                    # ProblemsList.vue, ProblemDetail.vue (thin orchestrator)
       components/               # ProblemRawSubmission/AiSuggestions/StructuredData/EvidenceList/
                                  # ReportsList/Builders/ModerationPanel.vue — see ADMIN_MODULES.md §3
@@ -410,7 +413,7 @@ For API-backed logic, the default is now **Component → Pinia store → univers
 
 ## 9. Modules (backend)
 
-Authentication ✅, Users ✅, Categories ✅, Industries ✅, Locations ✅, **Problems ✅ (Phase 4B — core: submission, lifecycle, evidence, reports)**, **AI Processing ✅ (Phase 4B — structuring only, via `StubAiProvider`)**, **Problem Validation ✅ (Phase 4C — have_problem/need_solution/willing_to_pay signals)**, **Problem Discovery/Search ✅ (Phase 4E)**, **Builder Commitment ✅ (Phase 4F — `problem_builders`, public + admin visibility, no profile/directory)**, Problem Votes, Problem Comments, Tags, **Solutions ✅ (Phase 5.1–5.3 — schema, backend CRUD/workflow API, and public Nuxt UX; admin UI/AI/feedback/search/collaboration not implemented, see `docs/SOLUTION_DOMAIN_DESIGN.md`)**, AI Providers (management UI), Search, Notifications, Analytics, CMS, Settings, Admin Management.
+Authentication ✅, Users ✅, Categories ✅, Industries ✅, Locations ✅, **Problems ✅ (Phase 4B — core: submission, lifecycle, evidence, reports)**, **AI Processing ✅ (Phase 4B — structuring only, via `StubAiProvider`)**, **Problem Validation ✅ (Phase 4C — have_problem/need_solution/willing_to_pay signals)**, **Problem Discovery/Search ✅ (Phase 4E)**, **Builder Commitment ✅ (Phase 4F — `problem_builders`, public + admin visibility, no profile/directory)**, Problem Votes, **Problem Comments ✅ (Phase 5.20 — `problem_comments`, one level of replies, public identity, public + admin visibility, see `docs/COMMENT_DOMAIN_DESIGN.md`)**, Tags, **Solutions ✅ (Phase 5.1–5.3 — schema, backend CRUD/workflow API, and public Nuxt UX; Solution Global Browse & Search phase added `/solutions` search/filter/sort; admin UI/AI/collaboration not implemented, see `docs/SOLUTION_DOMAIN_DESIGN.md`)**, AI Providers (management UI), Search, **Notifications ✅ (Notifications Foundation + First Trigger phase — Laravel's standard database notifications; Problem/Solution status-change triggers only; email/push/preferences/other triggers not implemented, see `docs/NOTIFICATIONS_DESIGN.md`)**, **Analytics ✅ (Analytics Foundation & Product Analytics phase — `analytics_events` table, 20 approved lifecycle/discovery events, admin-only `/analytics` dashboard with 7/30/90-day ranges; no `analytics_daily_stats`, no score/ranking/trending, see `docs/ANALYTICS_DESIGN.md`)**, **CMS ✅ (Phase 5.17 — pages + FAQ, public + admin)**, **Can You Solve This? ✅ (a curated engagement feature — `problem_challenges` table, one admin-picked published Problem shown publicly with real metrics, reuses the existing builder-commitment flow; no score/ranking/leaderboard/AI recommendation, see `docs/CAN_YOU_SOLVE_THIS_DESIGN.md`)**, **Shareable Social Cards ✅ (branded 1200×630 PNG cards for Problem/Can You Solve This/Weekly Challenge/Problem Pulse/Solution, pure PHP GD — no new package, no external image service; full OG/Twitter Card metadata + `ShareButtons.vue` on all five; no new table, cards cached on the existing `public` disk, see `docs/SOCIAL_CARDS_DESIGN.md`)**, Settings, Admin Management.
 
 ✅ = implemented. Everything else remains a planned module per the phase list this document was built against.
 

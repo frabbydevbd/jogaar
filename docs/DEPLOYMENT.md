@@ -14,7 +14,6 @@
 | MySQL | primary datastore |
 | Redis | cache + queue backend + session (for admin SPA if needed) |
 | Queue worker(s) | `php artisan queue:work` — processes AI jobs, notifications |
-| Queue worker(s) | `php artisan queue:work` — processes queued jobs (none today — notifications are synchronous) |
 | Scheduler | `php artisan schedule:run` (cron) — analytics rollups, cleanup |
 
 ## 3. Domain Topology (required for cookie-based auth)

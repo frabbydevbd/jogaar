@@ -2,6 +2,8 @@
 import SolutionFeedbackForm from '~/modules/solutions/components/SolutionFeedbackForm.vue'
 import SolutionFeedbackList from '~/modules/solutions/components/SolutionFeedbackList.vue'
 import SolutionSignalButtons from '~/modules/solutions/components/SolutionSignalButtons.vue'
+import BackLink from '~/components/ui/BackLink.vue'
+import ShareButtons from '~/components/ui/ShareButtons.vue'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -26,74 +28,103 @@ const publishedDate = computed(() => {
   })
 })
 
+const shareUrl = computed(() => `${config.public.siteUrl}/solutions/${route.params.slug}`)
+const cardImageUrl = computed(() => `${config.public.apiBase}/social-cards/solution/${route.params.slug}`)
+
 useSeoMeta({
   title: () => displayTitle.value,
   description: () => displayDescription.value,
+  ogTitle: () => displayTitle.value,
+  ogDescription: () => displayDescription.value,
+  ogImage: () => cardImageUrl.value,
+  ogType: 'article',
+  ogUrl: () => shareUrl.value,
+  twitterCard: 'summary_large_image',
+  twitterTitle: () => displayTitle.value,
+  twitterDescription: () => displayDescription.value,
+  twitterImage: () => cardImageUrl.value,
 })
 
 // Flat, non-nested URL — see docs/SOLUTION_DOMAIN_DESIGN.md §21 (same
 // convention as /problems/{slug}'s own canonical, docs/PROBLEM_DISCOVERY_DESIGN.md §13).
 useHead({
-  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}/solutions/${route.params.slug}` }],
+  link: [{ rel: 'canonical', href: () => shareUrl.value }],
 })
 </script>
 
 <template>
-  <div class="max-w-2xl mx-auto px-4 py-8">
+  <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
     <template v-if="solutionsStore.current">
-      <p class="mb-4">
-        <NuxtLink :to="`/problems/${solutionsStore.current.problem.slug}`" class="text-emerald-700 hover:underline">
-          &larr; {{ t('solutions.back_to_problem') }}
-        </NuxtLink>
-      </p>
+      <BackLink :to="`/problems/${solutionsStore.current.problem.slug}`">{{ t('solutions.back_to_problem') }}</BackLink>
 
-      <h1 class="text-2xl font-semibold">{{ displayTitle }}</h1>
+      <!-- Same left-main/right-sidebar split as the problem detail page:
+           the solution's own story (title, description, feedback) reads
+           left-to-right as the primary content; the related problem and
+           the signal buttons are reference/secondary actions, so they sit
+           in the sidebar instead of interrupting the read. -->
+      <div class="grid gap-6 lg:grid-cols-3 lg:items-start">
+        <div v-reveal-stagger class="flex flex-col gap-6 lg:col-span-2">
+          <div class="rounded-2xl border border-[#E7E6F0] bg-white p-6">
+            <h1 class="text-[26px] font-bold text-secondary sm:text-[28px]">{{ displayTitle }}</h1>
 
-      <p class="mt-2 text-sm text-gray-600">
-        {{ t('solutions.by', { name: solutionsStore.current.user.name }) }}
-        <span v-if="publishedDate">&middot; {{ publishedDate }}</span>
-      </p>
+            <p class="mt-2 text-sm text-[#9B99A8]">
+              {{ t('solutions.by', { name: solutionsStore.current.user.name }) }}
+              <span v-if="publishedDate">&middot; {{ publishedDate }}</span>
+            </p>
 
-      <p class="mt-4 whitespace-pre-line">{{ displayDescription }}</p>
+            <p class="mt-5 text-[15px] leading-relaxed whitespace-pre-line text-[#42414E]">{{ displayDescription }}</p>
 
-      <div v-if="solutionsStore.current.website_url || solutionsStore.current.demo_url" class="mt-6 flex flex-wrap gap-3">
-        <a
-          v-if="solutionsStore.current.website_url"
-          :href="solutionsStore.current.website_url"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="rounded-md bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-700"
-        >
-          {{ t('solutions.visit_website') }} <span class="sr-only">{{ t('solutions.opens_new_tab') }}</span>
-        </a>
-        <a
-          v-if="solutionsStore.current.demo_url"
-          :href="solutionsStore.current.demo_url"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="rounded-md border border-gray-300 px-4 py-1.5 text-sm font-medium text-gray-700 hover:border-emerald-500"
-        >
-          {{ t('solutions.view_demo') }} <span class="sr-only">{{ t('solutions.opens_new_tab') }}</span>
-        </a>
-      </div>
+            <div v-if="solutionsStore.current.website_url || solutionsStore.current.demo_url" class="mt-6 flex flex-wrap gap-3">
+              <a
+                v-if="solutionsStore.current.website_url"
+                :href="solutionsStore.current.website_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="rounded-md bg-secondary px-4 py-1.5 text-sm font-medium text-white hover:bg-secondary/90"
+              >
+                {{ t('solutions.visit_website') }} <span class="sr-only">{{ t('solutions.opens_new_tab') }}</span>
+              </a>
+              <a
+                v-if="solutionsStore.current.demo_url"
+                :href="solutionsStore.current.demo_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="rounded-md border border-gray-300 px-4 py-1.5 text-sm font-medium text-gray-700 hover:border-secondary"
+              >
+                {{ t('solutions.view_demo') }} <span class="sr-only">{{ t('solutions.opens_new_tab') }}</span>
+              </a>
+            </div>
 
-      <div class="mt-8 rounded-md border border-gray-200 p-4">
-        <h2 class="font-semibold mb-1">{{ t('solutions.related_problem') }}</h2>
-        <NuxtLink :to="`/problems/${solutionsStore.current.problem.slug}`" class="text-emerald-700 hover:underline">
-          {{ solutionsStore.current.problem.title }}
-        </NuxtLink>
-      </div>
+            <div class="mt-5 border-t border-[#EFEEF5] pt-5">
+              <ShareButtons
+                :url="shareUrl"
+                :title="displayTitle"
+                card-type="solution"
+                entity-type="solution"
+                :entity-id="solutionsStore.current.id"
+                :image-url="cardImageUrl"
+              />
+            </div>
+          </div>
 
-      <div class="mt-6">
-        <SolutionSignalButtons :solution="solutionsStore.current" />
-      </div>
+          <div class="rounded-2xl border border-[#E7E6F0] bg-white p-6">
+            <SolutionFeedbackList :solution="solutionsStore.current" />
+            <div class="mt-4 border-t border-[#EFEEF5] pt-4">
+              <SolutionFeedbackForm :solution="solutionsStore.current" />
+            </div>
+          </div>
+        </div>
 
-      <div class="mt-6">
-        <SolutionFeedbackList :solution="solutionsStore.current" />
-      </div>
+        <div v-reveal-stagger class="flex flex-col gap-5">
+          <div class="rounded-2xl border border-[#E7E6F0] bg-white p-5">
+            <h2 class="mb-1.5 text-sm font-bold text-secondary">{{ t('solutions.related_problem') }}</h2>
+            <NuxtLink :to="`/problems/${solutionsStore.current.problem.slug}`" class="text-sm text-secondary hover:underline">
+              {{ solutionsStore.current.problem.title }}
+            </NuxtLink>
+          </div>
 
-      <div class="mt-4">
-        <SolutionFeedbackForm :solution="solutionsStore.current" />
+          <SolutionSignalButtons :solution="solutionsStore.current" />
+        </div>
       </div>
     </template>
   </div>

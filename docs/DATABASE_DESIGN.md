@@ -137,7 +137,6 @@ Full rationale in `docs/PROBLEM_DOMAIN_DESIGN.md` — this section reflects the 
 Indexes: `slug` (unique), `status`, `category_id`, `industry_id`, `location_id`, `published_at`, `created_at`, composite (`status`, `published_at`), and a MySQL `FULLTEXT` index on (`title`, `description`) added at creation time (guarded off on the sqlite test database — see the migration).
 
 **Deliberately not in this schema** (all four are additive, non-breaking to add later): `solution_demand_count`/`willing_to_pay_count` — `problem_validations` (§4 below) now exists, but its counts are still served by dynamic aggregation (`COUNT(*) ... GROUP BY signal_type`), not a denormalized column; add these only once that query is a proven bottleneck. `is_featured`/`duplicate_of_id` (no endpoint operationalizes either yet), `opportunity_score` + component scores (needs the AI opportunity pipeline + `settings` weights, unbuilt), `view_count` (reuse `analytics_events` instead, per the original design). `visibility` was never planned — status alone gates visibility.
-**Deliberately not in this schema** (all four are additive, non-breaking to add later): `solution_demand_count`/`willing_to_pay_count` — `problem_validations` (§4 below) now exists, but its counts are still served by dynamic aggregation (`COUNT(*) ... GROUP BY signal_type`), not a denormalized column; add these only once that query is a proven bottleneck. `is_featured`/`duplicate_of_id` (no endpoint operationalizes either yet), `opportunity_score` + component scores (needs an opportunity pipeline + `settings` weights, unbuilt), `view_count` (reuse `analytics_events` instead, per the original design). `visibility` was never planned — status alone gates visibility.
 
 `slug` is always generated from the English `title` (or admin-curated), never from `title_bn` — this keeps URLs ASCII and SEO-friendly regardless of display language, per FRONTEND_ROUTES.md §1. The same rule applies to `categories.slug`, `industries.slug`, `locations.slug`, `tags.slug`.
 
@@ -169,6 +168,7 @@ Unique composite (`problem_id`, `user_id`, `signal_type`) — DB-enforced duplic
 
 ### `problem_comments` — implemented (Phase 5.20)
 
+Full design rationale in `docs/COMMENT_DOMAIN_DESIGN.md` — the implemented schema differs from the original sketch below in exactly the two ways that document's design review resolved explicitly (§3/§9 there): plain-string two-state `status` (not three-state `visible|hidden|flagged`), and hard delete (no `deleted_at`).
 
 | Column | Type | Notes |
 |---|---|---|
@@ -179,6 +179,7 @@ Unique composite (`problem_id`, `user_id`, `signal_type`) — DB-enforced duplic
 | body | text | max 2000 chars, validated in `StoreProblemCommentRequest`/`UpdateProblemCommentRequest` |
 | status | varchar, one of `visible`\|`hidden`, default `visible` | plain string — see `ProblemComment::STATUS_*`; two states only, matching `problem_evidence.status`'s exact shape, not the original sketch's three-state `flagged` addition |
 | created_at / updated_at | timestamp | |
+
 **No `deleted_at`** — self-commenting is allowed (no block, unlike `problem_validations`), and deletion is always a hard delete by the comment's own author; admin moderation uses the `visible`/`hidden` toggle above, never a delete.
 
 ### `problem_evidence` — implemented (Phase 4B)
@@ -272,7 +273,6 @@ These live on `problems` (not a separate table) since they're 1:1 and always rea
 
 ### `ai_providers`
 Admin-managed provider/model configuration. One row exists today (seeded): `driver=stub`, pointing at `StubAiProvider` — a deterministic heuristic, not a real external AI call. No admin CRUD screen/endpoints exist yet for this table (§ API_DOCUMENTATION.md §10.4) — see `PROBLEM_DOMAIN_DESIGN.md` §H/§M for the open decision this leaves.
-## 8. Notifications — implemented (Notifications Foundation + First Trigger phase)
 
 | Column | Type | Notes |
 |---|---|---|
@@ -303,8 +303,6 @@ One row per AI processing request against a problem.
 
 ### `ai_logs`
 Lower-level usage/audit log (can be higher volume than `ai_jobs`; kept separate so job retries don't duplicate audit history).
-### `notifications`
-Laravel's standard notifications table (via `notifiable` morph) — built exactly as this section's own original sketch proposed, no custom table needed:
 
 | Column | Type | Notes |
 |---|---|---|
@@ -320,6 +318,17 @@ Laravel's standard notifications table (via `notifiable` morph) — built exactl
 | error | text nullable | |
 | response_metadata | json nullable | non-sensitive metadata only |
 | processing_time_ms | int nullable | |
+| created_at / updated_at | timestamp | |
+
+Prompts and API keys are **never** stored in a publicly-readable form or exposed through any API response.
+
+## 8. Notifications — implemented (Notifications Foundation + First Trigger phase)
+
+### `notifications`
+Laravel's standard notifications table (via `notifiable` morph) — built exactly as this section's own original sketch proposed, no custom table needed:
+
+| Column | Type | Notes |
+|---|---|---|
 | id | uuid PK | |
 | type | varchar | the firing `App\Notifications\*` class's FQCN (Laravel's own convention) — never exposed directly via the API; `NotificationResource` maps it to a stable `event` key from `data` instead |
 | notifiable_type / notifiable_id | morph | always `App\Models\User` in this phase |
@@ -327,7 +336,7 @@ Laravel's standard notifications table (via `notifiable` morph) — built exactl
 | read_at | timestamp nullable | |
 | created_at / updated_at | timestamp | |
 
-Prompts and API keys are **never** stored in a publicly-readable form or exposed through any API response.
+Fired by `ProblemService`/`SolutionService` directly (`ProblemStatusChanged`/`SolutionStatusChanged`, `database` channel only, not queued) whenever the caller's own Problem/Solution reaches `pending_review`/`published`/`rejected`/`archived` — see `docs/NOTIFICATIONS_DESIGN.md` for the full design.
 
 ## 9. Analytics — implemented (Analytics Foundation & Product Analytics phase)
 
@@ -341,13 +350,11 @@ See `docs/ANALYTICS_DESIGN.md` for the full design. Built leaner than this secti
 | event_name | varchar | **plain string, not a DB enum** — `App\Models\AnalyticsEvent::EVENT_NAMES` is the code-level source of truth, same convention as every status column in this schema; index |
 | entity_type | varchar nullable | `problem`\|`solution` |
 | entity_id | bigint nullable | |
-| referrer | varchar nullable | |
-| device | varchar nullable | |
-| country | varchar nullable | |
-| metadata | json nullable | |
-| created_at | timestamp | index |
+| metadata | json nullable | small, event-specific extras only (e.g. `{signal_type: ...}` on a validation/signal event) — never raw search query text, never request bodies |
+| occurred_at | timestamp | index |
+| created_at / updated_at | timestamp | |
 
-Traffic-level rollups (daily visitors, sessions, top pages) are computed from this table via a scheduled aggregation job into a `analytics_daily_stats` summary table, keeping dashboard queries fast without scanning raw events.
+Composite index on `(entity_type, entity_id)` in addition to the two above.
 
 **No `analytics_daily_stats` table, no scheduled rollup job.** The admin `/admin/analytics` dashboard (`docs/ADMIN_MODULES.md` §2a) runs live `COUNT`/`GROUP BY` queries directly against `analytics_events` for the requested date range — same "dynamic aggregation, revisit only if a real load problem is observed" posture this project has applied consistently (`docs/PROBLEM_OPPORTUNITY_DESIGN.md` §12, `Admin\DashboardController`'s own `/dashboard`). This codebase also has no scheduler/cron infrastructure yet (`routes/console.php` only has the default `inspire` command) and `QUEUE_CONNECTION=sync`/no Redis — building a scheduled aggregation job now would be new infrastructure with no current load problem to justify it. Revisit only once event volume is actually measured as a real query-time cost.
 
@@ -411,6 +418,8 @@ See `docs/CAN_YOU_SOLVE_THIS_DESIGN.md`. A small curation table pointing at an e
 | sort_order | unsigned int default 0 | tie-breaker only if more than one challenge is ever active at once; the public endpoint still only ever returns one |
 | created_at / updated_at | timestamp | |
 
+No `title`/`description` duplication beyond the two optional override columns above — the Problem row remains the single source of truth for its own content, category, industry, and location.
+
 ## 11. Admin Management
 
 ### `admin_audit_logs`
@@ -429,5 +438,5 @@ See `docs/CAN_YOU_SOLVE_THIS_DESIGN.md`. A small curation table pointing at an e
 ## 12. Design Notes
 
 - JSON columns are used only where the data is genuinely flexible/schema-less (`skills`, `social_links`, AI `input_payload`/`output_payload`, `settings.value`, `analytics_events.metadata`). Everything else is relational columns.
-- Soft deletes (`deleted_at`) are used on `problems` and `problem_comments` only — content that benefits from moderation/undo history. Everything else hard-deletes.
+- Soft deletes (`deleted_at`) are used on `problems` only — an owner-initiated removal of their own, never-published draft (§4). Every Problem/Solution-child content table, including `problem_comments` (§9/§13 of `docs/COMMENT_DOMAIN_DESIGN.md`), hard-deletes or uses a `status` string instead.
 - Denormalized counters (`solution_demand_count`, `willing_to_pay_count`, `tags.usage_count`) are maintained via model observers, not computed on every read, to keep listing queries fast.
