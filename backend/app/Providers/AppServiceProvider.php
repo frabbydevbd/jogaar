@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\CmsHtmlSanitizer;
 use App\Services\Search\MysqlSearchService;
 use App\Services\Search\SearchServiceInterface;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -24,6 +25,9 @@ class AppServiceProvider extends ServiceProvider
         // for a single-implementation interface. See docs/API_DOCUMENTATION.md
         // §7 and the Phase 5.11 final report for the full discussion.
         $this->app->bind(SearchServiceInterface::class, MysqlSearchService::class);
+
+        // Stateless, and its config is built once in the constructor.
+        $this->app->singleton(CmsHtmlSanitizer::class);
     }
 
     /**

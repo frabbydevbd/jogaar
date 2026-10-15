@@ -29,7 +29,10 @@ import 'ckeditor5/ckeditor5.css'
  * — rendered back with `v-html` + the matching `ckeditor5-content.css`
  * import on the public frontend (see modules/cms/components/CmsPageView.vue
  * in the Nuxt app), so the editing view and the published view use the
- * exact same CKEditor-authored markup/typography.
+ * exact same CKEditor-authored markup/typography. The backend sanitizes
+ * against an allowlist of exactly this plugin set (CmsHtmlSanitizer) —
+ * adding a plugin here (images, alignment, ...) means widening that
+ * allowlist too, or its output will be stripped on save.
  */
 defineProps({
   modelValue: { type: String, default: '' },

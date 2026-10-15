@@ -318,11 +318,13 @@ Composite index on `(entity_type, entity_id)` in addition to the two above.
 | id | bigint PK | |
 | title / title_bn | varchar | |
 | slug | varchar unique | index (from the unique constraint) |
-| body / body_bn | longtext | |
+| body / body_bn | longtext | CKEditor HTML, sanitized on write — see below |
 | meta_title / meta_description | varchar nullable | SEO |
 | status | varchar default `draft` | `draft`\|`published` — plain string, not a DB enum |
 | published_at | timestamp nullable | |
 | created_at / updated_at | timestamp | |
+
+**HTML sanitization.** The public frontend renders `body`/`body_bn` with `v-html`, so both are run through `App\Services\CmsHtmlSanitizer` (`symfony/html-sanitizer`) by `CmsPage`'s attribute mutators — every write path, not just the admin API. The allowlist is exactly the admin CKEditor's output (`p`, `br`, `h1`–`h4`, `strong`/`b`, `i`/`em`, `u`, `a[href]` with http/https/mailto/tel/relative links, `ul`/`ol`/`li`, `blockquote`, `figure.table` + `table`/`thead`/`tbody`/`tr`/`th`/`td[colspan,rowspan]`); common wrappers from pasted content (`div`, `span`, `font`, …) are unwrapped with their text kept; everything else (`script`, `style`, `iframe`, `svg`, `form`, event handlers, `style` attributes, `javascript:`/`data:` URLs) is removed. Widen the allowlist together with `admin/src/components/ui/RichTextEditor.vue`'s plugin list. Rows saved before this existed are cleaned by the `2026_10_15_000003_sanitize_existing_cms_page_bodies` migration.
 
 ### `faqs` (as implemented)
 | Column | Type | Notes |

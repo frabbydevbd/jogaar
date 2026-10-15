@@ -1,8 +1,19 @@
 <script setup>
-import { computed, onMounted, reactive } from 'vue'
+import { computed, defineAsyncComponent, h, onMounted, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCmsPagesStore } from '../stores/cmsPages'
-import RichTextEditor from '../../../components/ui/RichTextEditor.vue'
+
+// CKEditor (+ its stylesheet) is ~85% of the admin bundle and only this
+// form uses it — loaded as its own chunk on first visit here, not with
+// every admin page. delay: 0 shows the placeholder immediately instead of
+// an empty gap that the editor then pushes open.
+const editorBox = 'min-h-[160px] rounded-md border border-gray-300 px-3 py-2 text-sm font-normal'
+const RichTextEditor = defineAsyncComponent({
+  loader: () => import('../../../components/ui/RichTextEditor.vue'),
+  delay: 0,
+  loadingComponent: { render: () => h('div', { class: `${editorBox} text-gray-400` }, 'Loading editor…') },
+  errorComponent: { render: () => h('div', { class: `${editorBox} text-red-600`, role: 'alert' }, 'The editor failed to load — reload the page to try again.') },
+})
 
 const props = defineProps({
   id: { type: [String, Number], default: null },

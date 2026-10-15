@@ -36,8 +36,9 @@ useHead({
            components/ui/RichTextEditor.vue) — rendered as markup, not
            escaped text. `.ck-content` is CKEditor's own content-styling
            class, matching the editing view exactly (see main.css for the
-           typography rules this needs). Trusted: only admins, gated by
-           admin auth, can ever write this HTML. -->
+           typography rules this needs). Safe to v-html: the backend
+           allowlist-sanitizes it on every write (CmsHtmlSanitizer), so
+           even a compromised admin account can't store script here. -->
       <div class="ck-content mt-6 text-base leading-relaxed text-[#42414E]" v-html="displayBody"></div>
     </template>
    </div>
