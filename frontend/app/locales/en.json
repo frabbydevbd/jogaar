@@ -255,6 +255,7 @@
     "profile": "Profile",
     "my_problems": "My Problems",
     "my_solutions": "My Solutions",
+    "notifications": "Notifications",
     "logout": "Log Out",
     "language_switcher_label": "Choose language",
     "menu_label": "Menu",
@@ -348,6 +349,26 @@
     "faq_view_all": "See how Jogaar works",
     "cta_heading": "Stop looking for ideas. Start solving problems.",
     "cta_subtitle": "The next thing worth building may already be broken for someone. Find a problem, prove the demand, and build something people actually need."
+  },
+  "notifications": {
+    "page_title": "Notifications",
+    "none_yet": "You don't have any notifications yet.",
+    "mark_all_read": "Mark all as read",
+    "untitled_fallback": "your submission",
+    "messages": {
+      "problem_status_changed": {
+        "pending_review": "Your problem \"{title}\" is now under review.",
+        "published": "Your problem \"{title}\" has been published.",
+        "rejected": "Your problem \"{title}\" was rejected.",
+        "archived": "Your problem \"{title}\" has been archived."
+      },
+      "solution_status_changed": {
+        "pending_review": "Your solution \"{title}\" is now under review.",
+        "published": "Your solution \"{title}\" has been published.",
+        "rejected": "Your solution \"{title}\" was rejected.",
+        "archived": "Your solution \"{title}\" has been archived."
+      }
+    }
   },
   "footer": {
     "product": "Product",

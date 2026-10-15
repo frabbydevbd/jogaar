@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\CmsPageController;
 use App\Http\Controllers\Api\V1\FaqController;
 use App\Http\Controllers\Api\V1\IndustryController;
 use App\Http\Controllers\Api\V1\LocationController;
+use App\Http\Controllers\Api\V1\MyNotificationController;
 use App\Http\Controllers\Api\V1\MyProblemController;
 use App\Http\Controllers\Api\V1\MySolutionController;
 use App\Http\Controllers\Api\V1\ProblemBuilderController;
@@ -129,6 +130,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/my/solutions/{id}', [MySolutionController::class, 'update']);
     Route::delete('/my/solutions/{id}', [MySolutionController::class, 'destroy']);
     Route::post('/my/solutions/{id}/submit', [MySolutionController::class, 'submit']);
+
+    // The caller's own notifications — see docs/NOTIFICATIONS_DESIGN.md.
+    // `unread-count` before `{id}/read` so "unread-count" is never matched
+    // as an `{id}` segment.
+    Route::get('/my/notifications', [MyNotificationController::class, 'index']);
+    Route::get('/my/notifications/unread-count', [MyNotificationController::class, 'unreadCount']);
+    Route::post('/my/notifications/read-all', [MyNotificationController::class, 'markAllRead']);
+    Route::post('/my/notifications/{id}/read', [MyNotificationController::class, 'markRead']);
 
     // Structured Solution signals — see
     // docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md §5/§17.

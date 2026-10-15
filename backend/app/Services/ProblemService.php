@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Location;
 use App\Models\Problem;
 use App\Models\User;
+use App\Notifications\ProblemStatusChanged;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -185,6 +186,8 @@ class ProblemService
 
         $problem->update(['status' => Problem::STATUS_PENDING_REVIEW]);
 
+        $problem->user->notify(new ProblemStatusChanged($problem));
+
         return $problem->fresh();
     }
 
@@ -223,6 +226,8 @@ class ProblemService
         if ($targetStatus === Problem::STATUS_PUBLISHED) {
             $this->ensureSlug($problem);
         }
+
+        $problem->user->notify(new ProblemStatusChanged($problem));
 
         return $problem->fresh();
     }
@@ -289,6 +294,8 @@ class ProblemService
             'reviewed_by' => $admin->id,
             'reviewed_at' => now(),
         ]);
+
+        $problem->user->notify(new ProblemStatusChanged($problem));
 
         return $problem->fresh();
     }

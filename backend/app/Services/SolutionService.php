@@ -7,6 +7,7 @@ use App\Models\Location;
 use App\Models\Problem;
 use App\Models\Solution;
 use App\Models\User;
+use App\Notifications\SolutionStatusChanged;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -328,6 +329,8 @@ class SolutionService
 
         $solution->update(['status' => Solution::STATUS_PENDING_REVIEW]);
 
+        $solution->user->notify(new SolutionStatusChanged($solution));
+
         return $solution->fresh();
     }
 
@@ -340,6 +343,8 @@ class SolutionService
         }
 
         $solution->update(['status' => Solution::STATUS_PUBLISHED, 'published_at' => now()]);
+
+        $solution->user->notify(new SolutionStatusChanged($solution));
 
         return $solution->fresh();
     }
@@ -354,6 +359,8 @@ class SolutionService
 
         $solution->update(['status' => Solution::STATUS_REJECTED]);
 
+        $solution->user->notify(new SolutionStatusChanged($solution));
+
         return $solution->fresh();
     }
 
@@ -366,6 +373,8 @@ class SolutionService
         }
 
         $solution->update(['status' => Solution::STATUS_ARCHIVED]);
+
+        $solution->user->notify(new SolutionStatusChanged($solution));
 
         return $solution->fresh();
     }

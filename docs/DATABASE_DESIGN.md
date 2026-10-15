@@ -271,6 +271,7 @@ These live on `problems` (not a separate table) since they're 1:1 and always rea
 
 ### `ai_providers`
 Admin-managed provider/model configuration. One row exists today (seeded): `driver=stub`, pointing at `StubAiProvider` — a deterministic heuristic, not a real external AI call. No admin CRUD screen/endpoints exist yet for this table (§ API_DOCUMENTATION.md §10.4) — see `PROBLEM_DOMAIN_DESIGN.md` §H/§M for the open decision this leaves.
+## 8. Notifications — implemented (Notifications Foundation + First Trigger phase)
 
 | Column | Type | Notes |
 |---|---|---|
@@ -301,6 +302,8 @@ One row per AI processing request against a problem.
 
 ### `ai_logs`
 Lower-level usage/audit log (can be higher volume than `ai_jobs`; kept separate so job retries don't duplicate audit history).
+### `notifications`
+Laravel's standard notifications table (via `notifiable` morph) — built exactly as this section's own original sketch proposed, no custom table needed:
 
 | Column | Type | Notes |
 |---|---|---|
@@ -316,6 +319,11 @@ Lower-level usage/audit log (can be higher volume than `ai_jobs`; kept separate 
 | error | text nullable | |
 | response_metadata | json nullable | non-sensitive metadata only |
 | processing_time_ms | int nullable | |
+| id | uuid PK | |
+| type | varchar | the firing `App\Notifications\*` class's FQCN (Laravel's own convention) — never exposed directly via the API; `NotificationResource` maps it to a stable `event` key from `data` instead |
+| notifiable_type / notifiable_id | morph | always `App\Models\User` in this phase |
+| data | text (cast to array by `DatabaseNotification`) | `{event, status, problem_id/slug/title/title_bn}` or `{event, status, solution_id/slug/title/title_bn}` — stable keys, never pre-rendered English/Bangla text (see `docs/NOTIFICATIONS_DESIGN.md`) |
+| read_at | timestamp nullable | |
 | created_at / updated_at | timestamp | |
 
 Prompts and API keys are **never** stored in a publicly-readable form or exposed through any API response.

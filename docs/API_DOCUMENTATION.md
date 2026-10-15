@@ -216,13 +216,17 @@ Each group's `items` is capped at `per_type`; `total` is the true count regardle
 
 ## 8. Notifications
 
-Not implemented yet.
+**Implemented (Notifications Foundation + First Trigger phase)** — see `docs/NOTIFICATIONS_DESIGN.md`. Laravel's standard database-notifications table (via `Notifiable`), one notification per approved trigger: the caller's own Problem or Solution reaching `pending_review`/`published`/`rejected`/`archived` — fired from `ProblemService`/`SolutionService` directly (no event/listener layer, matching this project's "only where genuinely decoupled" convention — none existed before this phase). Routes live under `/my/notifications*`, matching every other "caller's own resource" endpoint (`/my/problems`, `/my/solutions`), not the originally-sketched flat `/notifications` path.
 
-| Method | Endpoint | Auth |
-|---|---|---|
-| GET | `/api/v1/notifications` | required |
-| POST | `/api/v1/notifications/{id}/read` | required |
-| POST | `/api/v1/notifications/read-all` | required |
+| Method | Endpoint | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/v1/my/notifications` | required | paginated, newest-first (Laravel's own default `Notifiable::notifications()` ordering); `?per_page=` |
+| GET | `/api/v1/my/notifications/unread-count` | required | `{unread_count}` — a plain `COUNT(*) WHERE read_at IS NULL`, not a denormalized counter |
+| POST | `/api/v1/my/notifications/{id}/read` | required | idempotent (Laravel's own `markAsRead()` only writes `read_at` when still null); a missing/foreign id is `404`, never another user's row |
+| POST | `/api/v1/my/notifications/read-all` | required | only the caller's own unread notifications |
+
+Each item: `{id, type, status, problem: {id,slug,title,title_bn}\|null, solution: {id,slug,title,title_bn}\|null, link, read_at, created_at}`. `type` is a stable discriminator (`problem_status_changed`\|`solution_status_changed`), never the raw `App\Notifications\*` class-name Laravel stores in its own `type` column. No pre-rendered title/message string — matches this project's "backend returns raw data, frontend renders via `t()`" convention (e.g. `solutions.statuses.*`); the Nuxt app's own `notifications.messages.*` i18n keys build the bilingual sentence from `type`+`status`+the attached title. `link` points at the public `/problems/{slug}`\|`/solutions/{slug}` page only once `status` is `published` (a Problem's slug doesn't exist before then, and a Solution's own public detail page is published-gated too) — every other status links to the owner's own `/account/problems/{id}`\|`/account/solutions/{id}` instead, which is always reachable.
+
 
 ## 9. CMS (Public)
 

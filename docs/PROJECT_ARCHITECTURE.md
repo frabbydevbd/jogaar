@@ -180,6 +180,10 @@ app/
   Jobs/                          # queued jobs — ProcessProblemWithAi (Phase 4B), notifications (future)
   Notifications/
   Events/ Listeners/             # only where genuinely decoupled (e.g. ProblemPublished)
+  Notifications/                 # ProblemStatusChanged, SolutionStatusChanged (database channel only,
+                                  # not queued — see docs/NOTIFICATIONS_DESIGN.md), fired directly from
+                                  # ProblemService/SolutionService — no Events/Listeners introduced for this
+  Events/ Listeners/             # still unused — only where genuinely decoupled (e.g. a future ProblemPublished)
 database/
   migrations/
   seeders/                       # incl. AiProviderSeeder (one seeded `stub` row)
@@ -219,21 +223,23 @@ app/
     problems/               # implemented — Phase 4B–4F
       components/           # ProblemCard.vue, EvidenceList.vue, SubmitProblemForm.vue, ValidationButtons.vue, BuilderCommitment.vue
       stores/problems.js     # public list/detail/submit/report/validate/commitToBuild + own-data (my/problems) actions
-    solutions/              # implemented — Phase 5.3
-      components/           # SolutionCard.vue (Problem-detail summary card), SolutionsSection.vue (Problem-detail "Solutions" list + "I have a solution" creation form)
-      stores/solutions.js    # public detail (fetchSolution) + create + own-data (my/solutions) actions — the Problem-detail list itself is NOT fetched by this store, it rides along on problem.solutions (attached server-side, see docs/SOLUTION_DOMAIN_DESIGN.md §15/§33)
+    solutions/              # implemented — Phase 5.3; browse/search page added in the Solution Global Browse & Search phase
+      components/           # SolutionCard.vue (Problem-detail summary card + /solutions browse grid), SolutionsSection.vue (Problem-detail "Solutions" list + "I have a solution" creation form)
+      stores/solutions.js    # public detail (fetchSolution) + full /solutions browse/search list (fetchSolutions) + homepage "recent" list (fetchRecentSolutions) + create + own-data (my/solutions) actions — the Problem-detail list itself is NOT fetched by this store, it rides along on problem.solutions (attached server-side, see docs/SOLUTION_DOMAIN_DESIGN.md §15/§33)
+    notifications/          # implemented — Notifications Foundation + First Trigger phase
+      stores/notifications.js # /my/notifications* list/unread-count/mark-read/mark-all-read — also read directly by layouts/default.vue for the header's unread badge (same Pinia singleton, no extra fetch)
     <feature>/              # one module per remaining business feature as it's built
       components/
       stores/               # if the module has any API-backed or cross-component state — see §7.2
   layouts/
   middleware/
   plugins/
-  locales/               # bn.json, en.json (UI strings only) — incl. "problems" and "solutions" namespaces
+  locales/               # bn.json, en.json (UI strings only) — incl. "problems", "solutions" and "notifications" namespaces
   assets/css/main.css    # `@import "tailwindcss";` + the few global rules that aren't utilities
 nuxt.config.js
 ```
 
-Categories/Industries/Locations still have no module folder of their own — they're read through `stores/common.js` directly (`fetchCategories()`/`fetchIndustries()`/`fetchLocations()`), now actually consumed by the Problems module (`pages/problems/index.vue`'s filters) exactly as predicted. See FRONTEND_ROUTES.md §4. Pages: `pages/problems/{index,submit,[slug]}.vue`, `pages/account/problems/{index,[id]}.vue`, `pages/solutions/[slug].vue`, `pages/account/solutions/{index,[id]}.vue`.
+Categories/Industries/Locations still have no module folder of their own — they're read through `stores/common.js` directly (`fetchCategories()`/`fetchIndustries()`/`fetchLocations()`), now actually consumed by the Problems module (`pages/problems/index.vue`'s filters) exactly as predicted. See FRONTEND_ROUTES.md §4. Pages: `pages/problems/{index,submit,[slug]}.vue`, `pages/account/problems/{index,[id]}.vue`, `pages/solutions/{index,[slug]}.vue`, `pages/account/solutions/{index,[id]}.vue`, `pages/account/notifications/index.vue`.
 
 `stores/` and `modules/*/stores` are both auto-imported (`imports.dirs` in `nuxt.config.js`), same as `composables/` — a module's store needs no manual import, consistent with `useApi()`.
 
