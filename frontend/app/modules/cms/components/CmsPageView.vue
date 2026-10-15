@@ -28,10 +28,18 @@ useHead({
 </script>
 
 <template>
-  <div class="max-w-2xl mx-auto px-4 py-8">
+  <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
+   <div v-reveal class="max-w-2xl mx-auto">
     <template v-if="cmsStore.currentPage">
-      <h1 class="text-2xl font-semibold">{{ displayTitle }}</h1>
-      <p class="mt-4 whitespace-pre-line">{{ displayBody }}</p>
+      <h1 class="text-[32px] font-bold text-secondary">{{ displayTitle }}</h1>
+      <!-- Body is CKEditor-authored HTML (see admin's CmsPageForm.vue /
+           components/ui/RichTextEditor.vue) — rendered as markup, not
+           escaped text. `.ck-content` is CKEditor's own content-styling
+           class, matching the editing view exactly (see main.css for the
+           typography rules this needs). Trusted: only admins, gated by
+           admin auth, can ever write this HTML. -->
+      <div class="ck-content mt-6 text-base leading-relaxed text-[#42414E]" v-html="displayBody"></div>
     </template>
+   </div>
   </div>
 </template>

@@ -9,3 +9,67 @@
 body {
   color-scheme: light;
 }
+
+/*
+ * CKEditor 5's editable root carries the `.ck-content` class itself
+ * (see components/ui/RichTextEditor.vue), so these rules style the live
+ * editing view here. The exact same rules are duplicated in the Nuxt
+ * frontend's main.css so the public CmsPageView.vue render matches what
+ * was actually edited — see that file's own comment for why this is
+ * needed: Tailwind's preflight resets heading/list/link defaults, and
+ * `ckeditor5/ckeditor5-content.css` (imported by RichTextEditor.vue)
+ * only restores list/table/blockquote/image styling, not headings/links.
+ */
+.ck-content h2 {
+  font-size: 1.5em;
+  font-weight: 700;
+  margin: 1.2em 0 0.6em;
+}
+
+.ck-content h3 {
+  font-size: 1.25em;
+  font-weight: 700;
+  margin: 1em 0 0.5em;
+}
+
+.ck-content h4 {
+  font-size: 1.1em;
+  font-weight: 700;
+  margin: 1em 0 0.5em;
+}
+
+.ck-content p {
+  margin: 0 0 1em;
+}
+
+.ck-content a {
+  color: #2563eb;
+  text-decoration: underline;
+}
+
+.ck-content ul,
+.ck-content ol {
+  margin: 0 0 1em 1.25em;
+  padding: 0;
+}
+
+.ck-content ul {
+  list-style: disc;
+}
+
+.ck-content ol {
+  list-style: decimal;
+}
+
+.ck-content li {
+  margin: 0 0 0.25em;
+}
+
+.ck-content img {
+  max-width: 100%;
+  height: auto;
+}
+
+.ck-content > :last-child {
+  margin-bottom: 0;
+}

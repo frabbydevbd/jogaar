@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CmsPage;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -50,6 +51,18 @@ class CmsPageService
     public function findPublicBySlug(string $slug): ?CmsPage
     {
         return CmsPage::query()->published()->where('slug', $slug)->first();
+    }
+
+    /**
+     * Every published page, lightest-first by title — the whole list, not
+     * paginated. There's no admin-side volume concern here (a handful of
+     * static pages: About, Terms, Privacy, ...), and the one real caller
+     * (the public footer's page-links list) needs all of them in one
+     * request, not a page at a time.
+     */
+    public function listPublic(): Collection
+    {
+        return CmsPage::query()->published()->orderBy('title')->get();
     }
 
     public function create(array $data): CmsPage

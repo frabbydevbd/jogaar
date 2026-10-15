@@ -14,6 +14,13 @@ class CmsPageController extends Controller
         protected CmsPageService $cmsPageService,
     ) {}
 
+    public function index(): JsonResponse
+    {
+        $pages = $this->cmsPageService->listPublic();
+
+        return ApiResponse::success(CmsPageResource::collection($pages), 'OK');
+    }
+
     public function show(string $slug): JsonResponse
     {
         $page = $this->cmsPageService->findPublicBySlug($slug);

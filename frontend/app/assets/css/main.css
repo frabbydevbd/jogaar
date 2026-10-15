@@ -1,6 +1,36 @@
 @import 'tailwindcss';
 
 /*
+ * Vendored from the `ckeditor5` npm package (`dist/ckeditor5-content.css`,
+ * v48.5.2 — see admin/package.json), not installed as a dependency here:
+ * the public frontend never loads the editor itself, only needs this one
+ * stylesheet to render CKEditor-authored CMS page bodies (see
+ * modules/cms/components/CmsPageView.vue) with the same list/table/
+ * blockquote/image styling the admin's editing view gets for free from
+ * the real package (admin/src/components/ui/RichTextEditor.vue). Keep
+ * this file in sync by re-copying it if the admin's CKEditor version is
+ * ever upgraded — it changes rarely and copying it is simpler than
+ * pulling ~170 unrelated editor packages into this app's node_modules
+ * for one stylesheet.
+ */
+@import './ckeditor5-content.css';
+
+/*
+ * Brand tokens — the site-wide redesign's two colors. Tailwind v4 reads
+ * these from `@theme` and generates `bg-primary`/`text-primary`/
+ * `border-primary` (and the `secondary` equivalents) automatically,
+ * opacity modifiers (`bg-primary/10`) included — no separate "tint" color
+ * needs defining by hand. `text` is the general body/heading color
+ * (replaces the old plain `text-gray-900` default); it is `secondary`,
+ * not pure black, so headings/buttons/footer share one deliberate dark
+ * color instead of two unrelated dark shades.
+ */
+@theme {
+  --color-primary: #5ac4d4;
+  --color-secondary: #134e6c;
+}
+
+/*
  * Global styles beyond Tailwind utilities go here — keep this file small.
  * Anything specific to one page/module belongs next to it instead
  * (see docs/PROJECT_ARCHITECTURE.md — Frontend Conventions).
@@ -8,4 +38,70 @@
 
 body {
   color-scheme: light;
+  color: var(--color-secondary);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  background: #f6f6fa;
+}
+
+/*
+ * `ckeditor5-content.css` above only restores list/table/blockquote/
+ * image styling — it assumes a host page with normal heading/link
+ * defaults, which Tailwind's preflight resets to plain text. These rules
+ * restore just that, scoped to `.ck-content` only (see CmsPageView.vue).
+ * Duplicated (not shared) in admin/src/assets/css/main.css so the live
+ * CKEditor editing view matches this exactly — its own editable root
+ * carries the same `.ck-content` class.
+ */
+.ck-content h2 {
+  font-size: 1.5em;
+  font-weight: 700;
+  margin: 1.2em 0 0.6em;
+}
+
+.ck-content h3 {
+  font-size: 1.25em;
+  font-weight: 700;
+  margin: 1em 0 0.5em;
+}
+
+.ck-content h4 {
+  font-size: 1.1em;
+  font-weight: 700;
+  margin: 1em 0 0.5em;
+}
+
+.ck-content p {
+  margin: 0 0 1em;
+}
+
+.ck-content a {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.ck-content ul,
+.ck-content ol {
+  margin: 0 0 1em 1.25em;
+  padding: 0;
+}
+
+.ck-content ul {
+  list-style: disc;
+}
+
+.ck-content ol {
+  list-style: decimal;
+}
+
+.ck-content li {
+  margin: 0 0 0.25em;
+}
+
+.ck-content img {
+  max-width: 100%;
+  height: auto;
+}
+
+.ck-content > :last-child {
+  margin-bottom: 0;
 }

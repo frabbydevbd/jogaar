@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCmsPagesStore } from '../stores/cmsPages'
+import RichTextEditor from '../../../components/ui/RichTextEditor.vue'
 
 const props = defineProps({
   id: { type: [String, Number], default: null },
@@ -68,7 +69,7 @@ onMounted(load)
     <p v-if="isEdit && cmsPagesStore.loading.detail">Loading…</p>
     <p v-else-if="isEdit && cmsPagesStore.errors.detail" class="text-red-600" role="alert">{{ cmsPagesStore.errors.detail }}</p>
 
-    <form v-else class="flex flex-col gap-3 max-w-2xl" @submit.prevent="save">
+    <form v-else class="flex flex-col gap-3 max-w-4xl" @submit.prevent="save">
       <label class="flex flex-col gap-1 text-sm font-semibold" for="page-title">
         Title
         <input id="page-title" v-model="form.title" type="text" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -87,16 +88,16 @@ onMounted(load)
       </label>
       <p v-if="cmsPagesStore.errors.save.slug" class="text-red-600 text-sm" role="alert">{{ cmsPagesStore.errors.save.slug[0] }}</p>
 
-      <label class="flex flex-col gap-1 text-sm font-semibold" for="page-body">
+      <div class="flex flex-col gap-1 text-sm font-semibold">
         Body
-        <textarea id="page-body" v-model="form.body" rows="8" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
-      </label>
+        <RichTextEditor v-model="form.body" />
+      </div>
       <p v-if="cmsPagesStore.errors.save.body" class="text-red-600 text-sm" role="alert">{{ cmsPagesStore.errors.save.body[0] }}</p>
 
-      <label class="flex flex-col gap-1 text-sm font-semibold" for="page-body-bn">
+      <div class="flex flex-col gap-1 text-sm font-semibold">
         বডি (bn)
-        <textarea id="page-body-bn" v-model="form.body_bn" rows="8" required class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
-      </label>
+        <RichTextEditor v-model="form.body_bn" />
+      </div>
       <p v-if="cmsPagesStore.errors.save.body_bn" class="text-red-600 text-sm" role="alert">{{ cmsPagesStore.errors.save.body_bn[0] }}</p>
 
       <label class="flex flex-col gap-1 text-sm font-semibold" for="page-meta-title">

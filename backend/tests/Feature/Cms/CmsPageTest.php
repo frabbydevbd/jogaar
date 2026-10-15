@@ -18,6 +18,26 @@ class CmsPageTest extends TestCase
 
     // --- Public ---
 
+    public function test_public_index_returns_only_published_pages(): void
+    {
+        $published = CmsPage::factory()->published()->create(['title' => 'About']);
+        CmsPage::factory()->create(['title' => 'Draft Page']); // draft by default
+
+        $response = $this->getJson('/api/v1/pages');
+
+        $response->assertOk();
+        $slugs = collect($response->json('data'))->pluck('id');
+        $this->assertTrue($slugs->contains($published->id));
+        $this->assertCount(1, $response->json('data'));
+    }
+
+    public function test_public_index_does_not_require_authentication(): void
+    {
+        CmsPage::factory()->published()->create();
+
+        $this->getJson('/api/v1/pages')->assertOk();
+    }
+
     public function test_public_show_returns_published_page(): void
     {
         $page = CmsPage::factory()->published()->create(['slug' => 'terms']);

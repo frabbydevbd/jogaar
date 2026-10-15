@@ -77,6 +77,7 @@ Route::get('/builders', [BuilderController::class, 'index']);
 Route::get('/builders/{id}', [BuilderController::class, 'show']);
 
 // Public CMS — published/active only. See docs/DATABASE_DESIGN.md §10.
+Route::get('/pages', [CmsPageController::class, 'index']);
 Route::get('/pages/{slug}', [CmsPageController::class, 'show']);
 Route::get('/faqs', [FaqController::class, 'index']);
 
