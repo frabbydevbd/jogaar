@@ -246,6 +246,10 @@ Response shape — grouped by type, not a single merged/ranked list (there is no
 
 Each group's `items` is capped at `per_type`; `total` is the true count regardless of the cap, so a caller can show "N more — refine your search."
 
+### 7.1 Sitemap source
+
+`GET /api/v1/sitemap` — public, no parameters. Slug + `updated_at` (ISO 8601) of every publicly reachable record, unpaginated: `{"success":true,"message":"OK","data":{"problems":[{"slug":"...","updated_at":"..."}],"solutions":[...],"categories":[...],"industries":[...],"locations":[...],"cms_pages":[...]}}`. Same visibility as each entity's public detail endpoint (published Problems/Solutions/CMS pages — soft-deleted excluded — and active taxonomies); builder profiles are deliberately absent. Consumed only by the Nuxt `/sitemap.xml` route — see `docs/FRONTEND_ROUTES.md` §5.
+
 ## 8. Notifications
 
 **Implemented (Notifications Foundation + First Trigger phase)** — see `docs/NOTIFICATIONS_DESIGN.md`. Laravel's standard database-notifications table (via `Notifiable`), one notification per approved trigger: the caller's own Problem or Solution reaching `pending_review`/`published`/`rejected`/`archived` — fired from `ProblemService`/`SolutionService` directly (no event/listener layer, matching this project's "only where genuinely decoupled" convention — none existed before this phase). Routes live under `/my/notifications*`, matching every other "caller's own resource" endpoint (`/my/problems`, `/my/solutions`), not the originally-sketched flat `/notifications` path.

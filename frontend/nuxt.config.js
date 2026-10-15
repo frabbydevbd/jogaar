@@ -57,6 +57,9 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    // Server-only. true on staging — server/routes/robots.txt.js then
+    // disallows everything. Overridden at runtime by NUXT_ROBOTS_DISALLOW_ALL.
+    robotsDisallowAll: false,
     public: {
       apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8000/api/v1',
       // Root of the Laravel app (no /api/v1) — needed for /sanctum/csrf-cookie,

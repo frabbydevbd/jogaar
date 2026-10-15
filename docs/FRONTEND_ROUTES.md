@@ -79,8 +79,8 @@ Full frontend convention (module structure, Pinia, API layer) is in [PROJECT_ARC
 - Dynamic `<title>` and meta description per problem/category/industry/location/CMS page (via `useSeoMeta`), reflecting the current render locale's content fields.
 - Single canonical URL per resource (no bn/en URL duplication, so no `hreflang` alternates are needed — there is exactly one indexable page per problem/category/etc.). Response `Content-Language` header and `og:locale` meta reflect whichever language actually rendered.
 - Open Graph + Twitter card metadata.
-- `sitemap.xml` generated from published problems, categories, industries, locations, CMS pages (Nuxt server route or scheduled generation).
-- `robots.txt` static, environment-aware (disallow all on staging).
+- `sitemap.xml` — **implemented** as a Nuxt server route (`frontend/server/routes/sitemap.xml.js`). Static public pages (`/`, `/problems`, `/solutions`, `/categories`, `/builders`, `/faq`, `/problem-pulse`, `/can-you-solve-this`, `/weekly-challenge`) plus every published Problem/Solution, active Category/Industry/Location, and published CMS page (`how-it-works` → `/how-it-works`, the rest → `/pages/{slug}`), with `<lastmod>` from `updated_at`. One backend call (`GET /api/v1/sitemap`), response cached in Nitro for 1 hour. If the API is unreachable or returns anything but the success envelope it responds `502` (never cached) rather than a static-pages-only sitemap. Not included: auth/account/submit pages, `/search`, individual builder profiles (thin `{id, name}` pages). Single file — switch to a sitemap index before any section nears the 50,000-URL limit.
+- `robots.txt` — **implemented** as a Nuxt server route (`frontend/server/routes/robots.txt.js`, replacing the static `public/robots.txt`): disallows `/account/`, `/profile`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/problems/submit`, `/search`, and points at `{NUXT_PUBLIC_SITE_URL}/sitemap.xml`. `NUXT_ROBOTS_DISALLOW_ALL=true` (staging) switches it to `Disallow: /`.
 - JSON-LD structured data on problem detail pages (`Question`/`Article`-style, whichever fits without being misleading).
 
 ## 6. Rendering Strategy

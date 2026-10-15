@@ -100,7 +100,10 @@ NUXT_PUBLIC_API_BASE=http://localhost:8000/api/v1
 NUXT_PUBLIC_SITE_URL=http://localhost:3000
 NUXT_PUBLIC_DEFAULT_LOCALE=bn
 NUXT_PUBLIC_ANALYTICS_ID=
+NUXT_ROBOTS_DISALLOW_ALL=false   # true on staging — robots.txt then disallows everything
 ```
+
+`NUXT_PUBLIC_SITE_URL` must be the real public origin in production — `sitemap.xml` and `robots.txt` build their absolute URLs from it.
 
 No auth token variables here by design — the frontend never holds a token; the browser's cookie jar is the only place auth state lives (PROJECT_ARCHITECTURE.md §5).
 

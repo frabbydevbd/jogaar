@@ -75,10 +75,22 @@ order. Re-rank if priorities change, but keep the table updated.
    instead of the `/problems?...=id` fallback — closes §2.2 item 8 below
    automatically, no separate follow-up needed.
 
-4. **Homepage completeness** — current `/` only shows hero + 3 latest
-   problems (Phase 5.7, deliberately minimal). `docs/FRONTEND_ROUTES.md`'s
-   original spec wants stats/trending/categories too. Low-medium priority,
-   depends on #3 and possibly #6 below for "trending."
+4. ~~**Homepage completeness**~~ — **DONE** (built up across Phases
+   5.18–5.31; verified 2026-10-15 against `frontend/app/pages/index.vue`
+   and a live SSR render). `/` now has: hero with real stats (published
+   problem/solution/builder totals from each list endpoint's
+   `meta.total`, builder initials) and the top 4 root categories as
+   links; How It Works; a Can You Solve This? / Weekly Challenge
+   spotlight (rendered only while one is active); a "This Week on
+   Jogaar" 4-tile Problem Pulse summary linking to `/problem-pulse`;
+   up to 10 problems (featured first, then latest); Recent Solutions;
+   an FAQ preview; a final CTA. All SSR-fetched, every number from a
+   real public endpoint. **"Trending" is deliberately not built** — not
+   a gap: `docs/PROBLEM_OPPORTUNITY_DESIGN.md` §6 and
+   `docs/PROBLEM_PULSE_DESIGN.md` reject a ranking/trending surface;
+   Problem Pulse (recency, not score) is the intended substitute.
+   `docs/FRONTEND_ROUTES.md` §2's `/` row already describes the current
+   state.
 
 ### 2.2 Medium priority — real product value, not blocking
 

@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\ProblemController;
 use App\Http\Controllers\Api\V1\ProblemPulseController;
 use App\Http\Controllers\Api\V1\ProblemValidationController;
 use App\Http\Controllers\Api\V1\SearchController;
+use App\Http\Controllers\Api\V1\SitemapController;
 use App\Http\Controllers\Api\V1\SocialCardController;
 use App\Http\Controllers\Api\V1\SolutionController;
 use App\Http\Controllers\Api\V1\SolutionFeedbackController;
@@ -90,6 +91,10 @@ Route::get('/faqs', [FaqController::class, 'index']);
 // Industries/Locations — see docs/API_DOCUMENTATION.md §7. Solutions are
 // deliberately not included (see docs/SOLUTION_DOMAIN_DESIGN.md).
 Route::get('/search', [SearchController::class, 'search']);
+
+// Slug + updated_at of every public record — consumed by the Nuxt
+// /sitemap.xml route, see SitemapService and docs/FRONTEND_ROUTES.md §5.
+Route::get('/sitemap', [SitemapController::class, 'index']);
 
 // Public "what's happening right now" snapshot — observational, not a
 // ranking system. See docs/PROBLEM_PULSE_DESIGN.md.
