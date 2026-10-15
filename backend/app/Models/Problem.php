@@ -131,6 +131,11 @@ class Problem extends Model
         return $this->hasMany(ProblemBuilder::class);
     }
 
+    public function comments(): HasMany
+    {
+        return $this->hasMany(ProblemComment::class);
+    }
+
     public function solutions(): HasMany
     {
         return $this->hasMany(Solution::class);

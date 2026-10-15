@@ -81,7 +81,7 @@ All three endpoints require `auth:sanctum` (`401` if unauthenticated) and only e
 
 ## 4. Problems (Public + own) — implemented (Phase 4B — Problem Core)
 
-Full design rationale in `docs/PROBLEM_DOMAIN_DESIGN.md` (see its "Phase 4B implementation notes" section for exactly where this differs from the original design). Comments, tags, and related-problem endpoints are **not implemented** — deferred to later phases per that document. `problem_validations` (have_problem/need_solution/willing_to_pay) is **implemented** — see `docs/PROBLEM_VALIDATION_DESIGN.md`. `problem_builders` ("I'm building this" commitments) is **fully implemented** (Phase 4F.1–4F.4, public + admin visibility) — see `docs/BUILDER_DOMAIN_DESIGN.md`; there is still no Builder profile, Solution entity, `role=builder`, builder directory, or any admin action beyond read-only visibility.
+Full design rationale in `docs/PROBLEM_DOMAIN_DESIGN.md` (see its "Phase 4B implementation notes" section for exactly where this differs from the original design). Tags and related-problem endpoints are **not implemented** — deferred to later phases per that document. `problem_validations` (have_problem/need_solution/willing_to_pay) is **implemented** — see `docs/PROBLEM_VALIDATION_DESIGN.md`. `problem_builders` ("I'm building this" commitments) is **fully implemented** (Phase 4F.1–4F.4, public + admin visibility) — see `docs/BUILDER_DOMAIN_DESIGN.md`; there is still no Builder profile, Solution entity, `role=builder`, builder directory, or any admin action beyond read-only visibility. `problem_comments` is **implemented** (Phase 5.20) — see `docs/COMMENT_DOMAIN_DESIGN.md`.
 
 | Method | Endpoint | Auth | Notes |
 |---|---|---|---|
@@ -95,6 +95,10 @@ Full design rationale in `docs/PROBLEM_DOMAIN_DESIGN.md` (see its "Phase 4B impl
 | GET | `/api/v1/problems/{id}/validation-summary` | optional | aggregate counts only: `{have_problem, need_solution, willing_to_pay}` — no individual records, no budget aggregation in this phase (see `docs/PROBLEM_VALIDATION_DESIGN.md` §6) |
 | POST | `/api/v1/problems/{id}/builders` | required | body: `{note?}` (max 2000 chars); problem must be `published` (`404` otherwise); **self-building is allowed** (the problem's own owner may commit — deliberately the opposite rule from validations, see `docs/BUILDER_DOMAIN_DESIGN.md` §6); one commitment per (problem, user) — `422` on repeat, not a raw database error |
 | DELETE | `/api/v1/problems/{id}/builders` | required | retracts the caller's own commitment; idempotent — a missing commitment is `200`, not `404` |
+| GET | `/api/v1/problems/{id}/comments` | optional | **implemented (Phase 5.20)** — see `docs/COMMENT_DOMAIN_DESIGN.md`. Published-only (`404` otherwise). No auth required — identity is public for every viewer (§8), so there's no viewer-specific shape to gate. Visible-only, top-level comments with their visible replies nested one level: `{id, body, user:{id,name}, parent_id, status, replies:[...], created_at, updated_at}` |
+| POST | `/api/v1/problems/{id}/comments` | required | body: `{body}` (max 2000 chars) + `{parent_id?}`; **self-commenting is allowed** (§3 — no inflation risk, unlike validations); `parent_id`, if given, must reference an existing, visible, top-level comment on the *same* problem — `422` on a reply-to-a-reply, a cross-problem id, or a hidden parent |
+| PUT | `/api/v1/problems/{id}/comments/{commentId}` | required (author) | body: `{body}` only; `403` if the caller isn't the comment's own author |
+| DELETE | `/api/v1/problems/{id}/comments/{commentId}` | required (author) | hard delete; `403` if not the author; deleting a top-level comment **cascades the delete to its replies at the DB level** (`parent_id`'s `cascadeOnDelete()`), per the confirmed 2026-10-03 decision — no `deleted_at` anywhere in this table (§9) |
 
 **The caller's own problems, any status** (`/api/v1/my/problems*`, all `auth:sanctum`) — a problem that doesn't exist or isn't the caller's own is always `404`, never `403`:
 
@@ -280,6 +284,8 @@ An auto-generated slug (POST/PUT with `slug` omitted) that would collide with an
 | POST | `/api/v1/admin/problems/{id}/evidence` | `type`, `description?`, `url?`, `file?` | admin-added evidence |
 | PUT | `/api/v1/admin/problems/{id}/evidence/{evidenceId}` | `type?`, `description?`, `url?` | |
 | PUT | `/api/v1/admin/problems/{id}/evidence/{evidenceId}/status` | `status` (`visible`\|`hidden`) | no delete endpoint |
+| GET | `/api/v1/admin/problems/{id}/comments` | — | **implemented (Phase 5.20)** — all statuses (including hidden), top-level with replies nested one level, for the visibility-only admin panel (`docs/COMMENT_DOMAIN_DESIGN.md` §11) |
+| PUT | `/api/v1/admin/problems/{id}/comments/{commentId}/status` | `status` (`visible`\|`hidden`) | same hide/unhide shape as evidence above; no delete endpoint — only the comment's own author can delete it, via the public endpoint |
 | GET | `/api/v1/admin/problem-reports` | query: `page`, `per_page`, `status` | |
 | GET | `/api/v1/admin/problem-reports/{id}` | — | |
 | PUT | `/api/v1/admin/problem-reports/{id}/status` | `status` (`open`\|`reviewed`\|`dismissed`) | sets `resolved_by`/`resolved_at` when leaving `open` |
@@ -310,6 +316,25 @@ An auto-generated slug (POST/PUT with `slug` omitted) that would collide with an
 ```
 
 `validated_problems`/`unique_builders` are `COUNT(DISTINCT ...)`, never the raw row count (a problem with 3 validation rows, or a builder with 3 commitments, each counts once). `top_categories`/`top_locations` are capped at 5, ordered by published-problem count descending. Page views, submission/validation velocity, and a "trending problems" list are **not implemented** — see `docs/ADMIN_MODULES.md` §2 for the full deferred list and why.
+
+```json
+{
+  "success": true, "message": "OK",
+  "data": {
+    "days": 30, "from": "2026-09-06", "to": "2026-10-05",
+    "total_users": 42, "new_users": 5, "active_users": 18,
+    "new_problems": 12, "problems_submitted_for_review": 9, "published_problems": 7,
+    "validations": { "created": 30, "retracted": 2 },
+    "builder_commitments": { "created": 4, "retracted": 1 },
+    "new_solutions": 6, "solutions_submitted_for_review": 5, "published_solutions": 3,
+    "solution_signals": { "created": 15, "retracted": 1 },
+    "solution_feedback": { "created": 8, "deleted": 0 },
+    "comments": { "created": 22, "deleted": 1 },
+    "problem_views": 310, "solution_views": 140,
+    "problem_searches": 60, "solution_searches": 25
+  }
+}
+```
 
 ### 10.6 CMS (implemented — Phase 5.17)
 

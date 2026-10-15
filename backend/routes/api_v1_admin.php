@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\Admin\FaqController;
 use App\Http\Controllers\Api\V1\Admin\IndustryController;
 use App\Http\Controllers\Api\V1\Admin\LocationController;
 use App\Http\Controllers\Api\V1\Admin\ProblemAiController;
+use App\Http\Controllers\Api\V1\Admin\ProblemCommentController;
 use App\Http\Controllers\Api\V1\Admin\ProblemController;
 use App\Http\Controllers\Api\V1\Admin\ProblemEvidenceController;
 use App\Http\Controllers\Api\V1\Admin\ProblemReportController;
@@ -65,6 +66,10 @@ Route::put('/problems/{problemId}/evidence/{evidence}/status', [ProblemEvidenceC
 Route::get('/problems/{problemId}/ai-suggestions', [ProblemAiController::class, 'index']);
 Route::post('/problems/{problemId}/ai-suggestions', [ProblemAiController::class, 'store']);
 Route::post('/problems/{problemId}/ai-suggestions/{field}/accept', [ProblemAiController::class, 'accept']);
+// Visibility-only panel — same read-plus-hide/unhide shape as evidence
+// above. See docs/COMMENT_DOMAIN_DESIGN.md §11.
+Route::get('/problems/{id}/comments', [ProblemCommentController::class, 'index']);
+Route::put('/problems/{id}/comments/{comment}/status', [ProblemCommentController::class, 'updateStatus']);
 
 Route::get('/problem-reports', [ProblemReportController::class, 'index']);
 Route::get('/problem-reports/{id}', [ProblemReportController::class, 'show']);

@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\MyProblemController;
 use App\Http\Controllers\Api\V1\MySolutionController;
 use App\Http\Controllers\Api\V1\ProblemBuilderController;
+use App\Http\Controllers\Api\V1\ProblemCommentController;
 use App\Http\Controllers\Api\V1\ProblemController;
 use App\Http\Controllers\Api\V1\ProblemValidationController;
 use App\Http\Controllers\Api\V1\SearchController;
@@ -53,6 +54,11 @@ Route::get('/problems/{slug}', [ProblemController::class, 'show']);
 // auth:sanctum group.
 Route::get('/problems/{id}/validation-summary', [ProblemValidationController::class, 'summary']);
 
+// Public read, no auth required — identity is public for every viewer, see
+// docs/COMMENT_DOMAIN_DESIGN.md §8. Mutating actions are below, in the
+// auth:sanctum group.
+Route::get('/problems/{id}/comments', [ProblemCommentController::class, 'index']);
+
 // Published only — see SolutionService::findPublishedBySlug(). See
 // docs/SOLUTION_DOMAIN_DESIGN.md §15.
 Route::get('/solutions/{slug}', [SolutionController::class, 'show']);
@@ -91,6 +97,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/problems/{id}/builders', [ProblemBuilderController::class, 'store']);
     Route::delete('/problems/{id}/builders', [ProblemBuilderController::class, 'destroy']);
+
+    // Self-commenting allowed — see docs/COMMENT_DOMAIN_DESIGN.md §3.
+    Route::post('/problems/{id}/comments', [ProblemCommentController::class, 'store']);
+    Route::put('/problems/{id}/comments/{commentId}', [ProblemCommentController::class, 'update']);
+    Route::delete('/problems/{id}/comments/{commentId}', [ProblemCommentController::class, 'destroy']);
 
     // Create only — published-Problem gate lives in SolutionController::store().
     // See docs/SOLUTION_DOMAIN_DESIGN.md §17. No builder-commitment prerequisite.

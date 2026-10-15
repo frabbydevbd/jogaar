@@ -265,6 +265,7 @@ src/
       views/                    # LocationsList.vue, LocationForm.vue
     problems/                 # implemented — Phase 4B
       stores/problems.js        # list/detail/moderation state + evidence + AI-suggestion actions
+      stores/problems.js        # list/detail/moderation state + evidence + comment actions
       views/                    # ProblemsList.vue, ProblemDetail.vue (thin orchestrator)
       components/               # ProblemRawSubmission/AiSuggestions/StructuredData/EvidenceList/
                                  # ReportsList/Builders/ModerationPanel.vue — see ADMIN_MODULES.md §3

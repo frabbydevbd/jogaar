@@ -48,6 +48,8 @@ Internal tool, English-only UI, SPA behind auth (`role` in `admin`,`super_admin`
 - **"Need solution"/"would pay" as separate top-level KPIs** — folded into `validation_totals` (they're two of its three keys) rather than duplicated as standalone numbers.
 - **Solutions "count only"** — shown as `solutions_by_status`, a strict superset of a single count.
 
+**Built**: `total_users` (all-time, matching `/dashboard`'s own field)/`new_users`/`active_users` (distinct users triggering any tracked event in range); `new_problems`/`problems_submitted_for_review`/`published_problems`; `validations`/`builder_commitments` (each `{created, retracted}`); `new_solutions`/`solutions_submitted_for_review`/`published_solutions`; `solution_signals`/`solution_feedback` (each `{created, retracted}`/`{created, deleted}`); `comments` (`{created, deleted}`); `problem_views`/`solution_views`/`problem_searches`/`solution_searches`.
+
 ## 3. Problem Review Workflow — implemented (Phase 4B)
 
 Backend: `GET/PUT /api/v1/admin/problems*` (API_DOCUMENTATION.md §10.3), gated by `auth:sanctum` + `admin`. Full rationale in `docs/PROBLEM_DOMAIN_DESIGN.md`.
@@ -60,6 +62,7 @@ Backend: `GET/PUT /api/v1/admin/problems*` (API_DOCUMENTATION.md §10.3), gated 
 4. **`ProblemEvidenceList.vue`** — existing evidence (visible/hidden), a hide/unhide toggle per item, and a form to add new evidence as the admin.
 5. **`ProblemReportsList.vue`** — reports filed against this problem (read-only summary; full triage happens in the `/problem-reports` queue, §3.3).
 6. **`ProblemBuilders.vue`** (Phase 4F.4) — supply-side "I'm building this" commitments, read-only: total count, each committed builder's name, and their optional `note` — visible to admins only, never the public (`docs/BUILDER_DOMAIN_DESIGN.md` §11). No admin action exists here — no remove/edit/approve/reject — visibility only, same as evidence/reports are otherwise moderated through their own dedicated actions, not this panel.
+6a. **`ProblemComments.vue`** (Phase 5.20) — all comments including hidden ones, top-level with their replies nested one level, with a hide/unhide toggle per comment (mirrors `ProblemEvidenceList.vue`'s status-toggle interaction) — no delete action here; only the comment's own author can delete it, via the public endpoint. See `docs/COMMENT_DOMAIN_DESIGN.md` §11.
 7. **`ProblemModerationPanel.vue`** — status actions, gated by the problem's current status: **Approve & Publish**, **Reject** (with a required reason), and **Merge into Duplicate** (Phase 5.18 — prompts for the canonical problem's id, a plain number input, no search/autocomplete picker) while `pending_review`; **Archive** and a **Feature/Unfeature** toggle (Phase 5.18 — independent of lifecycle status, not gated by a state machine) while `published`; nothing while `draft`/`rejected`/`archived` (no admin action is defined for a still-`draft` problem in this phase — the owner submits it first).
 
 This screen is what makes the "AI output is never auto-published truth" rule operational — every AI field is visibly a suggestion until an admin accepts it, and accepting one never touches `raw_submission`.

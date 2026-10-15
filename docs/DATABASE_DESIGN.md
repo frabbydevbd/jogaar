@@ -166,18 +166,19 @@ One row per (problem, user, signal_type) — a user can independently give multi
 
 Unique composite (`problem_id`, `user_id`, `signal_type`) — DB-enforced duplicate prevention, backed by a friendlier pre-check in `ProblemValidationService::create()` (same pattern as `ProblemReportService`). Composite index (`problem_id`, `signal_type`) supports the aggregate `COUNT(*) ... GROUP BY signal_type` query the public/admin summary uses — no denormalized counters, no Redis, no cache (`problems.solution_demand_count`/`willing_to_pay_count` remain deliberately unadded, per §3 above, until dynamic aggregation is a proven bottleneck). Only a `published` problem accepts a validation; a problem's own owner cannot validate it (enforced server-side, `ProblemValidationService::create()`).
 
-### `problem_comments` — deferred, not implemented
+### `problem_comments` — implemented (Phase 5.20)
+
 
 | Column | Type | Notes |
 |---|---|---|
 | id | bigint PK | |
-| problem_id | bigint FK→problems.id | index |
-| user_id | bigint FK→users.id | |
-| parent_id | bigint nullable FK→problem_comments.id | one-level or nested replies |
-| body | text | |
-| status | varchar, one of `visible`\|`hidden`\|`flagged`, default `visible` | |
+| problem_id | bigint FK→problems.id, `cascadeOnDelete` | index |
+| user_id | bigint FK→users.id | no explicit `onDelete` — matches `problem_evidence.user_id`/`problem_reports.user_id`/`problem_validations.user_id`'s established convention |
+| parent_id | bigint nullable FK→problem_comments.id, `cascadeOnDelete` | one level of replies only, enforced in `ProblemCommentService`, not the schema; `cascadeOnDelete` so deleting a top-level comment always removes its replies at the DB level — per the user's confirmed 2026-10-03 decision, recorded in `docs/ROADMAP.md` |
+| body | text | max 2000 chars, validated in `StoreProblemCommentRequest`/`UpdateProblemCommentRequest` |
+| status | varchar, one of `visible`\|`hidden`, default `visible` | plain string — see `ProblemComment::STATUS_*`; two states only, matching `problem_evidence.status`'s exact shape, not the original sketch's three-state `flagged` addition |
 | created_at / updated_at | timestamp | |
-| deleted_at | timestamp nullable | soft delete for moderation |
+**No `deleted_at`** — self-commenting is allowed (no block, unlike `problem_validations`), and deletion is always a hard delete by the comment's own author; admin moderation uses the `visible`/`hidden` toggle above, never a delete.
 
 ### `problem_evidence` — implemented (Phase 4B)
 

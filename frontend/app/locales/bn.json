@@ -85,6 +85,23 @@
       "commit_button": "আমি এটি তৈরি করছি",
       "committed_button": "আপনি এটি তৈরি করছেন",
       "login_required": "এটি তৈরি করার প্রতিশ্রুতি দিতে লগইন করুন।"
+    },
+    "comments": {
+      "section_title": "মন্তব্য",
+      "none_yet": "এখনো কোনো মন্তব্য নেই।",
+      "placeholder": "আপনার মতামত লিখুন বা প্রশ্ন করুন...",
+      "submit_button": "মন্তব্য পোস্ট করুন",
+      "submitting": "পোস্ট করা হচ্ছে…",
+      "add_toggle": "একটি মন্তব্য যুক্ত করুন",
+      "login_required": "মন্তব্য করতে লগইন করুন।",
+      "by": "{name}",
+      "reply_button": "উত্তর দিন",
+      "reply_placeholder": "একটি উত্তর লিখুন...",
+      "reply_submit": "উত্তর পোস্ট করুন",
+      "edit_button": "সম্পাদনা",
+      "delete_button": "মুছুন",
+      "save_button": "সংরক্ষণ করুন",
+      "cancel_button": "বাতিল"
     }
   },
   "solutions": {

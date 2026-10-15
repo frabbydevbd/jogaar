@@ -19,6 +19,7 @@ export const useProblemsStore = defineStore('problems', {
     current: null,
 
     aiSuggestions: [],
+    comments: [],
 
     loading: {
       list: false,
@@ -29,6 +30,8 @@ export const useProblemsStore = defineStore('problems', {
       merge: false,
       evidenceAdd: false,
       evidenceStatus: false,
+      comments: false,
+      commentStatus: false,
       ai: false,
       aiRun: false,
       aiAccept: false,
@@ -42,6 +45,8 @@ export const useProblemsStore = defineStore('problems', {
       merge: {},
       evidenceAdd: {},
       evidenceStatus: '',
+      comments: '',
+      commentStatus: '',
       ai: '',
       aiRun: '',
       aiAccept: '',
@@ -220,6 +225,52 @@ export const useProblemsStore = defineStore('problems', {
       }
 
       this.loading.evidenceStatus = false
+
+      return result
+    },
+
+    /**
+     * Comments live on their own admin endpoint, not embedded on
+     * AdminProblemResource — see docs/COMMENT_DOMAIN_DESIGN.md §11 — so
+     * this is a separate fetch, not a `this.current.comments` patch the
+     * way evidence does it above.
+     */
+    async fetchComments(problemId) {
+      this.loading.comments = true
+      this.errors.comments = ''
+
+      const result = await apiRequest({ url: `/admin/problems/${problemId}/comments` })
+
+      if (result.success) {
+        this.comments = result.data
+      } else {
+        this.errors.comments = result.message
+      }
+
+      this.loading.comments = false
+
+      return result
+    },
+
+    async updateCommentStatus(problemId, commentId, status) {
+      this.loading.commentStatus = true
+      this.errors.commentStatus = ''
+
+      const result = await apiRequest({
+        url: `/admin/problems/${problemId}/comments/${commentId}/status`,
+        method: 'PUT',
+        data: { status },
+        confirm: status === 'hidden',
+        confirmMessage: 'Hide this comment from the public problem page?',
+      })
+
+      if (result.success) {
+        await this.fetchComments(problemId)
+      } else if (!result.cancelled) {
+        this.errors.commentStatus = result.message
+      }
+
+      this.loading.commentStatus = false
 
       return result
     },

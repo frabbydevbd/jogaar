@@ -85,6 +85,23 @@
       "commit_button": "I'm building this",
       "committed_button": "You're building this",
       "login_required": "Please log in to commit to building this."
+    },
+    "comments": {
+      "section_title": "Comments",
+      "none_yet": "No comments yet.",
+      "placeholder": "Share a thought or ask a question...",
+      "submit_button": "Post comment",
+      "submitting": "Posting…",
+      "add_toggle": "Add a comment",
+      "login_required": "Please log in to comment.",
+      "by": "{name}",
+      "reply_button": "Reply",
+      "reply_placeholder": "Write a reply...",
+      "reply_submit": "Post reply",
+      "edit_button": "Edit",
+      "delete_button": "Delete",
+      "save_button": "Save",
+      "cancel_button": "Cancel"
     }
   },
   "solutions": {

@@ -2,6 +2,7 @@
 import { onMounted } from 'vue'
 import ProblemAiSuggestions from '../components/ProblemAiSuggestions.vue'
 import ProblemBuilders from '../components/ProblemBuilders.vue'
+import ProblemComments from '../components/ProblemComments.vue'
 import ProblemEvidenceList from '../components/ProblemEvidenceList.vue'
 import ProblemModerationPanel from '../components/ProblemModerationPanel.vue'
 import ProblemRawSubmission from '../components/ProblemRawSubmission.vue'
@@ -42,6 +43,7 @@ onMounted(() => problemsStore.fetchProblem(props.id))
       <ProblemEvidenceList :problem-id="problemsStore.current.id" :evidence="problemsStore.current.evidence || []" />
       <ProblemReportsList :reports="problemsStore.current.reports || []" />
       <ProblemBuilders :builders="problemsStore.current.builders || []" :builder-count="problemsStore.current.builder_count || 0" />
+      <ProblemComments :problem-id="problemsStore.current.id" />
       <ProblemModerationPanel :problem="problemsStore.current" />
     </div>
   </div>
