@@ -1,6 +1,7 @@
 <script setup>
 import Pagination from '~/components/ui/Pagination.vue'
-import ProblemCard from '~/modules/problems/components/ProblemCard.vue'
+import ProblemRow from '~/modules/problems/components/ProblemRow.vue'
+import EmptyState from '~/components/ui/EmptyState.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -38,6 +39,26 @@ function goToPage(page) {
   problemsStore.fetchProblems(filters)
 }
 
+// Real-time filtering: a select applies immediately (a discrete choice,
+// no reason to wait); the search box debounces so a fast typer doesn't
+// fire a request per keystroke. No new dependency — a plain
+// setTimeout/clearTimeout, same "duplicate a few lines" convention this
+// codebase already uses for small per-component logic (see formatDate()
+// in SolutionFeedbackList.vue/CommentSection.vue).
+let searchDebounce = null
+
+function onSearchInput() {
+  clearTimeout(searchDebounce)
+  searchDebounce = setTimeout(applyFilters, 400)
+}
+
+function onSearchEnter() {
+  clearTimeout(searchDebounce)
+  applyFilters()
+}
+
+onBeforeUnmount(() => clearTimeout(searchDebounce))
+
 // A flat selector grouped by administrative level — deliberately not a
 // cascading multi-step picker, see docs/PROBLEM_DISCOVERY_DESIGN.md §15.
 const divisions = computed(() => commonStore.locations.filter((l) => l.type === 'division'))
@@ -57,22 +78,23 @@ useHead({
 </script>
 
 <template>
-  <div class="max-w-4xl mx-auto px-4 py-8">
-    <h1 class="text-2xl font-semibold mb-6">{{ t('problems.list_title') }}</h1>
-
-    <form class="flex flex-wrap gap-2 mb-6" @submit.prevent="applyFilters">
+  <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
+    <div class="flex flex-wrap justify-center gap-2 mb-6">
       <label class="sr-only" for="problem-search">{{ t('problems.search_label') }}</label>
       <input
         id="problem-search"
         v-model="filters.search"
         type="text"
         :placeholder="t('problems.search_label')"
-        class="border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        class="border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-secondary"
+        @input="onSearchInput"
+        @keyup.enter="onSearchEnter"
       />
 
       <select
         v-model="filters.category_id"
-        class="border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        class="border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-secondary"
+        @change="applyFilters"
       >
         <option value="">{{ t('problems.all_categories') }}</option>
         <option v-for="category in commonStore.categories" :key="category.id" :value="category.id">{{ category.name }}</option>
@@ -80,7 +102,8 @@ useHead({
 
       <select
         v-model="filters.industry_id"
-        class="border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        class="border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-secondary"
+        @change="applyFilters"
       >
         <option value="">{{ t('problems.all_industries') }}</option>
         <option v-for="industry in commonStore.industries" :key="industry.id" :value="industry.id">{{ industry.name }}</option>
@@ -88,7 +111,8 @@ useHead({
 
       <select
         v-model="filters.location_id"
-        class="border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        class="border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-secondary"
+        @change="applyFilters"
       >
         <option value="">{{ t('problems.all_locations') }}</option>
         <optgroup :label="t('problems.location_divisions')">
@@ -101,27 +125,18 @@ useHead({
           <option v-for="location in upazilas" :key="location.id" :value="location.id">{{ location.name }}</option>
         </optgroup>
       </select>
-
-      <button
-        type="submit"
-        class="rounded-md bg-gray-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-1"
-      >
-        {{ t('problems.filter_button') }}
-      </button>
-
-      <NuxtLink
-        to="/problems/submit"
-        class="ml-auto rounded-md bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-1"
-      >
-        {{ t('problems.submit_button') }}
-      </NuxtLink>
-    </form>
+    </div>
 
     <p v-if="problemsStore.errors.list" class="text-red-600" role="alert">{{ problemsStore.errors.list }}</p>
-    <p v-else-if="!problemsStore.loading.list && !problemsStore.list.length">{{ t('problems.none_found') }}</p>
+    <EmptyState v-else-if="!problemsStore.loading.list && !problemsStore.list.length" :text="t('problems.none_found')" />
 
-    <div v-else class="grid gap-4">
-      <ProblemCard v-for="problem in problemsStore.list" :key="problem.id" :problem="problem" />
+    <div v-else v-reveal-stagger class="flex flex-col gap-3 lg:gap-1">
+      <ProblemRow
+        v-for="(problem, index) in problemsStore.list"
+        :key="problem.id"
+        :problem="problem"
+        :rank="(problemsStore.meta ? (problemsStore.meta.current_page - 1) * problemsStore.meta.per_page : 0) + index + 1"
+      />
     </div>
 
     <Pagination v-if="problemsStore.meta" :meta="problemsStore.meta" @change="goToPage" />

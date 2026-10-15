@@ -123,6 +123,20 @@
     }
   },
   "solutions": {
+    "list_title": "Solutions",
+    "none_found": "No solutions found.",
+    "search_label": "Search solutions",
+    "all_categories": "All categories",
+    "all_industries": "All industries",
+    "all_locations": "All locations",
+    "location_divisions": "Divisions",
+    "location_districts": "Districts",
+    "location_upazilas": "Upazilas",
+    "sort_label": "Sort",
+    "sort_newest": "Newest first",
+    "sort_oldest": "Oldest first",
+    "has_website": "Website available",
+    "has_demo": "Demo available",
     "section_title": "Solutions",
     "none_yet": "No solutions have been published yet.",
     "have_a_solution": "I have a solution",
@@ -234,6 +248,7 @@
   "nav": {
     "site_name": "Jogaar Bangladesh",
     "problems": "Problems",
+    "solutions": "Solutions",
     "submit_problem": "Submit a Problem",
     "login": "Log In",
     "register": "Register",

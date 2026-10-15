@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Solution\IndexSolutionRequest;
 use App\Http\Requests\Solution\StoreSolutionRequest;
 use App\Http\Resources\OwnSolutionResource;
 use App\Http\Resources\SolutionResource;
@@ -29,6 +30,22 @@ class SolutionController extends Controller
         protected SolutionSignalService $solutionSignalService,
         protected SolutionFeedbackService $solutionFeedbackService,
     ) {}
+
+    /**
+     * Published Solutions, newest-first — see
+     * SolutionService::listPublic()'s own doc-comment for why this exists
+     * now despite docs/SOLUTION_DOMAIN_DESIGN.md's original "no browse
+     * page" scope. No per-item signal_summary/feedback here — same
+     * N+1-avoidance discipline as ProblemController::index() vs. show().
+     * `solution_search` is only recorded when a real `?search=` term is
+     * present, same distinction as ProblemController::index().
+     */
+    public function index(IndexSolutionRequest $request): JsonResponse
+    {
+        $paginator = $this->solutionService->listPublic($request->validated());
+
+        return ApiResponse::paginated($paginator, SolutionResource::class);
+    }
 
     /**
      * `signal_summary`/`feedback_count`/`feedback` (aggregate + capped,

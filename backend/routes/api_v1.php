@@ -59,6 +59,11 @@ Route::get('/problems/{id}/validation-summary', [ProblemValidationController::cl
 // auth:sanctum group.
 Route::get('/problems/{id}/comments', [ProblemCommentController::class, 'index']);
 
+// Published only, newest-first, no search/filters — the homepage's
+// "Recent Solutions" need. See SolutionService::listPublic()'s doc-comment
+// and docs/SOLUTION_DOMAIN_DESIGN.md's updated status note.
+Route::get('/solutions', [SolutionController::class, 'index']);
+
 // Published only — see SolutionService::findPublishedBySlug(). See
 // docs/SOLUTION_DOMAIN_DESIGN.md §15.
 Route::get('/solutions/{slug}', [SolutionController::class, 'show']);

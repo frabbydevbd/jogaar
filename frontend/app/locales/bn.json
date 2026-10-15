@@ -123,6 +123,20 @@
     }
   },
   "solutions": {
+    "list_title": "সমাধানসমূহ",
+    "none_found": "কোনো সমাধান পাওয়া যায়নি।",
+    "search_label": "সমাধান খুঁজুন",
+    "all_categories": "সব বিভাগ",
+    "all_industries": "সব শিল্প",
+    "all_locations": "সব অবস্থান",
+    "location_divisions": "বিভাগ",
+    "location_districts": "জেলা",
+    "location_upazilas": "উপজেলা",
+    "sort_label": "সাজান",
+    "sort_newest": "নতুন আগে",
+    "sort_oldest": "পুরাতন আগে",
+    "has_website": "ওয়েবসাইট আছে",
+    "has_demo": "ডেমো আছে",
     "section_title": "সমাধানসমূহ",
     "none_yet": "এখনো কোনো সমাধান প্রকাশিত হয়নি।",
     "have_a_solution": "আমার একটি সমাধান আছে",
@@ -234,6 +248,7 @@
   "nav": {
     "site_name": "জোগাড় বাংলাদেশ",
     "problems": "সমস্যাসমূহ",
+    "solutions": "সমাধান",
     "submit_problem": "সমস্যা জমা দিন",
     "login": "লগইন",
     "register": "নিবন্ধন",

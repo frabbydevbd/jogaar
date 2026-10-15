@@ -45,7 +45,18 @@ class SolutionResource extends JsonResource
             'signal_summary' => $this->when(isset($this->signal_summary), fn () => $this->signal_summary),
             'feedback_count' => $this->when(isset($this->feedback_count), fn () => $this->feedback_count),
             // Visible-only, capped, anonymous — no author identity. See §10/§11.
-            'feedback' => $this->when(isset($this->feedback), fn () => $this->feedback),
+            // `feedback` collides with the Solution::feedback() HasMany
+            // relation name, so a plain isset($this->feedback) check (as
+            // every other field on this line uses) would silently trigger
+            // a per-row lazy-load of that relation on a paginated list
+            // where it was never attached — an N+1 query plus an accidental
+            // leak of the relation's raw Collection. getAttributes() reads
+            // only the model's own explicitly-set attributes, never falling
+            // through to a relation, so this stays false (and untouched)
+            // for every row SolutionController::index() returns. Found via
+            // SolutionListApiTest's explicit no-leak test — see
+            // docs/SOLUTION_DOMAIN_DESIGN.md's updated status note.
+            'feedback' => $this->when(array_key_exists('feedback', $this->resource->getAttributes()), fn () => $this->feedback),
             // The current viewer's own signals/feedback only, never another
             // user's — empty/null for a guest.
             'my_signals' => $this->when(isset($this->my_signals), fn () => $this->my_signals),

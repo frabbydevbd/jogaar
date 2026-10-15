@@ -14,12 +14,27 @@ export const useSolutionsStore = defineStore('solutions', {
   state: () => ({
     current: null,
 
+    // Published solutions across the whole platform, newest-first — the
+    // homepage's "Recent Solutions" section. A separate slot from
+    // `myList`/`current`, same reasoning as problemsStore's own
+    // list/featuredList split: one fetch must not clobber another.
+    recentList: [],
+    recentMeta: null,
+
+    // The full, paginated /solutions browse page — same endpoint as
+    // `recentList` above, but its own slot so paging through it never
+    // clobbers the homepage's fixed "latest 6" section.
+    list: [],
+    meta: null,
+
     myList: [],
     myMeta: null,
     myCurrent: null,
 
     loading: {
       detail: false,
+      recent: false,
+      list: false,
       create: false,
       myList: false,
       myDetail: false,
@@ -39,6 +54,8 @@ export const useSolutionsStore = defineStore('solutions', {
     // message — same split convention as modules/problems/stores/problems.js.
     errors: {
       detail: '',
+      recent: '',
+      list: '',
       create: {},
       myList: '',
       myDetail: '',
@@ -70,6 +87,53 @@ export const useSolutionsStore = defineStore('solutions', {
       }
 
       this.loading.detail = false
+
+      return result
+    },
+
+    /**
+     * GET /api/v1/solutions — published-only, newest-first. See
+     * SolutionService::listPublic()'s own doc-comment for why this
+     * endpoint exists (a small, explicit reversal of
+     * docs/SOLUTION_DOMAIN_DESIGN.md §15's original "no browse page"
+     * scope) — now backs both the homepage's fixed "latest 6" section
+     * (this action) and the full /solutions browse page (`fetchSolutions`
+     * below), same endpoint, two independent state slots.
+     */
+    async fetchRecentSolutions(filters = {}) {
+      this.loading.recent = true
+      this.errors.recent = ''
+
+      const { request } = useApi()
+      const result = await request({ url: '/solutions', params: filters })
+
+      if (result.success) {
+        this.recentList = result.data
+        this.recentMeta = result.meta
+      } else {
+        this.errors.recent = result.message
+      }
+
+      this.loading.recent = false
+
+      return result
+    },
+
+    async fetchSolutions(filters = {}) {
+      this.loading.list = true
+      this.errors.list = ''
+
+      const { request } = useApi()
+      const result = await request({ url: '/solutions', params: filters })
+
+      if (result.success) {
+        this.list = result.data
+        this.meta = result.meta
+      } else {
+        this.errors.list = result.message
+      }
+
+      this.loading.list = false
 
       return result
     },

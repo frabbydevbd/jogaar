@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Category;
+use App\Models\Location;
 use App\Models\Problem;
 use App\Models\Solution;
 use App\Models\User;
@@ -39,6 +41,125 @@ class SolutionService
             ->where('slug', $slug)
             ->with(['problem:id,slug,title', 'user:id,name'])
             ->first();
+    }
+
+    /**
+     * Published Solutions across the whole platform — backs both the
+     * homepage's fixed "Recent Solutions" section (no filters passed) and
+     * the full `/solutions` browse/search page. Search is bilingual
+     * (title/description + their _bn counterparts) and multi-word AND,
+     * mirroring ProblemService::applyCommonFilters()'s own search exactly,
+     * but against the Solution's own columns, never the related Problem's
+     * (see §SEARCH of the Solution Global Browse & Search phase — a
+     * Solution's own title/description is what's being searched here, not
+     * its Problem's). category/industry/location filter via the related
+     * Problem instead, since a Solution has no taxonomy of its own (see
+     * applyPublicFilters()). Sorting is deliberately limited to
+     * `published_at` only — no popularity/traction/signal-count ranking,
+     * ever (see docs/SOLUTION_DOMAIN_DESIGN.md §19's deferred traction
+     * concept — explicitly not wired into this or any sort).
+     */
+    public function listPublic(array $filters = []): LengthAwarePaginator
+    {
+        $query = Solution::query()->published()->with(['problem:id,slug,title', 'user:id,name']);
+
+        $this->applyPublicFilters($query, $filters);
+
+        $direction = ($filters['direction'] ?? null) === 'asc' ? 'asc' : 'desc';
+
+        $perPage = $this->clampPerPage($filters['per_page'] ?? null);
+
+        return $query->orderBy('published_at', $direction)->paginate($perPage);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    protected function applyPublicFilters($query, array $filters): void
+    {
+        if (filled($filters['search'] ?? null)) {
+            $words = array_filter(preg_split('/\s+/', trim($filters['search'])), fn ($word) => $word !== '');
+
+            foreach ($words as $word) {
+                $query->where(function ($q) use ($word) {
+                    $q->where('title', 'like', "%{$word}%")
+                        ->orWhere('description', 'like', "%{$word}%")
+                        ->orWhere('title_bn', 'like', "%{$word}%")
+                        ->orWhere('description_bn', 'like', "%{$word}%");
+                });
+            }
+        }
+
+        $hasCategory = filled($filters['category_id'] ?? null);
+        $hasIndustry = filled($filters['industry_id'] ?? null);
+        $hasLocation = filled($filters['location_id'] ?? null);
+
+        if ($hasCategory || $hasIndustry || $hasLocation) {
+            $query->whereHas('problem', function ($q) use ($filters, $hasCategory, $hasIndustry, $hasLocation) {
+                if ($hasCategory) {
+                    $q->whereIn('category_id', $this->resolveCategoryIds($filters['category_id']));
+                }
+
+                if ($hasIndustry) {
+                    $q->where('industry_id', $filters['industry_id']);
+                }
+
+                if ($hasLocation) {
+                    $q->whereIn('location_id', $this->resolveLocationIds($filters['location_id']));
+                }
+            });
+        }
+    }
+
+    /**
+     * Same hierarchy-inclusive rule as ProblemService::resolveCategoryIds()
+     * — duplicated rather than shared, since the two services have no
+     * other reason to depend on each other and this is a ~10-line method,
+     * not a abstraction worth introducing a shared base/trait for.
+     *
+     * @return array<int, int>
+     */
+    protected function resolveCategoryIds(int $categoryId): array
+    {
+        $category = Category::find($categoryId);
+
+        if (! $category) {
+            return [$categoryId];
+        }
+
+        if ($category->parent_id === null) {
+            return [$category->id, ...Category::where('parent_id', $category->id)->pluck('id')->all()];
+        }
+
+        return [$category->id];
+    }
+
+    /**
+     * Same hierarchy-inclusive rule as ProblemService::resolveLocationIds()
+     * — duplicated for the same reason as resolveCategoryIds() above.
+     *
+     * @return array<int, int>
+     */
+    protected function resolveLocationIds(int $locationId): array
+    {
+        $location = Location::find($locationId);
+
+        if (! $location) {
+            return [$locationId];
+        }
+
+        if ($location->type === Location::TYPE_DISTRICT) {
+            return [$location->id, ...Location::where('parent_id', $location->id)->pluck('id')->all()];
+        }
+
+        if ($location->type === Location::TYPE_DIVISION) {
+            $districtIds = Location::where('parent_id', $location->id)->pluck('id')->all();
+            $upazilaIds = $districtIds ? Location::whereIn('parent_id', $districtIds)->pluck('id')->all() : [];
+
+            return [$location->id, ...$districtIds, ...$upazilaIds];
+        }
+
+        return [$location->id];
     }
 
     /**
