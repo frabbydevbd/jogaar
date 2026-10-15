@@ -7,6 +7,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
@@ -47,6 +48,34 @@ class PasswordResetTest extends TestCase
         $this->assertSame($existingResponse->json('data'), $nonexistentResponse->json('data'));
 
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'nobody-here@example.com']);
+    }
+
+    public function test_reset_email_is_actually_sent_to_an_existing_account(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+
+        $this->postJson('/api/v1/auth/forgot-password', ['email' => $user->email])->assertOk();
+
+        Notification::assertSentTo($user, ResetPassword::class);
+    }
+
+    /**
+     * A down/misconfigured SMTP server must not turn into a 500 — that
+     * would only ever happen for a real account, leaking its existence.
+     */
+    public function test_mail_transport_failure_still_returns_the_generic_success_response(): void
+    {
+        config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.host' => '127.0.0.1',
+            'mail.mailers.smtp.port' => 1, // nothing listens here — connection refused
+        ]);
+        $user = User::factory()->create();
+
+        $response = $this->postJson('/api/v1/auth/forgot-password', ['email' => $user->email]);
+
+        $response->assertOk()->assertJson(['success' => true]);
     }
 
     public function test_forgot_password_validation_rejects_a_malformed_email_but_never_an_unregistered_one(): void
@@ -186,7 +215,7 @@ class PasswordResetTest extends TestCase
         // AppServiceProvider::boot() registers ResetPassword::createUrlUsing()
         // — build the same notification the broker sends and inspect the
         // URL that closure actually produces, rather than parsing a real
-        // email (MAIL_MAILER=log — see the manual verification for that).
+        // email.
         $actionUrl = (new ResetPassword('some-token'))->toMail($user)->actionUrl;
 
         $this->assertStringStartsWith(rtrim(env('FRONTEND_URL', 'http://localhost:3000'), '/').'/reset-password', $actionUrl);

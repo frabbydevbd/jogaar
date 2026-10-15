@@ -60,11 +60,15 @@ QUEUE_CONNECTION=sync     # Switch both to "redis" once Redis is installed;
 REDIS_HOST=127.0.0.1      # staging/production always use redis (see §4).
 REDIS_PORT=6379
 
-MAIL_MAILER=smtp
+MAIL_MAILER=smtp          # "log" in local dev — writes mail to storage/logs/laravel.log
+MAIL_SCHEME=null          # "smtps" for port 465; 587 uses STARTTLS automatically
 MAIL_HOST=
-MAIL_PORT=
+MAIL_PORT=587
 MAIL_USERNAME=
 MAIL_PASSWORD=
+MAIL_TIMEOUT=10           # seconds; otherwise PHP's 60s socket default
+MAIL_FROM_ADDRESS=noreply@jogaar.com
+MAIL_FROM_NAME="${APP_NAME}"
 
 # Sanctum SPA cookie auth — see PROJECT_ARCHITECTURE.md §5
 FRONTEND_URL=http://localhost:3000
@@ -80,6 +84,15 @@ OPENAI_API_KEY=
 GEMINI_API_KEY=
 ANTHROPIC_API_KEY=
 ```
+
+**Mail.** The only email the app sends today is the password-reset link (status-change notifications are database-only, see `NOTIFICATIONS_DESIGN.md`). Any SMTP provider works with the block above — no provider-specific package. `MAIL_FROM_ADDRESS` must be an address/domain the provider is allowed to send as (for Gmail SMTP: the account's own address, authenticated with a Google App Password; for a transactional provider: a verified domain with SPF/DKIM set up, or mail lands in spam). After changing these, check delivery with:
+
+```
+php artisan config:clear   # or config:cache in production
+php artisan mail:test you@example.com
+```
+
+It prints the transport error on failure — useful because `/auth/forgot-password` deliberately hides every failure (it only logs it).
 
 ### Frontend (`frontend/.env.example`)
 ```

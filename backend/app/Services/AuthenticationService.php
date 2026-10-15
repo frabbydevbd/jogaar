@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 
+use function Illuminate\Support\defer;
+
 class AuthenticationService
 {
     /**
@@ -75,10 +77,16 @@ class AuthenticationService
      * exact same generic success response either way, so a caller can never
      * learn from this call whether a given email has an account. See
      * docs/API_DOCUMENTATION.md §2.
+     *
+     * Deferred until after the response is sent: a real SMTP round-trip
+     * takes seconds, and only happens for an existing account — sending
+     * inline would leak the same fact through response timing. Laravel
+     * runs deferred callbacks through rescue(), so a mail transport
+     * failure is logged, never surfaced as a 500, for the same reason.
      */
     public function forgotPassword(string $email): void
     {
-        Password::sendResetLink(['email' => $email]);
+        defer(fn () => Password::sendResetLink(['email' => $email]));
     }
 
     /**

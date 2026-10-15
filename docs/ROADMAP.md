@@ -61,8 +61,10 @@ order. Re-rank if priorities change, but keep the table updated.
    Password broker, `/forgot-password` + `/reset-password` pages, reset
    link points at `FRONTEND_URL` (via `ResetPassword::createUrlUsing()`),
    enumeration-safety verified (byte-identical response for a real vs.
-   nonexistent email). Still on `MAIL_MAILER=log` — real SMTP is a
-   deployment-time config change, not a code gap.
+   nonexistent email). Real SMTP delivery is ready (Phase 5.35): send
+   deferred past the response (no timing leak, no 500 on SMTP failure),
+   `MAIL_TIMEOUT`, and `php artisan mail:test` — only provider
+   credentials in `.env` remain, see `DEPLOYMENT.md` §5.
 
 3. ~~**Category/Industry/Location public detail pages**~~ — **DONE
    (Phase 5.13)**. `/categories` list + `/categories/[slug]`,
