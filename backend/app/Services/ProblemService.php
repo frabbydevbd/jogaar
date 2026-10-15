@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Jobs\ProcessProblemWithAi;
 use App\Models\AnalyticsEvent;
 use App\Models\Category;
 use App\Models\Location;
@@ -121,7 +120,7 @@ class ProblemService
     {
         return Problem::query()
             ->ownedBy($user->id)
-            ->with(['category', 'industry', 'location', 'evidence', 'aiJobs' => fn ($q) => $q->latest()])
+            ->with(['category', 'industry', 'location', 'evidence'])
             ->find($id);
     }
 
@@ -133,7 +132,6 @@ class ProblemService
             'status' => Problem::STATUS_DRAFT,
         ]);
 
-        ProcessProblemWithAi::dispatch($problem->id);
         $this->analyticsService->record(AnalyticsEvent::PROBLEM_CREATED, $user, 'problem', $problem->id);
 
         return $problem->fresh();

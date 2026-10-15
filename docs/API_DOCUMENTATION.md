@@ -157,7 +157,7 @@ Locations add `type` and drop `description`/`icon`/`children` (children aren't i
 
 Still no `builders` profile table, no `role=builder`, no "become a builder" flow, no verified-builder concept, no ranking/"top builders" framing, and no `PUT`/edit endpoint — a Builder is still just an authenticated `User` who created a `problem_builders` row, and `{id, name}` remains the ceiling of what's ever shown. The original Phase-0 sketch's richer list/profile/edit-profile proposal is **not** what got built; superseded by §4/§5 and this minimal directory, not resurrected.
 
-**Solutions**: backend API implemented (Phase 5.1 foundation + Phase 5.2 CRUD/workflow + Phase 5.6 signals/feedback + Solution Global Browse & Search phase). Full rationale, data model, and every decision's status in `docs/SOLUTION_DOMAIN_DESIGN.md` and `docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md`. No frontend for signals/feedback, admin UI, AI, or collaboration exists yet.
+**Solutions**: backend API implemented (Phase 5.1 foundation + Phase 5.2 CRUD/workflow + Phase 5.6 signals/feedback + Solution Global Browse & Search phase). Full rationale, data model, and every decision's status in `docs/SOLUTION_DOMAIN_DESIGN.md` and `docs/SOLUTION_FEEDBACK_ADOPTION_DESIGN.md`. No collaboration feature exists.
 
 | Method | Endpoint | Auth | Notes |
 |---|---|---|---|
@@ -328,9 +328,6 @@ An auto-generated slug (POST/PUT with `slug` omitted) that would collide with an
 | GET | `/api/v1/admin/problem-reports` | query: `page`, `per_page`, `status` | |
 | GET | `/api/v1/admin/problem-reports/{id}` | — | |
 | PUT | `/api/v1/admin/problem-reports/{id}/status` | `status` (`open`\|`reviewed`\|`dismissed`) | sets `resolved_by`/`resolved_at` when leaving `open` |
-| GET | `/api/v1/admin/problems/{id}/ai-suggestions` | — | latest completed `ai_jobs` row per `request_type` (only `structuring` exists today) |
-| POST | `/api/v1/admin/problems/{id}/ai-suggestions` | — | re-runs structuring; creates a new `ai_jobs` row, never edits a prior one |
-| POST | `/api/v1/admin/problems/{id}/ai-suggestions/{field}/accept` | — | `field` whitelisted to `Problem::STRUCTURED_FIELDS`; copies the suggested value into the Problem record, never touches `raw_submission` |
 
 `is_featured`/`duplicate_of_id` (feature toggle, merge-into-duplicate) are **implemented** — see the `/featured`/`/merge` rows above and `docs/PROBLEM_DOMAIN_DESIGN.md`'s Phase 5.18 status note.
 
@@ -433,9 +430,6 @@ No `DELETE` endpoint — status toggle only. Selecting a non-published Problem i
 | GET/POST/PUT/DELETE | `/api/v1/admin/tags` `/{id}` | CRUD |
 | GET | `/api/v1/admin/builders` | not implemented — a dedicated builder-directory screen; today's read-only builder visibility lives inside `/admin/problems/{id}` instead (§10.3, `docs/BUILDER_DOMAIN_DESIGN.md`) |
 | GET/POST | `/api/v1/admin/solutions*` | **implemented** — see §6 above (`docs/SOLUTION_DOMAIN_DESIGN.md`). No admin UI exists yet, backend only. |
-| GET/POST/PUT | `/api/v1/admin/ai/providers` `/{id}` | manage AI provider config — the `ai_providers` table and one seeded `stub` row exist (§4B), but this management screen/endpoint set doesn't |
-| GET | `/api/v1/admin/ai/jobs` | general-purpose AI job list/inspect screen across every entity type — `GET /admin/problems/{id}/ai-suggestions` (§10.3) covers the Problem review screen's need today |
-| POST | `/api/v1/admin/ai/jobs/{id}/retry` | |
 | GET/PUT | `/api/v1/admin/settings` | key-value config, incl. scoring weights — distinct, unrelated feature from CMS (§10.6); not built alongside it despite `docs/DATABASE_DESIGN.md` §10's original sketch bundling them together |
 | GET | `/api/v1/admin/audit-logs` | |
 
@@ -443,7 +437,6 @@ No `DELETE` endpoint — status toggle only. Selecting a non-published Problem i
 
 - Public write endpoints (submit problem, comment, validate, report): throttled per-user/IP (e.g. `throttle:submissions`).
 - Auth endpoints: throttled against brute force (`throttle:6,1`) — **implemented (Phase 5.7)** on `POST /auth/login` and `POST /auth/register` only (Laravel's built-in `ThrottleRequests`, keyed by IP for these guest routes; no named `RateLimiter` needed). Every attempt counts, including failed validation and CSRF-rejected ones. A throttled request returns `429` in the standard envelope: `{success: false, message: "Too many attempts. Please try again later.", errors: {}}` (via a `ThrottleRequestsException` render handler in `bootstrap/app.php`, alongside the existing validation/401/403 handlers). `POST /auth/logout` is not throttled. The other throttles listed here remain unimplemented.
-- AI-triggering endpoints are queued, not synchronous, so rate limiting protects the queue, not the request itself.
 
 ## 12. Conventions
 

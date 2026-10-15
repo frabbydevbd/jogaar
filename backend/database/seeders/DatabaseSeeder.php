@@ -26,7 +26,6 @@ class DatabaseSeeder extends Seeder
             CategorySeeder::class,
             IndustrySeeder::class,
             LocationSeeder::class,
-            AiProviderSeeder::class,
             CmsPageSeeder::class,
             FaqSeeder::class,
         ]);

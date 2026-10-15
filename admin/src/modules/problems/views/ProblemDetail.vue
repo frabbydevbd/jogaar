@@ -1,6 +1,5 @@
 <script setup>
 import { onMounted } from 'vue'
-import ProblemAiSuggestions from '../components/ProblemAiSuggestions.vue'
 import ProblemBuilders from '../components/ProblemBuilders.vue'
 import ProblemComments from '../components/ProblemComments.vue'
 import ProblemEvidenceList from '../components/ProblemEvidenceList.vue'
@@ -38,7 +37,6 @@ onMounted(() => problemsStore.fetchProblem(props.id))
       <p class="text-sm text-gray-500">Submitted by {{ problemsStore.current.user?.name }} ({{ problemsStore.current.user?.email }})</p>
 
       <ProblemRawSubmission :raw-submission="problemsStore.current.raw_submission" />
-      <ProblemAiSuggestions :problem-id="problemsStore.current.id" />
       <ProblemStructuredData :problem="problemsStore.current" />
       <ProblemEvidenceList :problem-id="problemsStore.current.id" :evidence="problemsStore.current.evidence || []" />
       <ProblemReportsList :reports="problemsStore.current.reports || []" />

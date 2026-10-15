@@ -21,7 +21,6 @@ Phases 5.12–5.19 are separate commits on top of it.
 | Auth (register/login/logout, session cookie, password reset) | ✅ (incl. 5.14) | ✅ (5.7, 5.14) | ✅ (Phase 5.10, incl. router guard) |
 | Categories / Industries / Locations (reference data) | ✅ CRUD | ✅ (5.13) `/categories` list + all three `/[slug]` detail pages, hierarchy-inclusive problem lists | ✅ CRUD |
 | Problem (submit, draft→published lifecycle, evidence, reports) | ✅ | ✅ | ✅ moderation |
-| AI structuring pipeline | ✅ (queue, `ai_jobs`, admin accept-per-field) | n/a | ✅ suggestion panel | — **but only `StubAiProvider` exists; no real OpenAI/Gemini/Claude adapter is wired in** |
 | Problem Validation (`have_problem`/`need_solution`/`willing_to_pay`) | ✅ | ✅ | n/a (public aggregate only) |
 | Problem Builder ("I'm building this") | ✅ | ✅ | ✅ read-only visibility |
 | Problem Discovery (search/filter/sort/pagination on `/problems`) | ✅ bilingual, AND-of-words | ✅ | ✅ (own filter set) |
@@ -51,15 +50,12 @@ order. Re-rank if priorities change, but keep the table updated.
 
 ### 2.1 High priority — real gaps a live product can't skip
 
-1. **Real AI provider** (`docs/AI_ARCHITECTURE.md`) — `StubAiProvider` is the
-   only implementation; no `OpenAiService`/`GeminiService`/`ClaudeService`
-   exists. Without this, "AI Processing" in the core lifecycle is fake.
-   Medium size: one real adapter (pick one provider first, e.g. OpenAI),
-   config wiring, real `ai_jobs`/`ai_logs` behavior, error/retry handling,
-   cost/rate-limit awareness. **Explicitly deferred for this version** (user
-   decision, 2026-09-30) — needs a real API key/provider choice the user
-   isn't ready to commit to yet. Do not propose this again unless the user
-   brings it up or every other item on this list is done.
+1. ~~**Real AI provider**~~ — **DROPPED (user decision, 2026-10-15)**. AI
+   is not needed for this product. The whole AI structuring pipeline
+   (`ai_providers`/`ai_jobs`/`ai_logs`, `StubAiProvider`, the queued job,
+   the admin suggestion panel and its endpoints) was removed; problems are
+   structured by owner/admin edits only. Do not propose AI features again
+   unless the user brings it up.
 
 2. ~~**Password reset flow**~~ — **DONE (Phase 5.14)**. Laravel's built-in
    Password broker, `/forgot-password` + `/reset-password` pages, reset
@@ -173,12 +169,10 @@ order. Re-rank if priorities change, but keep the table updated.
     rejects self-merge/nonexistent-canonical/duplicate-chains, archives
     the duplicate. Still explicitly NOT built: a redirect from a merged
     problem's old slug to its canonical, an autocomplete picker for the
-    canonical, any AI/similarity duplicate suggestion, a "Trending" section.
+    canonical, any similarity-based duplicate suggestion, a "Trending" section.
 
-15. **AI provider management screen** (`/admin/ai/providers`, `/admin/ai/jobs`
-    + retry) — `ai_providers` table exists with one seeded stub row; no admin
-    CRUD screen exists yet. Natural follow-on to #1 once a real provider
-    exists to manage.
+15. ~~**AI provider management screen**~~ — **DROPPED** along with item 1
+    (2026-10-15).
 
 ### 2.4 Explicitly not on this list (by design, not oversight)
 
@@ -188,7 +182,7 @@ concrete trigger event occurring first: Solution search/browse page,
 multi-builder collaboration on a Solution, a persisted/weighted opportunity
 score, an external search engine (Meilisearch/etc.), `MATCH...AGAINST`
 FULLTEXT search, analytics_events infrastructure, revenue/transaction
-tracking, AI-assisted ranking/summarization of anything.
+tracking.
 
 ---
 
@@ -218,9 +212,8 @@ When a final report comes back:
 ## 4. Suggested next item
 
 As of Phase 5.17, everything in §2.1 (High priority) and §2.2 (Medium
-priority) is done except the explicitly-deferred Real AI Provider (§2.1
-item 1 — do not re-suggest this unless the user brings it up first, per
-their own 2026-09-30 decision). Remaining work is §2.3 (Lower priority):
+priority) is done (the Real AI Provider, §2.1 item 1, was dropped
+entirely on 2026-10-15). Remaining work is §2.3 (Lower priority):
 Notifications, Comments, Tags, the Problem feature/merge admin action.
 Notifications is the most natural next pick — it's the first one with a
 concrete design note already ("pick one trigger, not the whole system") —

@@ -62,9 +62,9 @@ class Problem extends Model
     ];
 
     /**
-     * Structured fields an admin/AI-accept may write — never includes
-     * raw_submission, status, or any moderation-only field. Reused by
-     * ProblemService (owner/admin edits) and AiProcessingService::accept().
+     * Structured fields an owner/admin edit may write — never includes
+     * raw_submission, status, or any moderation-only field. Used by
+     * ProblemService (owner/admin edits).
      */
     public const STRUCTURED_FIELDS = [
         'title', 'title_bn', 'description', 'description_bn',
@@ -114,11 +114,6 @@ class Problem extends Model
     public function reports(): HasMany
     {
         return $this->hasMany(ProblemReport::class);
-    }
-
-    public function aiJobs(): HasMany
-    {
-        return $this->hasMany(AiJob::class);
     }
 
     public function validations(): HasMany

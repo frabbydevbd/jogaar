@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Analytics;
 
-use App\Models\AiProvider;
 use App\Models\AnalyticsEvent;
 use App\Models\Problem;
 use App\Models\ProblemComment;
@@ -26,7 +25,6 @@ class AnalyticsEventTest extends TestCase
 
     public function test_problem_created_event_is_recorded(): void
     {
-        AiProvider::factory()->create();
         $user = User::factory()->create();
 
         $this->actingAs($user)->postJson('/api/v1/problems', ['raw_submission' => 'There is a real problem here.'])->assertCreated();
@@ -350,7 +348,6 @@ class AnalyticsEventTest extends TestCase
 
     public function test_problem_submission_still_succeeds_if_analytics_recording_throws(): void
     {
-        AiProvider::factory()->create();
         $user = User::factory()->create();
 
         // Simulate a broken analytics_events table — the insert itself

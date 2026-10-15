@@ -39,7 +39,6 @@ docs/      All project documentation (start here)
 **Frontend / admin / ops:**
 - [Frontend Routes](docs/FRONTEND_ROUTES.md)
 - [Admin Modules](docs/ADMIN_MODULES.md)
-- [AI Architecture](docs/AI_ARCHITECTURE.md)
 - [Localization](docs/LOCALIZATION.md)
 - [Deployment](docs/DEPLOYMENT.md)
 

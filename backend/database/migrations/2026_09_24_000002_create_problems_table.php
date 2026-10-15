@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Schema;
 /**
  * The single authoritative Problem record — raw submission and structured
  * fields on one table, per docs/PROBLEM_DOMAIN_DESIGN.md §2.1/§3 (option B).
- * `raw_submission` is write-once: set at creation, never touched by AI
- * (which writes only to ai_jobs.output_payload) or by any later edit.
+ * `raw_submission` is write-once: set at creation, never touched by any
+ * later edit.
  *
  * Columns present in the domain design but deliberately NOT added this
  * phase — see docs/PROBLEM_DOMAIN_DESIGN.md §12 and the Phase 4B final

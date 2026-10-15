@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Problem;
 
-use App\Models\AiProvider;
 use App\Models\Problem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,7 +19,6 @@ class ProblemSubmissionTest extends TestCase
 
     public function test_authenticated_user_can_submit_a_problem(): void
     {
-        AiProvider::factory()->create();
         $user = User::factory()->create();
 
         $raw = 'Amar dokane proti mashe stock kokhon shesh hobe bujhte partechi na.';
@@ -38,9 +36,8 @@ class ProblemSubmissionTest extends TestCase
         ]);
     }
 
-    public function test_raw_submission_is_never_mutated_by_ai_processing(): void
+    public function test_submission_leaves_structured_fields_empty_for_owner_or_admin_to_fill(): void
     {
-        AiProvider::factory()->create();
         $user = User::factory()->create();
         $raw = 'onek somoy customer ashe kintu product thake na eta niye ami chinta korchi.';
 
@@ -49,26 +46,8 @@ class ProblemSubmissionTest extends TestCase
         $problem = Problem::where('user_id', $user->id)->firstOrFail();
 
         $this->assertSame($raw, $problem->raw_submission);
-        // AI is expected to have suggested a *different* structured title.
-        $this->assertNotSame($raw, $problem->title);
-    }
-
-    public function test_ai_job_is_created_and_linked_to_the_problem(): void
-    {
-        AiProvider::factory()->create();
-        $user = User::factory()->create();
-
-        $this->actingAs($user)->postJson('/api/v1/problems', [
-            'raw_submission' => 'Kono valo delivery service pai na amar এলাকায়.',
-        ]);
-
-        $problem = Problem::where('user_id', $user->id)->firstOrFail();
-
-        $this->assertDatabaseHas('ai_jobs', [
-            'problem_id' => $problem->id,
-            'request_type' => 'structuring',
-            'status' => 'completed',
-        ]);
+        $this->assertNull($problem->title);
+        $this->assertNull($problem->description);
     }
 
     public function test_raw_submission_is_required_and_has_a_minimum_length(): void

@@ -7,7 +7,7 @@ Jogaar Bangladesh is a Bangladesh-focused **Problem Intelligence, Problem Valida
 Lifecycle:
 
 ```
-Real Problem → AI Processing → Structured Problem → Community Validation
+Real Problem → Structured Problem → Community Validation
   → Problem Intelligence → Builder Discovery → Solution → Early Users → Feedback
 ```
 
@@ -38,13 +38,7 @@ Three independently deployable applications share one Laravel REST API, all unde
    │  MySQL  │        │  Redis    │        │  Queue    │
    │         │        │  cache +  │        │  Workers  │
    │         │        │  sessions │        │           │
-   └─────────┘        └───────────┘        └─────┬─────┘
-                                                    ▼
-                                          ┌────────────────────┐
-                                          │ AI Providers         │
-                                          │ OpenAI / Gemini /    │
-                                          │ Claude (via adapter) │
-                                          └────────────────────┘
+   └─────────┘        └───────────┘        └───────────┘
 ```
 
 No app talks directly to the database except Laravel. The Nuxt frontend and Vue admin panel are pure API consumers, authenticated via shared-domain session cookies, never bearer tokens.
@@ -56,7 +50,6 @@ No app talks directly to the database except Laravel. The Nuxt frontend and Vue 
 | Public frontend | Nuxt 4, Vue 3, JavaScript (no TS), SSR | mobile-first, bilingual UI |
 | Admin panel | Vue 3, Vite, JavaScript (no TS) | SPA, internal use, English UI initially |
 | Backend | Laravel 13, PHP, MySQL, Redis, Laravel Queue, Sanctum | REST API only, session-cookie auth |
-| AI | Provider-agnostic adapter (OpenAI / Gemini / Claude) | swappable per config, always async |
 
 No TypeScript anywhere. No heavy UI framework unless a real need emerges. No search engine installed in Phase 1 (MySQL full-text behind an abstraction — see §8).
 
@@ -172,37 +165,33 @@ app/
                                   # (public), OwnProblemResource (my/problems), AdminProblemResource
     Middleware/                  # incl. EnsureUserIsAdmin
   Models/                        # incl. Problem, ProblemEvidence, ProblemReport, ProblemValidation,
-                                  # AiProvider, AiJob, AiLog, AnalyticsEvent (EVENT_NAMES constants)
+                                  # AnalyticsEvent (EVENT_NAMES constants)
   Services/                      # one service per module: ProblemService, ProblemEvidenceService,
-                                  # ProblemReportService, ProblemValidationService, AiProcessingService,
+                                  # ProblemReportService, ProblemValidationService,
                                   # NotificationService (list/unread-count/mark-read, always scoped
                                   # through $user->notifications()), AnalyticsService (record() + the
                                   # admin dashboard's countsByEvent()/activeUserCount()/summary() —
                                   # see docs/ANALYTICS_DESIGN.md), SocialCardService (pure PHP GD,
                                   # five *CardPath() renderers — see docs/SOCIAL_CARDS_DESIGN.md),
                                   # incl. SearchService (future)
-  Services/Ai/                   # AiProviderInterface (one method: structureProblem — grows with each
-                                  # new AI use case, see PROBLEM_DOMAIN_DESIGN.md), AiResult, StubAiProvider
   Policies/
-  Jobs/                          # queued jobs — ProcessProblemWithAi (Phase 4B)
   Notifications/                 # ProblemStatusChanged, SolutionStatusChanged (database channel only,
                                   # not queued — see docs/NOTIFICATIONS_DESIGN.md), fired directly from
                                   # ProblemService/SolutionService — no Events/Listeners introduced for this
   Events/ Listeners/             # still unused — only where genuinely decoupled (e.g. a future ProblemPublished)
 database/
   migrations/
-  seeders/                       # incl. AiProviderSeeder (one seeded `stub` row)
+  seeders/
   factories/
 routes/
   api.php                        # includes v1.php
   api_v1.php                     # incl. /problems, /my/problems*
   api_v1_admin.php               # incl. /admin/problems*, /admin/problem-reports*
 config/
-  ai.php                         # driver => AiProviderInterface implementation map — see §9 note
   cors.php                       # explicit origins, supports_credentials=true
   sanctum.php                    # stateful domains
 tests/
-  Feature/                       # incl. Feature/Problem/, Feature/Admin/ProblemAdminTest.php, Feature/Ai/
+  Feature/                       # incl. Feature/Problem/, Feature/Admin/ProblemAdminTest.php
   Unit/
 ```
 
@@ -275,7 +264,7 @@ src/
       stores/locations.js       # incl. fetchParentOptions(type) for the type-dependent parent picker
       views/                    # LocationsList.vue, LocationForm.vue
     problems/                 # implemented — Phase 4B
-      stores/problems.js        # list/detail/moderation state + evidence + AI-suggestion actions
+      stores/problems.js        # list/detail/moderation state + evidence + comment actions
       views/                    # ProblemsList.vue, ProblemDetail.vue (thin orchestrator)
       components/               # ProblemRawSubmission/AiSuggestions/StructuredData/EvidenceList/
                                  # ReportsList/Builders/ModerationPanel.vue — see ADMIN_MODULES.md §3
@@ -407,13 +396,12 @@ For API-backed logic, the default is now **Component → Pinia store → univers
 - Boring, readable code over clever code.
 - No abstraction without a real, current requirement.
 - Consistent REST conventions and consistent JSON envelope (see API_DOCUMENTATION.md).
-- AI output is always a *suggestion*, never auto-published truth — every AI-derived field is editable and traceable to an `ai_jobs` / `ai_logs` record, and requires explicit admin approval before it becomes verified data (see AI_ARCHITECTURE.md).
 - Bilingual (bn default, en secondary) at both the UI-string layer and the DB-content layer — kept as two separate concerns, resolved without duplicating URLs (see LOCALIZATION.md).
 - Public and admin API surfaces are logically separated (`/api/v1/*` vs `/api/v1/admin/*`) but share the same underlying Services and Models, and the same authentication mechanism.
 
 ## 9. Modules (backend)
 
-Authentication ✅, Users ✅, Categories ✅, Industries ✅, Locations ✅, **Problems ✅ (Phase 4B — core: submission, lifecycle, evidence, reports)**, **AI Processing ✅ (Phase 4B — structuring only, via `StubAiProvider`)**, **Problem Validation ✅ (Phase 4C — have_problem/need_solution/willing_to_pay signals)**, **Problem Discovery/Search ✅ (Phase 4E)**, **Builder Commitment ✅ (Phase 4F — `problem_builders`, public + admin visibility, no profile/directory)**, Problem Votes, **Problem Comments ✅ (Phase 5.20 — `problem_comments`, one level of replies, public identity, public + admin visibility, see `docs/COMMENT_DOMAIN_DESIGN.md`)**, Tags, **Solutions ✅ (Phase 5.1–5.3 — schema, backend CRUD/workflow API, and public Nuxt UX; Solution Global Browse & Search phase added `/solutions` search/filter/sort; admin UI/AI/collaboration not implemented, see `docs/SOLUTION_DOMAIN_DESIGN.md`)**, AI Providers (management UI), Search, **Notifications ✅ (Notifications Foundation + First Trigger phase — Laravel's standard database notifications; Problem/Solution status-change triggers only; email/push/preferences/other triggers not implemented, see `docs/NOTIFICATIONS_DESIGN.md`)**, **Analytics ✅ (Analytics Foundation & Product Analytics phase — `analytics_events` table, 20 approved lifecycle/discovery events, admin-only `/analytics` dashboard with 7/30/90-day ranges; no `analytics_daily_stats`, no score/ranking/trending, see `docs/ANALYTICS_DESIGN.md`)**, **CMS ✅ (Phase 5.17 — pages + FAQ, public + admin)**, **Can You Solve This? ✅ (a curated engagement feature — `problem_challenges` table, one admin-picked published Problem shown publicly with real metrics, reuses the existing builder-commitment flow; no score/ranking/leaderboard/AI recommendation, see `docs/CAN_YOU_SOLVE_THIS_DESIGN.md`)**, **Shareable Social Cards ✅ (branded 1200×630 PNG cards for Problem/Can You Solve This/Weekly Challenge/Problem Pulse/Solution, pure PHP GD — no new package, no external image service; full OG/Twitter Card metadata + `ShareButtons.vue` on all five; no new table, cards cached on the existing `public` disk, see `docs/SOCIAL_CARDS_DESIGN.md`)**, Settings, Admin Management.
+Authentication ✅, Users ✅, Categories ✅, Industries ✅, Locations ✅, **Problems ✅ (Phase 4B — core: submission, lifecycle, evidence, reports)**, **Problem Validation ✅ (Phase 4C — have_problem/need_solution/willing_to_pay signals)**, **Problem Discovery/Search ✅ (Phase 4E)**, **Builder Commitment ✅ (Phase 4F — `problem_builders`, public + admin visibility, no profile/directory)**, Problem Votes, **Problem Comments ✅ (Phase 5.20 — `problem_comments`, one level of replies, public identity, public + admin visibility, see `docs/COMMENT_DOMAIN_DESIGN.md`)**, Tags, **Solutions ✅ (Phase 5.1–5.3 — schema, backend CRUD/workflow API, and public Nuxt UX; Solution Global Browse & Search phase added `/solutions` search/filter/sort; collaboration not implemented, see `docs/SOLUTION_DOMAIN_DESIGN.md`)**, Search, **Notifications ✅ (Notifications Foundation + First Trigger phase — Laravel's standard database notifications; Problem/Solution status-change triggers only; email/push/preferences/other triggers not implemented, see `docs/NOTIFICATIONS_DESIGN.md`)**, **Analytics ✅ (Analytics Foundation & Product Analytics phase — `analytics_events` table, 20 approved lifecycle/discovery events, admin-only `/analytics` dashboard with 7/30/90-day ranges; no `analytics_daily_stats`, no score/ranking/trending, see `docs/ANALYTICS_DESIGN.md`)**, **CMS ✅ (Phase 5.17 — pages + FAQ, public + admin)**, **Can You Solve This? ✅ (a curated engagement feature — `problem_challenges` table, one admin-picked published Problem shown publicly with real metrics, reuses the existing builder-commitment flow; no score/ranking/leaderboard/AI recommendation, see `docs/CAN_YOU_SOLVE_THIS_DESIGN.md`)**, **Shareable Social Cards ✅ (branded 1200×630 PNG cards for Problem/Can You Solve This/Weekly Challenge/Problem Pulse/Solution, pure PHP GD — no new package, no external image service; full OG/Twitter Card metadata + `ShareButtons.vue` on all five; no new table, cards cached on the existing `public` disk, see `docs/SOCIAL_CARDS_DESIGN.md`)**, Settings, Admin Management.
 
 ✅ = implemented. Everything else remains a planned module per the phase list this document was built against.
 
@@ -429,6 +417,5 @@ Each module follows the same file layout: Migration(s) → Model → Form Reques
 - [API_DOCUMENTATION.md](./API_DOCUMENTATION.md)
 - [FRONTEND_ROUTES.md](./FRONTEND_ROUTES.md)
 - [ADMIN_MODULES.md](./ADMIN_MODULES.md)
-- [AI_ARCHITECTURE.md](./AI_ARCHITECTURE.md)
 - [LOCALIZATION.md](./LOCALIZATION.md)
 - [DEPLOYMENT.md](./DEPLOYMENT.md)

@@ -16,8 +16,7 @@ users ──< solutions >── problems          (schema + API implemented, Pha
   │       ├──< problem_evidence
   │       ├──< problem_reports
   │       ├──< problem_builders
-  │       ├──< solutions
-  │       └──< ai_jobs ──< ai_logs
+  │       └──< solutions
   │
   ├──< notifications
   └──< admin_audit_logs
@@ -114,8 +113,8 @@ Full rationale in `docs/PROBLEM_DOMAIN_DESIGN.md` — this section reflects the 
 |---|---|---|
 | id | bigint PK | |
 | user_id | bigint FK→users.id | submitter |
-| raw_submission | text | write-once — set at creation, never modified by AI, admin, or owner edits |
-| title / title_bn | varchar nullable | empty until AI/admin structures it |
+| raw_submission | text | write-once — set at creation, never modified by admin or owner edits |
+| title / title_bn | varchar nullable | empty until the owner/admin structures it |
 | slug | varchar nullable unique | generated from the English `title` the first time one exists (`ProblemService::ensureSlug()`); duplicate titles get a `-2`/`-3`/... suffix rather than being rejected, since problem titles are free-form user text, not admin-curated |
 | description / description_bn | text nullable | |
 | category_id | bigint nullable FK→categories.id, `nullOnDelete` | index |
@@ -124,7 +123,7 @@ Full rationale in `docs/PROBLEM_DOMAIN_DESIGN.md` — this section reflects the 
 | frequency | varchar nullable, one of `rarely`\|`sometimes`\|`often`\|`daily` | plain string, not a DB enum — see `Problem::FREQUENCIES` |
 | severity | varchar nullable, one of `low`\|`medium`\|`high`\|`critical` | plain string — see `Problem::SEVERITIES` |
 | current_workaround / current_workaround_bn | text nullable | |
-| affected_people_count | int nullable | admin/AI estimate |
+| affected_people_count | int nullable | admin estimate |
 | status | varchar, one of `draft`\|`pending_review`\|`published`\|`rejected`\|`archived`, default `draft` | plain string — see `Problem::STATUS_*`; transitions enforced in `ProblemService`, never a generic column write |
 | rejection_reason | text nullable | |
 | admin_notes | text nullable | internal only, never in any public or owner-facing response |
@@ -136,7 +135,7 @@ Full rationale in `docs/PROBLEM_DOMAIN_DESIGN.md` — this section reflects the 
 
 Indexes: `slug` (unique), `status`, `category_id`, `industry_id`, `location_id`, `published_at`, `created_at`, composite (`status`, `published_at`), and a MySQL `FULLTEXT` index on (`title`, `description`) added at creation time (guarded off on the sqlite test database — see the migration).
 
-**Deliberately not in this schema** (all four are additive, non-breaking to add later): `solution_demand_count`/`willing_to_pay_count` — `problem_validations` (§4 below) now exists, but its counts are still served by dynamic aggregation (`COUNT(*) ... GROUP BY signal_type`), not a denormalized column; add these only once that query is a proven bottleneck. `is_featured`/`duplicate_of_id` (no endpoint operationalizes either yet), `opportunity_score` + component scores (needs the AI opportunity pipeline + `settings` weights, unbuilt), `view_count` (reuse `analytics_events` instead, per the original design). `visibility` was never planned — status alone gates visibility.
+**Deliberately not in this schema** (all four are additive, non-breaking to add later): `solution_demand_count`/`willing_to_pay_count` — `problem_validations` (§4 below) now exists, but its counts are still served by dynamic aggregation (`COUNT(*) ... GROUP BY signal_type`), not a denormalized column; add these only once that query is a proven bottleneck. `is_featured`/`duplicate_of_id` (no endpoint operationalizes either yet), `opportunity_score` + component scores (needs an opportunity pipeline + `settings` weights, unbuilt), `view_count` (reuse `analytics_events` instead, per the original design). `visibility` was never planned — status alone gates visibility.
 
 `slug` is always generated from the English `title` (or admin-curated), never from `title_bn` — this keeps URLs ASCII and SEO-friendly regardless of display language, per FRONTEND_ROUTES.md §1. The same rule applies to `categories.slug`, `industries.slug`, `locations.slug`, `tags.slug`.
 
@@ -234,14 +233,14 @@ Unique composite (`problem_id`, `user_id`) — one commitment per user per probl
 
 ### `solutions` — schema + backend API implemented (Phase 5.1 + 5.2); frontend/admin UI NOT implemented
 
-Full rationale in `docs/SOLUTION_DOMAIN_DESIGN.md`. **Implemented**: the table below, the `Solution` model, `Problem::solutions(): HasMany` (Phase 5.1); `SolutionService` (create/edit/submit/publish/reject/archive/delete + retrieval), the full CRUD/workflow API, and its routes/requests/resources (Phase 5.2 — see `docs/API_DOCUMENTATION.md` §6). **Not implemented**: any Pinia store/Vue/Nuxt UI, admin UI, AI processing, feedback/validation, search.
+Full rationale in `docs/SOLUTION_DOMAIN_DESIGN.md`. **Implemented**: the table below, the `Solution` model, `Problem::solutions(): HasMany` (Phase 5.1); `SolutionService` (create/edit/submit/publish/reject/archive/delete + retrieval), the full CRUD/workflow API, and its routes/requests/resources (Phase 5.2 — see `docs/API_DOCUMENTATION.md` §6). **Not implemented**: any Pinia store/Vue/Nuxt UI, admin UI, feedback/validation, search.
 
 | Column | Type | Notes |
 |---|---|---|
 | id | bigint PK | |
 | problem_id | bigint FK→problems.id, `cascadeOnDelete` | Problem hasMany Solutions, not many-to-many — same reasoning as `problem_builders`/`problem_validations` |
 | user_id | bigint FK→users.id | no cascade, no null-on-delete — same "child-of-user, restrict" convention as `problem_validations.user_id`/`problem_evidence.user_id`; deliberately **not** a foreign key to `problem_builders` — a Solution must survive its owner later retracting an unrelated builder commitment (§6/§8 of the domain design) |
-| title, title_bn | string, required | filled directly by the owner at submission — no `raw_submission`/AI-structuring exists for Solution yet, so (unlike `problems.title`) these are not nullable |
+| title, title_bn | string, required | filled directly by the owner at submission — no `raw_submission`/structuring step exists for Solution, so (unlike `problems.title`) these are not nullable |
 | slug | string, unique | generated at creation with a `-2`/`-3` suffix on collision, same free-form-text approach as `ProblemService::ensureSlug()` (not built as a service yet — this phase only guarantees the column and its DB-level uniqueness) |
 | description, description_bn | text, required | |
 | website_url, demo_url | string, nullable | plain columns, no URL-safety validation at this layer (validation belongs to the future Form Request) |
@@ -262,65 +261,14 @@ Score components stored separately on `problems` for transparency and future re-
 | severity_score | decimal(4,2) nullable | |
 | demand_score | decimal(4,2) nullable | from solution_demand_count |
 | willingness_to_pay_score | decimal(4,2) nullable | from willing_to_pay_count + budget tiers |
-| competition_gap_score | decimal(4,2) nullable | AI/admin assessed |
+| competition_gap_score | decimal(4,2) nullable | admin assessed |
 | growth_score | decimal(4,2) nullable | trend-based |
 
 These live on `problems` (not a separate table) since they're 1:1 and always read together with the problem. Weights for combining them into `opportunity_score` live in `settings` (module 22) so they're admin-configurable without a migration.
 
-## 7. AI Processing — implemented (Phase 4B — first real consumer)
+## 7. AI Processing — removed (2026-10-15)
 
-`ai_providers`/`ai_jobs`/`ai_logs` were only a design (`AI_ARCHITECTURE.md`) until Phase 4B, which is also where Problem structuring became the first thing that actually writes to them. The schema below is validated, not redesigned, against that original design — plain-string columns replace the Phase-0 sketch's `enum(...)` columns, consistent with every other status/type column in this project (`users.role`/`status`, `categories.status`, etc.).
-
-### `ai_providers`
-Admin-managed provider/model configuration. One row exists today (seeded): `driver=stub`, pointing at `StubAiProvider` — a deterministic heuristic, not a real external AI call. No admin CRUD screen/endpoints exist yet for this table (§ API_DOCUMENTATION.md §10.4) — see `PROBLEM_DOMAIN_DESIGN.md` §H/§M for the open decision this leaves.
-
-| Column | Type | Notes |
-|---|---|---|
-| id | bigint PK | |
-| name | varchar | e.g. "Heuristic Stub" |
-| driver | varchar, one of `openai`\|`gemini`\|`claude`\|`stub` | plain string, not a DB enum; maps to an `AiProviderInterface` implementation via `config('ai.drivers')`. `stub` is a Phase 4B addition — see `AiProvider::DRIVER_STUB` |
-| model | varchar | e.g. `heuristic-stub-v1` |
-| api_key_encrypted | text nullable | encrypted at rest (Laravel `encrypted` cast), never exposed via API |
-| is_active | boolean default true | |
-| is_default | boolean default false | |
-| created_at / updated_at | timestamp | |
-
-### `ai_jobs`
-One row per AI processing request against a problem.
-
-| Column | Type | Notes |
-|---|---|---|
-| id | bigint PK | |
-| problem_id | bigint nullable FK→problems.id, `cascadeOnDelete` | index |
-| ai_provider_id | bigint FK→ai_providers.id | |
-| request_type | varchar, e.g. `structuring` | plain string — see `AiJob::REQUEST_TYPE_*`. Only `structuring` is produced today; the other request types from `AI_ARCHITECTURE.md` §2 (`category_suggestion`, `duplicate_detection`, ...) are added one constant at a time, with the phase that actually builds each one — see `PROBLEM_DOMAIN_DESIGN.md`'s Phase 4B implementation note 8 |
-| status | varchar, one of `queued`\|`processing`\|`completed`\|`failed`, default `queued` | index |
-| input_payload | json | `{raw_submission}` for a structuring job |
-| output_payload | json nullable | `{suggestions: {...}, confidence: null}` — never written into `problems` directly (hard rule, unchanged) |
-| error_message | text nullable | |
-| processing_time_ms | int nullable | |
-| created_at / updated_at | timestamp | |
-
-### `ai_logs`
-Lower-level usage/audit log (can be higher volume than `ai_jobs`; kept separate so job retries don't duplicate audit history).
-
-| Column | Type | Notes |
-|---|---|---|
-| id | bigint PK | |
-| ai_job_id | bigint FK→ai_jobs.id, `cascadeOnDelete` | index |
-| provider | varchar | snapshot, not FK — survives provider deletion |
-| model | varchar | |
-| request_type | varchar | |
-| prompt_tokens | int nullable | |
-| completion_tokens | int nullable | |
-| total_tokens | int nullable | |
-| status | varchar, one of `success`\|`error` | plain string — see `AiLog::STATUS_*` |
-| error | text nullable | |
-| response_metadata | json nullable | non-sensitive metadata only |
-| processing_time_ms | int nullable | |
-| created_at / updated_at | timestamp | |
-
-Prompts and API keys are **never** stored in a publicly-readable form or exposed through any API response.
+The `ai_providers` / `ai_jobs` / `ai_logs` tables and the structuring pipeline built on them (Phase 4B, only ever backed by a heuristic `StubAiProvider`) were removed as not needed for this product. Problems are structured by owner/admin edits only. Migration `2026_10_15_000001_drop_ai_tables` drops the tables from databases migrated before the removal; on a fresh database it is a no-op.
 
 ## 8. Notifications — implemented (Notifications Foundation + First Trigger phase)
 
@@ -437,6 +385,6 @@ No `title`/`description` duplication beyond the two optional override columns ab
 
 ## 12. Design Notes
 
-- JSON columns are used only where the data is genuinely flexible/schema-less (`skills`, `social_links`, AI `input_payload`/`output_payload`, `settings.value`, `analytics_events.metadata`). Everything else is relational columns.
+- JSON columns are used only where the data is genuinely flexible/schema-less (`skills`, `social_links`, `settings.value`, `analytics_events.metadata`). Everything else is relational columns.
 - Soft deletes (`deleted_at`) are used on `problems` only — an owner-initiated removal of their own, never-published draft (§4). Every Problem/Solution-child content table, including `problem_comments` (§9/§13 of `docs/COMMENT_DOMAIN_DESIGN.md`), hard-deletes or uses a `status` string instead.
 - Denormalized counters (`solution_demand_count`, `willing_to_pay_count`, `tags.usage_count`) are maintained via model observers, not computed on every read, to keep listing queries fast.

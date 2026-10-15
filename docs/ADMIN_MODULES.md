@@ -9,7 +9,7 @@ Internal tool, English-only UI, SPA behind auth (`role` in `admin`,`super_admin`
 | `/login` | Auth | admin login; guest-only, router-guarded — **implemented** (Phase 5.10, see §5.1) |
 | `/` | Dashboard | KPI overview — **implemented** (Phase 5.15, see §2). Renders directly, not a redirect (the previous `redirect: '/problems'` is gone) — nothing depended on that redirect (no test referenced it) and this is the route the original route map itself always specified |
 | `/problems` | Problems | list, filter by status/category/industry — **implemented** |
-| `/problems/:id` | Problem detail/edit | review raw submission, AI suggestions, evidence, reports, builder commitments (read-only); approve/reject/archive/feature/merge-into-duplicate — **all implemented** (see §3) |
+| `/problems/:id` | Problem detail/edit | review raw submission, evidence, reports, builder commitments (read-only); approve/reject/archive/feature/merge-into-duplicate — **all implemented** (see §3) |
 | `/categories` | Categories | list, search, filter by status/parent — **implemented** |
 | `/categories/new`, `/categories/:id` | Category form (create/edit) | incl. parent picker (root categories only) — **implemented** |
 | `/industries` | Industries | list, search, filter by status — **implemented** |
@@ -24,9 +24,6 @@ Internal tool, English-only UI, SPA behind auth (`role` in `admin`,`super_admin`
 | `/solutions` | Solutions | list, filter by status — **implemented** (Phase 5.9) |
 | `/solutions/:id` | Solution detail | description/links, signal counts + `would_pay` prices (read-only), feedback list with hide/unhide, publish/reject/archive — **implemented** (Phase 5.9); see §3.4 |
 | `/problem-reports` | Reports | open/reviewed/dismissed queue for `problem_reports` — **implemented** |
-| `/ai` | AI overview | job queue status, provider config |
-| `/ai/providers` | AI Providers | CRUD, set default per request type — `ai_providers` table exists (one seeded `stub` row), this management screen doesn't yet |
-| `/ai/jobs` | AI Jobs | general cross-entity job list/retry screen — the Problem review screen's own AI panel (§3) covers today's one use case |
 | `/cms/pages` | CMS Pages | **implemented** (Phase 5.17) — list+status filter, create/edit form, status toggle (draft/published), no delete; mirrors the Category admin module exactly. See `docs/API_DOCUMENTATION.md` §10.6 |
 | `/cms/faqs` | FAQs | **implemented** (Phase 5.17) — list+status filter, create/edit form (question/answer bn+en, category text field, sort_order), status toggle (active/inactive), no delete |
 | `/settings` | Settings | scoring weights, feature flags, general config |
@@ -66,7 +63,6 @@ Backend: `GET/PUT /api/v1/admin/problems*` (API_DOCUMENTATION.md §10.3), gated 
 `ProblemDetail.vue` is a thin orchestrator over its sub-components (`modules/problems/components/`), each reading `useProblemsStore().current` and calling the store's own actions — exactly the split recommended ahead of time, since this is the one screen in the admin panel genuinely too complex for one file:
 
 1. **`ProblemRawSubmission.vue`** — `raw_submission`, read-only, always visible.
-2. **`ProblemAiSuggestions.vue`** — the latest completed `ai_jobs` row(s), each suggested field shown with an "AI suggested" badge and a one-click **Accept** button (`POST .../ai-suggestions/{field}/accept`); a **Re-run AI** button dispatches a fresh job. Only `structuring` exists today — the panel is written to just as naturally show more `request_type`s once later phases add them.
 3. **`ProblemStructuredData.vue`** — the editable structured fields (title/title_bn, description/description_bn, category, industry, location, frequency, severity, current_workaround) — `PUT .../problems/{id}`.
 4. **`ProblemEvidenceList.vue`** — existing evidence (visible/hidden), a hide/unhide toggle per item, and a form to add new evidence as the admin.
 5. **`ProblemReportsList.vue`** — reports filed against this problem (read-only summary; full triage happens in the `/problem-reports` queue, §3.3).
@@ -74,11 +70,11 @@ Backend: `GET/PUT /api/v1/admin/problems*` (API_DOCUMENTATION.md §10.3), gated 
 6a. **`ProblemComments.vue`** (Phase 5.20) — all comments including hidden ones, top-level with their replies nested one level, with a hide/unhide toggle per comment (mirrors `ProblemEvidenceList.vue`'s status-toggle interaction) — no delete action here; only the comment's own author can delete it, via the public endpoint. See `docs/COMMENT_DOMAIN_DESIGN.md` §11.
 7. **`ProblemModerationPanel.vue`** — status actions, gated by the problem's current status: **Approve & Publish**, **Reject** (with a required reason), and **Merge into Duplicate** (Phase 5.18 — prompts for the canonical problem's id, a plain number input, no search/autocomplete picker) while `pending_review`; **Archive** and a **Feature/Unfeature** toggle (Phase 5.18 — independent of lifecycle status, not gated by a state machine) while `published`; nothing while `draft`/`rejected`/`archived` (no admin action is defined for a still-`draft` problem in this phase — the owner submits it first).
 
-This screen is what makes the "AI output is never auto-published truth" rule operational — every AI field is visibly a suggestion until an admin accepts it, and accepting one never touches `raw_submission`.
+Structuring is fully manual: the admin (or the owner, while still `draft`/`pending_review`) fills the structured fields by hand from the raw submission, and no edit ever touches `raw_submission`. (An AI structuring pipeline existed until 2026-10-15 and was removed as unneeded.)
 
 **Implemented (Phase 5.18)**: Feature toggle (`PUT /admin/problems/{id}/featured`, only while `published`) and Merge-into-duplicate (`POST /admin/problems/{id}/merge`, only while `pending_review`, rejects self-merge/duplicate chains) — see `docs/PROBLEM_DOMAIN_DESIGN.md`'s Phase 5.18 status note and `docs/API_DOCUMENTATION.md` §10.3.
 
-**Still not implemented**: Opportunity score breakdown — those columns don't exist yet (needs the AI opportunity pipeline + `settings` weights). A redirect from a merged problem's old slug to its canonical, a search/autocomplete picker for the canonical problem, and an AI/similarity "possible duplicates" suggestion also remain deferred (Phase 5.18 built the minimum the design doc's own workflow calls for, nothing more).
+**Still not implemented**: Opportunity score breakdown — those columns don't exist yet (needs an opportunity pipeline + `settings` weights). A redirect from a merged problem's old slug to its canonical, a search/autocomplete picker for the canonical problem also remain deferred (Phase 5.18 built the minimum the design doc's own workflow calls for, nothing more).
 
 ## 3.3 Reports Queue — implemented (Phase 4B)
 
@@ -129,7 +125,7 @@ Full convention (module structure, Pinia, Tailwind, API layer, UI kit decision) 
 
 ## 5. Authorization
 
-- Role-based to start: `admin` (day-to-day moderation) vs `super_admin` (settings, AI provider credentials, admin user management, audit log).
+- Role-based to start: `admin` (day-to-day moderation) vs `super_admin` (settings, admin user management, audit log).
 - Enforced server-side — route-level via the `admin` middleware (`EnsureUserIsAdmin`), action-level (e.g. the super-admin-role rules in §3.1) inside the relevant Service class (`UserService` for user management). The admin UI hides actions the current role can't perform, but the API is the authoritative gate regardless of what the UI shows.
 
 ### 5.1 Login page & router guard — implemented (Phase 5.10)

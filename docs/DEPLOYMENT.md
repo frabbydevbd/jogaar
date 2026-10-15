@@ -13,7 +13,7 @@
 | Vue admin (static build) | served as static assets via Nginx/CDN |
 | MySQL | primary datastore |
 | Redis | cache + queue backend + session (for admin SPA if needed) |
-| Queue worker(s) | `php artisan queue:work` — processes AI jobs, notifications |
+| Queue worker(s) | `php artisan queue:work` — processes queued jobs (none today — notifications are synchronous) |
 | Scheduler | `php artisan schedule:run` (cron) — analytics rollups, cleanup |
 
 ## 3. Domain Topology (required for cookie-based auth)
@@ -31,7 +31,7 @@ This is not optional/cosmetic — the session cookie is scoped to `.jogaar.com`,
 ## 4. Suggested Server Topology
 
 - **Staging/small production**: single VM (or small managed containers) running PHP-FPM, Nginx, Node (Nuxt), MySQL, Redis, one queue worker process (supervisor-managed).
-- **Growth-stage production**: split MySQL and Redis onto managed services; run 2+ app instances behind a load balancer; separate queue worker pool sized by AI job volume; Nuxt served via its own Node process(es) or platform (e.g. a Node host) fronted by a CDN for static assets.
+- **Growth-stage production**: split MySQL and Redis onto managed services; run 2+ app instances behind a load balancer; separate queue worker pool if queued jobs are introduced; Nuxt served via its own Node process(es) or platform (e.g. a Node host) fronted by a CDN for static assets.
 
 Do not over-provision for scale that doesn't exist yet — start on the smallest topology that meets the "single VM" description above and split services out only when a real bottleneck appears.
 
@@ -96,8 +96,6 @@ No auth token variables here by design — the frontend never holds a token; the
 VITE_API_BASE=http://localhost:8000/api/v1
 ```
 
-AI provider keys live only in the backend `.env` / encrypted `ai_providers` table — never in frontend or admin env files, consistent with AI_ARCHITECTURE.md §3.
-
 ## 6. CI/CD Outline
 
 1. On PR: run backend test suite (`php artisan test`), lint (Pint), frontend/admin build check.
@@ -112,7 +110,7 @@ AI provider keys live only in the backend `.env` / encrypted `ai_providers` tabl
 ## 8. Monitoring & Logging
 
 - Application errors: centralized log aggregation (Laravel log channel → file + external sink); no stack traces ever returned to clients (API_DOCUMENTATION.md §1).
-- Queue health: failed job count and AI job failure rate surfaced in the admin AI Jobs screen (ADMIN_MODULES.md §1) as the primary operational signal, since AI processing is the most failure-prone async path.
+- Queue health: failed job count, once any queued job exists.
 - Uptime/health check endpoint (`/api/v1/health`) for external monitoring.
 
 ## 9. Security Hardening Checklist
@@ -123,6 +121,5 @@ AI provider keys live only in the backend `.env` / encrypted `ai_providers` tabl
 - Sanctum stateful domains restricted to the exact known frontend/admin origins; CORS `allowed_origins` is an explicit list, never `*`, with `supports_credentials=true`.
 - Rate limiting on auth and submission endpoints (API_DOCUMENTATION.md §11).
 - File upload validation: MIME/type/size checks, stored outside the public webroot with signed/controlled access.
-- AI API keys encrypted at rest, admin-only visibility, never returned by any API response.
 - Admin panel access restricted (role check + optionally IP allowlist for `super_admin` actions) and all destructive admin actions written to `admin_audit_logs`.
 - Regular dependency updates (Composer/npm) tracked, not ad hoc.

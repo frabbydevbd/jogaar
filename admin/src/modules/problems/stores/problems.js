@@ -4,8 +4,8 @@ import { apiRequest } from '../../../api/client'
 /**
  * Owns Problem moderation state and every /admin/problems* call — list,
  * detail (which already embeds evidence + reports, see AdminProblemResource),
- * structured-field edits, status transitions, evidence management, and AI
- * suggestion retrieval/accept. Views read this store and call its actions;
+ * structured-field edits, status transitions, evidence and comment
+ * moderation. Views read this store and call its actions;
  * see docs/PROJECT_ARCHITECTURE.md §7.1/§7.2.
  *
  * List/filter *input* state (search box, status/category/industry/location
@@ -18,7 +18,6 @@ export const useProblemsStore = defineStore('problems', {
     meta: null,
     current: null,
 
-    aiSuggestions: [],
     comments: [],
 
     loading: {
@@ -32,9 +31,6 @@ export const useProblemsStore = defineStore('problems', {
       evidenceStatus: false,
       comments: false,
       commentStatus: false,
-      ai: false,
-      aiRun: false,
-      aiAccept: false,
     },
     errors: {
       list: '',
@@ -47,9 +43,6 @@ export const useProblemsStore = defineStore('problems', {
       evidenceStatus: '',
       comments: '',
       commentStatus: '',
-      ai: '',
-      aiRun: '',
-      aiAccept: '',
     },
   }),
 
@@ -271,60 +264,6 @@ export const useProblemsStore = defineStore('problems', {
       }
 
       this.loading.commentStatus = false
-
-      return result
-    },
-
-    async fetchAiSuggestions(problemId) {
-      this.loading.ai = true
-      this.errors.ai = ''
-
-      const result = await apiRequest({ url: `/admin/problems/${problemId}/ai-suggestions` })
-
-      if (result.success) {
-        this.aiSuggestions = result.data
-      } else {
-        this.errors.ai = result.message
-      }
-
-      this.loading.ai = false
-
-      return result
-    },
-
-    async runAiSuggestions(problemId) {
-      this.loading.aiRun = true
-      this.errors.aiRun = ''
-
-      const result = await apiRequest({ url: `/admin/problems/${problemId}/ai-suggestions`, method: 'POST' })
-
-      if (result.success) {
-        await this.fetchAiSuggestions(problemId)
-      } else {
-        this.errors.aiRun = result.message
-      }
-
-      this.loading.aiRun = false
-
-      return result
-    },
-
-    async acceptAiSuggestion(problemId, field) {
-      this.loading.aiAccept = true
-      this.errors.aiAccept = ''
-
-      const result = await apiRequest({
-        url: `/admin/problems/${problemId}/ai-suggestions/${field}/accept`,
-        method: 'POST',
-      })
-
-      if (result.success) {
-        this.current = result.data
-      } else {
-        this.errors.aiAccept = result.message
-      }
-
-      this.loading.aiAccept = false
 
       return result
     },
