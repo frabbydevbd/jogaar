@@ -25,7 +25,6 @@ class UserResource extends JsonResource
             // baked-in host, always Storage::url() at request time.
             'avatar_url' => $this->avatar_path ? Storage::disk('public')->url($this->avatar_path) : null,
             'role' => $this->role,
-            'email_verified_at' => $this->email_verified_at,
             'created_at' => $this->created_at,
         ];
     }

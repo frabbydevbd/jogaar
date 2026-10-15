@@ -41,7 +41,6 @@ analytics_events — standalone, append-only
 | status | varchar, one of `active`\|`inactive`, default `active` | index |
 | avatar_path | varchar nullable | |
 | preferred_locale | enum(`bn`,`en`) default `bn` | |
-| email_verified_at | timestamp nullable | |
 | last_login_at | timestamp nullable | |
 | created_at / updated_at | timestamp | |
 

@@ -168,7 +168,7 @@ Minimum protection, in order of how much they actually cost to build:
 5. **Published-only + self-validation block** (§9, §10) — closes off the two most obvious ways to game a specific problem's numbers.
 6. **No dedicated "report a validation" mechanism.** Individual validations are never visible to anyone but the validator and admins (§12), so there's nothing for a regular user to see and report in the first place — the existing `problem_reports` mechanism (reporting the *problem*) remains the right outlet if a user suspects a problem's numbers look manipulated.
 
-**Explicitly not recommended**, per the task's own instruction and because nothing above justifies the cost: CAPTCHA, a third-party anti-abuse/fraud service, or any bespoke fraud-scoring system. If bot-driven abuse becomes real and measurable, the first upgrade is tightening rate limits and/or requiring email verification at registration (already a documented-but-unbuilt gap, `API_DOCUMENTATION.md` §2) — not a new subsystem here.
+**Explicitly not recommended**, per the task's own instruction and because nothing above justifies the cost: CAPTCHA, a third-party anti-abuse/fraud service, or any bespoke fraud-scoring system. If bot-driven abuse becomes real and measurable, the first upgrade is tightening the existing rate limits (`API_DOCUMENTATION.md` §11) — not a new subsystem here. Email verification is out of scope (`API_DOCUMENTATION.md` §2).
 
 ## 17. ER-Style Relationship Summary
 

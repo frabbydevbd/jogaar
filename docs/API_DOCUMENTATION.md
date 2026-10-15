@@ -50,7 +50,7 @@ Every request in this table (except `GET /sanctum/csrf-cookie` and `GET /auth/me
 | POST | `/api/v1/auth/forgot-password` | **implemented** (Phase 5.14). Body: `email` (well-formed email only — deliberately no `exists:users,email` rule, which would leak enumeration through a 422). Always returns the exact same `200` response — `{"success":true,"message":"If an account exists for that email, a password reset link has been sent.","data":null}` — whether or not the email has an account; uses Laravel's own `Password::sendResetLink()` (built-in token generation/hashing/expiry, `config/auth.php`'s `passwords.users` broker, `password_reset_tokens` table). `throttle:6,1` — `429` after 6 attempts/minute/IP (§11), same as login/register. The emailed reset link points at the Nuxt frontend (`FRONTEND_URL` env var, reused from `config/cors.php` — not a new env var), not the Laravel backend: `{FRONTEND_URL}/reset-password?token=...&email=...`, via `ResetPassword::createUrlUsing()` registered in `AppServiceProvider::boot()`. Uses Laravel's default `ResetPassword` notification content — only the URL is customized, not the email template. `MAIL_MAILER=log` in this phase (no real SMTP) — the link is read from `storage/logs/laravel.log` in dev. |
 | POST | `/api/v1/auth/reset-password` | **implemented** (Phase 5.14). Body: `token`, `email`, `password` (+`password_confirmation`, `Password::defaults()` — same rule as registration). Uses Laravel's own `Password::reset()` — an invalid, tampered, reused, or expired token all return the same clean `422` (`{"token": ["This password reset link is invalid or has expired."]}`), never a raw framework exception. Does **not** start a session on success (no `Auth::login()`) — the client must log in separately afterward. `throttle:6,1` — `429` after 6 attempts/minute/IP (§11). |
 
-`POST /api/v1/auth/verify-email` is not implemented yet — a separate, unrelated feature (email verification is not currently required anywhere in the approved architecture) — not conflated with the password reset flow above.
+There is no email verification — removed from scope (Phase 5.34). Registration logs the user in immediately; no endpoint, middleware or `email_verified_at` column exists.
 
 Admin login reuses the same endpoints and the same session; `role` gates access to `/api/v1/admin/*` via `EnsureUserIsAdmin` middleware (`403` for an authenticated non-admin, `401` for unauthenticated).
 
@@ -69,7 +69,7 @@ All three endpoints require `auth:sanctum` (`401` if unauthenticated) and only e
 {
   "success": true,
   "message": "OK",
-  "data": { "id": 1, "name": "...", "email": "...", "role": "user", "email_verified_at": null, "created_at": "..." }
+  "data": { "id": 1, "name": "...", "email": "...", "role": "user", "created_at": "..." }
 }
 ```
 
