@@ -137,6 +137,7 @@ Full rationale in `docs/PROBLEM_DOMAIN_DESIGN.md` — this section reflects the 
 Indexes: `slug` (unique), `status`, `category_id`, `industry_id`, `location_id`, `published_at`, `created_at`, composite (`status`, `published_at`), and a MySQL `FULLTEXT` index on (`title`, `description`) added at creation time (guarded off on the sqlite test database — see the migration).
 
 **Deliberately not in this schema** (all four are additive, non-breaking to add later): `solution_demand_count`/`willing_to_pay_count` — `problem_validations` (§4 below) now exists, but its counts are still served by dynamic aggregation (`COUNT(*) ... GROUP BY signal_type`), not a denormalized column; add these only once that query is a proven bottleneck. `is_featured`/`duplicate_of_id` (no endpoint operationalizes either yet), `opportunity_score` + component scores (needs the AI opportunity pipeline + `settings` weights, unbuilt), `view_count` (reuse `analytics_events` instead, per the original design). `visibility` was never planned — status alone gates visibility.
+**Deliberately not in this schema** (all four are additive, non-breaking to add later): `solution_demand_count`/`willing_to_pay_count` — `problem_validations` (§4 below) now exists, but its counts are still served by dynamic aggregation (`COUNT(*) ... GROUP BY signal_type`), not a denormalized column; add these only once that query is a proven bottleneck. `is_featured`/`duplicate_of_id` (no endpoint operationalizes either yet), `opportunity_score` + component scores (needs an opportunity pipeline + `settings` weights, unbuilt), `view_count` (reuse `analytics_events` instead, per the original design). `visibility` was never planned — status alone gates visibility.
 
 `slug` is always generated from the English `title` (or admin-curated), never from `title_bn` — this keeps URLs ASCII and SEO-friendly regardless of display language, per FRONTEND_ROUTES.md §1. The same rule applies to `categories.slug`, `industries.slug`, `locations.slug`, `tags.slug`.
 
@@ -328,32 +329,17 @@ Laravel's standard notifications table (via `notifiable` morph) — built exactl
 
 Prompts and API keys are **never** stored in a publicly-readable form or exposed through any API response.
 
-## 8. Notifications
+## 9. Analytics — implemented (Analytics Foundation & Product Analytics phase)
 
-### `notifications`
-Laravel's standard notifications table (via `notifiable` morph) is sufficient — no custom table needed unless requirements diverge:
+See `docs/ANALYTICS_DESIGN.md` for the full design. Built leaner than this section's own original aspirational sketch below (kept here struck through for history) — `event_type` was never built as a DB `enum` (this project has never used one anywhere, see §10's own identical deviation), and `session_id`/`referrer`/`device`/`country` were dropped: no mechanism anywhere in this codebase populates any of them, and the phase that actually built this table specified a leaner field set instead. No `analytics_daily_stats` table was built either — see below.
 
-| Column | Type |
-|---|---|
-| id | uuid PK |
-| type | varchar |
-| notifiable_type / notifiable_id | morph |
-| data | json |
-| read_at | timestamp nullable |
-| created_at / updated_at | timestamp |
-
-## 9. Analytics
-
-Kept architecturally separate from core business tables — a dedicated connection/queue is fine, but same MySQL instance to start.
-
-### `analytics_events` (append-only)
+### `analytics_events` (append-only) — as actually implemented
 | Column | Type | Notes |
 |---|---|---|
 | id | bigint PK | |
-| event_type | enum(`page_view`,`search`,`submission`,`validation`,`solution_demand`,`willing_to_pay`,`builder_interest`,`registration`) | index |
-| user_id | bigint nullable FK→users.id | nullable for anonymous |
-| session_id | varchar | index |
-| entity_type | varchar nullable | e.g. `problem` |
+| user_id | bigint nullable FK→users.id, `nullOnDelete` | nullable — guest-accessible events (`problem_view`/`solution_view`/`problem_search`/`solution_search`) have no user; every other event already requires auth |
+| event_name | varchar | **plain string, not a DB enum** — `App\Models\AnalyticsEvent::EVENT_NAMES` is the code-level source of truth, same convention as every status column in this schema; index |
+| entity_type | varchar nullable | `problem`\|`solution` |
 | entity_id | bigint nullable | |
 | referrer | varchar nullable | |
 | device | varchar nullable | |
@@ -363,18 +349,7 @@ Kept architecturally separate from core business tables — a dedicated connecti
 
 Traffic-level rollups (daily visitors, sessions, top pages) are computed from this table via a scheduled aggregation job into a `analytics_daily_stats` summary table, keeping dashboard queries fast without scanning raw events.
 
-### `analytics_daily_stats`
-| Column | Type | Notes |
-|---|---|---|
-| id | bigint PK | |
-| date | date unique | index |
-| visitors | int | |
-| page_views | int | |
-| sessions | int | |
-| submissions | int | |
-| validations | int | |
-| registrations | int | |
-| created_at / updated_at | timestamp | |
+**No `analytics_daily_stats` table, no scheduled rollup job.** The admin `/admin/analytics` dashboard (`docs/ADMIN_MODULES.md` §2a) runs live `COUNT`/`GROUP BY` queries directly against `analytics_events` for the requested date range — same "dynamic aggregation, revisit only if a real load problem is observed" posture this project has applied consistently (`docs/PROBLEM_OPPORTUNITY_DESIGN.md` §12, `Admin\DashboardController`'s own `/dashboard`). This codebase also has no scheduler/cron infrastructure yet (`routes/console.php` only has the default `inspire` command) and `QUEUE_CONNECTION=sync`/no Redis — building a scheduled aggregation job now would be new infrastructure with no current load problem to justify it. Revisit only once event volume is actually measured as a real query-time cost.
 
 ## 10. CMS & Settings
 

@@ -171,6 +171,7 @@ app/
     Middleware/                  # incl. EnsureUserIsAdmin
   Models/                        # incl. Problem, ProblemEvidence, ProblemReport, ProblemValidation,
                                   # AiProvider, AiJob, AiLog
+                                  # AnalyticsEvent (EVENT_NAMES constants)
   Services/                      # one service per module: ProblemService, ProblemEvidenceService,
                                   # ProblemReportService, ProblemValidationService, AiProcessingService,
                                   # incl. SearchService (future)

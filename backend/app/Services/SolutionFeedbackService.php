@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AnalyticsEvent;
 use App\Models\Solution;
 use App\Models\SolutionFeedback;
 use App\Models\User;
@@ -15,6 +16,10 @@ use Illuminate\Validation\ValidationException;
  */
 class SolutionFeedbackService
 {
+    public function __construct(
+        protected AnalyticsService $analyticsService,
+    ) {}
+
     /**
      * A small, fixed cap — not a paginated list — same convention as
      * SolutionService::PROBLEM_DETAIL_LIMIT (docs/SOLUTION_DOMAIN_DESIGN.md
@@ -35,7 +40,7 @@ class SolutionFeedbackService
             ]);
         }
 
-        return SolutionFeedback::create([
+        $feedback = SolutionFeedback::create([
             'solution_id' => $solution->id,
             'user_id' => $user->id,
             'feedback_text' => $feedbackText,
@@ -45,6 +50,10 @@ class SolutionFeedbackService
             // would otherwise show status as null instead of "visible".
             'status' => SolutionFeedback::STATUS_VISIBLE,
         ]);
+
+        $this->analyticsService->record(AnalyticsEvent::SOLUTION_FEEDBACK_CREATED, $user, 'solution', $solution->id);
+
+        return $feedback;
     }
 
     /**
@@ -78,7 +87,15 @@ class SolutionFeedbackService
      */
     public function deleteOwn(Solution $solution, User $user): void
     {
-        $this->findOwn($solution, $user)?->delete();
+        $feedback = $this->findOwn($solution, $user);
+
+        if (! $feedback) {
+            return;
+        }
+
+        $feedback->delete();
+
+        $this->analyticsService->record(AnalyticsEvent::SOLUTION_FEEDBACK_DELETED, $user, 'solution', $solution->id);
     }
 
     /**

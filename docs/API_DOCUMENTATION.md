@@ -227,6 +227,7 @@ Each group's `items` is capped at `per_type`; `total` is the true count regardle
 
 Each item: `{id, type, status, problem: {id,slug,title,title_bn}\|null, solution: {id,slug,title,title_bn}\|null, link, read_at, created_at}`. `type` is a stable discriminator (`problem_status_changed`\|`solution_status_changed`), never the raw `App\Notifications\*` class-name Laravel stores in its own `type` column. No pre-rendered title/message string — matches this project's "backend returns raw data, frontend renders via `t()`" convention (e.g. `solutions.statuses.*`); the Nuxt app's own `notifications.messages.*` i18n keys build the bilingual sentence from `type`+`status`+the attached title. `link` points at the public `/problems/{slug}`\|`/solutions/{slug}` page only once `status` is `published` (a Problem's slug doesn't exist before then, and a Solution's own public detail page is published-gated too) — every other status links to the owner's own `/account/problems/{id}`\|`/account/solutions/{id}` instead, which is always reachable.
 
+**Not implemented** (deliberately, this phase): email/push/SMS/browser notifications, notification preferences/settings, comment/builder/validation/solution-feedback notifications, digest notifications, notification analytics. See `docs/NOTIFICATIONS_DESIGN.md` for the full deferred list.
 
 ## 9. CMS (Public)
 
@@ -322,6 +323,10 @@ An auto-generated slug (POST/PUT with `slug` omitted) that would collide with an
 ```
 
 `validated_problems`/`unique_builders` are `COUNT(DISTINCT ...)`, never the raw row count (a problem with 3 validation rows, or a builder with 3 commitments, each counts once). `top_categories`/`top_locations` are capped at 5, ordered by published-problem count descending. Page views, submission/validation velocity, and a "trending problems" list are **not implemented** — see `docs/ADMIN_MODULES.md` §2 for the full deferred list and why.
+
+### 10.5 Analytics (implemented — Analytics Foundation & Product Analytics phase)
+
+`GET /api/v1/admin/analytics` — admin-only (same `auth:sanctum` + `admin` gate). **No public analytics endpoint exists anywhere in this API.** `?days=7|30|90` (default `30`; any other value silently falls back to the default, same loosely-validated-filter convention as every other admin list endpoint's `?status=`). See `docs/ANALYTICS_DESIGN.md` for the full event model, approved event list, and privacy rules. Response:
 
 ```json
 {

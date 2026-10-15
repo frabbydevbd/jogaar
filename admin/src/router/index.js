@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Login from '../modules/auth/views/Login.vue'
 import { useAuthStore } from '../modules/auth/stores/auth'
+import Analytics from '../modules/analytics/views/Analytics.vue'
 import CategoriesList from '../modules/categories/views/CategoriesList.vue'
 import CategoryForm from '../modules/categories/views/CategoryForm.vue'
 import CmsPageForm from '../modules/cms-pages/views/CmsPageForm.vue'
@@ -57,6 +58,8 @@ const router = createRouter({
     { path: '/cms/faqs', name: 'cms-faqs.index', component: FaqsList },
     { path: '/cms/faqs/new', name: 'cms-faqs.create', component: FaqForm },
     { path: '/cms/faqs/:id', name: 'cms-faqs.edit', component: FaqForm, props: true },
+    { path: '/analytics', name: 'analytics', component: Analytics },
+
   ],
 })
 

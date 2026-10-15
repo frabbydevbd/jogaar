@@ -8,7 +8,9 @@ use App\Http\Requests\Solution\StoreSolutionRequest;
 use App\Http\Resources\OwnSolutionResource;
 use App\Http\Resources\SolutionResource;
 use App\Http\Responses\ApiResponse;
+use App\Models\AnalyticsEvent;
 use App\Models\Problem;
+use App\Services\AnalyticsService;
 use App\Services\SolutionFeedbackService;
 use App\Services\SolutionService;
 use App\Services\SolutionSignalService;
@@ -29,6 +31,7 @@ class SolutionController extends Controller
         protected SolutionService $solutionService,
         protected SolutionSignalService $solutionSignalService,
         protected SolutionFeedbackService $solutionFeedbackService,
+        protected AnalyticsService $analyticsService,
     ) {}
 
     /**
@@ -43,6 +46,10 @@ class SolutionController extends Controller
     public function index(IndexSolutionRequest $request): JsonResponse
     {
         $paginator = $this->solutionService->listPublic($request->validated());
+
+        if (filled($request->validated()['search'] ?? null)) {
+            $this->analyticsService->record(AnalyticsEvent::SOLUTION_SEARCH, $request->user());
+        }
 
         return ApiResponse::paginated($paginator, SolutionResource::class);
     }
@@ -80,6 +87,8 @@ class SolutionController extends Controller
             $solution->my_signals = $this->solutionSignalService->mySignals($solution, $request->user());
             $solution->my_feedback = $this->solutionFeedbackService->myFeedback($solution, $request->user());
         }
+
+        $this->analyticsService->record(AnalyticsEvent::SOLUTION_VIEW, $request->user(), 'solution', $solution->id);
 
         return ApiResponse::success(new SolutionResource($solution), 'OK');
     }

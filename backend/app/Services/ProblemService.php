@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\ProcessProblemWithAi;
+use App\Models\AnalyticsEvent;
 use App\Models\Category;
 use App\Models\Location;
 use App\Models\Problem;
@@ -40,6 +41,10 @@ class ProblemService
         Problem::STATUS_PENDING_REVIEW => [Problem::STATUS_PUBLISHED, Problem::STATUS_REJECTED],
         Problem::STATUS_PUBLISHED => [Problem::STATUS_ARCHIVED],
     ];
+
+    public function __construct(
+        protected AnalyticsService $analyticsService,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $filters
@@ -129,6 +134,7 @@ class ProblemService
         ]);
 
         ProcessProblemWithAi::dispatch($problem->id);
+        $this->analyticsService->record(AnalyticsEvent::PROBLEM_CREATED, $user, 'problem', $problem->id);
 
         return $problem->fresh();
     }
@@ -187,6 +193,7 @@ class ProblemService
         $problem->update(['status' => Problem::STATUS_PENDING_REVIEW]);
 
         $problem->user->notify(new ProblemStatusChanged($problem));
+        $this->analyticsService->record(AnalyticsEvent::PROBLEM_SUBMITTED_FOR_REVIEW, $problem->user, 'problem', $problem->id);
 
         return $problem->fresh();
     }
@@ -225,6 +232,7 @@ class ProblemService
 
         if ($targetStatus === Problem::STATUS_PUBLISHED) {
             $this->ensureSlug($problem);
+            $this->analyticsService->record(AnalyticsEvent::PROBLEM_PUBLISHED, $problem->user, 'problem', $problem->id);
         }
 
         $problem->user->notify(new ProblemStatusChanged($problem));

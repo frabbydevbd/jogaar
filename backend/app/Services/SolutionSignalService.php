@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AnalyticsEvent;
 use App\Models\Solution;
 use App\Models\SolutionSignal;
 use App\Models\User;
@@ -16,6 +17,10 @@ use Illuminate\Validation\ValidationException;
  */
 class SolutionSignalService
 {
+    public function __construct(
+        protected AnalyticsService $analyticsService,
+    ) {}
+
     /**
      * @param  array{signal_type: string, expected_price?: int|null}  $data
      */
@@ -36,7 +41,7 @@ class SolutionSignalService
             ]);
         }
 
-        return SolutionSignal::create([
+        $signal = SolutionSignal::create([
             'solution_id' => $solution->id,
             'user_id' => $user->id,
             'signal_type' => $signalType,
@@ -48,6 +53,12 @@ class SolutionSignalService
                 ? ($data['expected_price'] ?? null)
                 : null,
         ]);
+
+        $this->analyticsService->record(
+            AnalyticsEvent::SOLUTION_SIGNAL_CREATED, $user, 'solution', $solution->id, ['signal_type' => $signalType],
+        );
+
+        return $signal;
     }
 
     /**
@@ -80,7 +91,17 @@ class SolutionSignalService
      */
     public function delete(Solution $solution, User $user, string $signalType): void
     {
-        $this->findOwn($solution, $user, $signalType)?->delete();
+        $signal = $this->findOwn($solution, $user, $signalType);
+
+        if (! $signal) {
+            return;
+        }
+
+        $signal->delete();
+
+        $this->analyticsService->record(
+            AnalyticsEvent::SOLUTION_SIGNAL_RETRACTED, $user, 'solution', $solution->id, ['signal_type' => $signalType],
+        );
     }
 
     /**

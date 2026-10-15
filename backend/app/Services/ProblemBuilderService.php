@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AnalyticsEvent;
 use App\Models\Problem;
 use App\Models\ProblemBuilder;
 use App\Models\User;
@@ -20,6 +21,10 @@ use Illuminate\Validation\ValidationException;
  */
 class ProblemBuilderService
 {
+    public function __construct(
+        protected AnalyticsService $analyticsService,
+    ) {}
+
     /**
      * @param  array{note?: string|null}  $data
      */
@@ -31,11 +36,15 @@ class ProblemBuilderService
             ]);
         }
 
-        return ProblemBuilder::create([
+        $builder = ProblemBuilder::create([
             'problem_id' => $problem->id,
             'user_id' => $user->id,
             'note' => $data['note'] ?? null,
         ]);
+
+        $this->analyticsService->record(AnalyticsEvent::BUILDER_COMMITMENT_CREATED, $user, 'problem', $problem->id);
+
+        return $builder;
     }
 
     /**
@@ -45,7 +54,15 @@ class ProblemBuilderService
      */
     public function delete(Problem $problem, User $user): void
     {
-        $this->findOwn($problem, $user)?->delete();
+        $builder = $this->findOwn($problem, $user);
+
+        if (! $builder) {
+            return;
+        }
+
+        $builder->delete();
+
+        $this->analyticsService->record(AnalyticsEvent::BUILDER_COMMITMENT_RETRACTED, $user, 'problem', $problem->id);
     }
 
     protected function findOwn(Problem $problem, User $user): ?ProblemBuilder

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AnalyticsEvent;
 use App\Models\Category;
 use App\Models\Location;
 use App\Models\Problem;
@@ -23,6 +24,10 @@ use Illuminate\Validation\ValidationException;
  */
 class SolutionService
 {
+    public function __construct(
+        protected AnalyticsService $analyticsService,
+    ) {}
+
     protected const PER_PAGE = 20;
 
     protected const MAX_PER_PAGE = 100;
@@ -270,6 +275,8 @@ class SolutionService
             'status' => Solution::STATUS_DRAFT,
         ]);
 
+        $this->analyticsService->record(AnalyticsEvent::SOLUTION_CREATED, $user, 'solution', $solution->id);
+
         return $solution->fresh();
     }
 
@@ -330,6 +337,7 @@ class SolutionService
         $solution->update(['status' => Solution::STATUS_PENDING_REVIEW]);
 
         $solution->user->notify(new SolutionStatusChanged($solution));
+        $this->analyticsService->record(AnalyticsEvent::SOLUTION_SUBMITTED_FOR_REVIEW, $solution->user, 'solution', $solution->id);
 
         return $solution->fresh();
     }
@@ -345,6 +353,7 @@ class SolutionService
         $solution->update(['status' => Solution::STATUS_PUBLISHED, 'published_at' => now()]);
 
         $solution->user->notify(new SolutionStatusChanged($solution));
+        $this->analyticsService->record(AnalyticsEvent::SOLUTION_PUBLISHED, $solution->user, 'solution', $solution->id);
 
         return $solution->fresh();
     }

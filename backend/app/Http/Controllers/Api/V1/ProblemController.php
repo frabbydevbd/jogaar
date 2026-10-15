@@ -9,7 +9,9 @@ use App\Http\Requests\Problem\StoreProblemRequest;
 use App\Http\Resources\OwnProblemResource;
 use App\Http\Resources\ProblemResource;
 use App\Http\Responses\ApiResponse;
+use App\Models\AnalyticsEvent;
 use App\Models\Problem;
+use App\Services\AnalyticsService;
 use App\Services\ProblemBuilderService;
 use App\Services\ProblemReportService;
 use App\Services\ProblemService;
@@ -26,11 +28,22 @@ class ProblemController extends Controller
         protected ProblemValidationService $problemValidationService,
         protected ProblemBuilderService $problemBuilderService,
         protected SolutionService $solutionService,
+        protected AnalyticsService $analyticsService,
     ) {}
 
+    /**
+     * `problem_search` is only recorded when a real `?search=` term is
+     * present — a plain browse/filter request (category/industry/location
+     * only) isn't a search, same distinction the task's own approved event
+     * list draws between the two.
+     */
     public function index(IndexProblemRequest $request): JsonResponse
     {
         $paginator = $this->problemService->listPublic($request->validated());
+
+        if (filled($request->validated()['search'] ?? null)) {
+            $this->analyticsService->record(AnalyticsEvent::PROBLEM_SEARCH, $request->user());
+        }
 
         return ApiResponse::paginated($paginator, ProblemResource::class);
     }
@@ -62,6 +75,8 @@ class ProblemController extends Controller
 
         $problem->solution_count = $this->solutionService->publishedCountForProblem($problem);
         $problem->solutions = $this->solutionService->listPublicForProblem($problem);
+
+        $this->analyticsService->record(AnalyticsEvent::PROBLEM_VIEW, $request->user(), 'problem', $problem->id);
 
         return ApiResponse::success(new ProblemResource($problem), 'OK');
     }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AnalyticsEvent;
 use App\Models\Problem;
 use App\Models\ProblemValidation;
 use App\Models\User;
@@ -15,6 +16,10 @@ use Illuminate\Validation\ValidationException;
  */
 class ProblemValidationService
 {
+    public function __construct(
+        protected AnalyticsService $analyticsService,
+    ) {}
+
     /**
      * @param  array{signal_type: string, expected_budget?: int|null}  $data
      */
@@ -35,7 +40,7 @@ class ProblemValidationService
             ]);
         }
 
-        return ProblemValidation::create([
+        $validation = ProblemValidation::create([
             'problem_id' => $problem->id,
             'user_id' => $user->id,
             'signal_type' => $signalType,
@@ -46,6 +51,12 @@ class ProblemValidationService
                 ? ($data['expected_budget'] ?? null)
                 : null,
         ]);
+
+        $this->analyticsService->record(
+            AnalyticsEvent::PROBLEM_VALIDATION_CREATED, $user, 'problem', $problem->id, ['signal_type' => $signalType],
+        );
+
+        return $validation;
     }
 
     /**
@@ -78,7 +89,17 @@ class ProblemValidationService
      */
     public function delete(Problem $problem, User $user, string $signalType): void
     {
-        $this->findOwn($problem, $user, $signalType)?->delete();
+        $validation = $this->findOwn($problem, $user, $signalType);
+
+        if (! $validation) {
+            return;
+        }
+
+        $validation->delete();
+
+        $this->analyticsService->record(
+            AnalyticsEvent::PROBLEM_VALIDATION_RETRACTED, $user, 'problem', $problem->id, ['signal_type' => $signalType],
+        );
     }
 
     /**

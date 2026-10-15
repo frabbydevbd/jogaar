@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AnalyticsEvent;
 use App\Models\Problem;
 use App\Models\ProblemComment;
 use App\Models\User;
@@ -19,6 +20,10 @@ use Illuminate\Validation\ValidationException;
  */
 class ProblemCommentService
 {
+    public function __construct(
+        protected AnalyticsService $analyticsService,
+    ) {}
+
     /**
      * @param  array{body: string, parent_id?: int|null}  $data
      */
@@ -48,13 +53,17 @@ class ProblemCommentService
             }
         }
 
-        return ProblemComment::create([
+        $comment = ProblemComment::create([
             'problem_id' => $problem->id,
             'user_id' => $user->id,
             'parent_id' => $parentId,
             'body' => $data['body'],
             'status' => ProblemComment::STATUS_VISIBLE,
         ]);
+
+        $this->analyticsService->record(AnalyticsEvent::COMMENT_CREATED, $user, 'problem', $problem->id);
+
+        return $comment;
     }
 
     public function update(ProblemComment $comment, User $user, string $body): ProblemComment
@@ -79,7 +88,11 @@ class ProblemCommentService
             throw new AuthorizationException('You can only delete your own comment.');
         }
 
+        $problemId = $comment->problem_id;
+
         $comment->delete();
+
+        $this->analyticsService->record(AnalyticsEvent::COMMENT_DELETED, $user, 'problem', $problemId);
     }
 
     public function updateStatus(ProblemComment $comment, string $status): ProblemComment
