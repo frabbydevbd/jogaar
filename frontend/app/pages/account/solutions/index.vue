@@ -25,7 +25,7 @@ const statusLabel = (status) => t(`solutions.statuses.${status}`)
     <ul v-else class="flex flex-col gap-3">
       <li v-for="solution in solutionsStore.myList" :key="solution.id">
         <NuxtLink
-          :to="`/account/solutions/${solution.id}`"
+          :to="$localePath(`/account/solutions/${solution.id}`)"
           class="block rounded-lg border border-gray-200 p-4 hover:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary"
         >
           <div class="flex items-center justify-between">

@@ -61,6 +61,17 @@ class NotificationResource extends JsonResource
      */
     protected function resolveLink(array $data): ?string
     {
+        // "A solution to your problem was published" opens the solution.
+        if (($data['event'] ?? null) === 'solution_for_problem' && filled($data['solution_slug'] ?? null)) {
+            return "/solutions/{$data['solution_slug']}";
+        }
+
+        // "Someone is building your problem" — the problem is published
+        // (commitments only exist on published problems).
+        if (($data['event'] ?? null) === 'builder_joined' && filled($data['problem_slug'] ?? null)) {
+            return "/problems/{$data['problem_slug']}";
+        }
+
         if (isset($data['problem_id'])) {
             return $data['status'] === 'published' && filled($data['problem_slug'] ?? null)
                 ? "/problems/{$data['problem_slug']}"

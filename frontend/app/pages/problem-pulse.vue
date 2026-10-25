@@ -1,8 +1,10 @@
 <script setup>
+import { canonicalPath } from '~/utils/seo'
 import ProblemCard from '~/modules/problems/components/ProblemCard.vue'
 import SolutionCard from '~/modules/solutions/components/SolutionCard.vue'
 import EmptyState from '~/components/ui/EmptyState.vue'
 import ShareButtons from '~/components/ui/ShareButtons.vue'
+import { shareLinkLabel } from '~/utils/shareCard'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -36,6 +38,18 @@ const statTiles = computed(() => [
 // challenge does).
 const cardImageUrl = computed(() => `${config.public.apiBase}/social-cards/problem-pulse`)
 
+// Content for the in-browser "Download Image" studio (ShareCardStudio).
+const shareCard = computed(() => ({
+  brand: t('nav.site_name'),
+  eyebrow: t('pulse.title'),
+  title: t('pulse.homepage_heading'),
+  subtitle: pulseStore.period?.label || '',
+  chips: [],
+  stats: statTiles.value.map((tile) => ({ value: tile.value, label: tile.label })),
+  cta: t('share.card.cta_pulse'),
+  linkLabel: shareLinkLabel(`${config.public.siteUrl}${route.path}`),
+}))
+
 useSeoMeta({
   title: t('pulse.title'),
   description: t('pulse.meta_description'),
@@ -51,7 +65,7 @@ useSeoMeta({
 })
 
 useHead({
-  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}${route.fullPath}` }],
+  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}${canonicalPath(route)}` }],
 })
 </script>
 
@@ -102,6 +116,7 @@ useHead({
           :title="t('pulse.title')"
           card-type="problem_pulse"
           :image-url="cardImageUrl"
+          :card="shareCard"
         />
       </div>
 

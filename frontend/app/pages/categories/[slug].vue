@@ -1,4 +1,5 @@
 <script setup>
+import { breadcrumbJsonLd, jsonLdScript, seoDescription } from '~/utils/seo'
 import Pagination from '~/components/ui/Pagination.vue'
 import ProblemCard from '~/modules/problems/components/ProblemCard.vue'
 import BackLink from '~/components/ui/BackLink.vue'
@@ -37,20 +38,36 @@ function displayDescription(item) {
   return locale.value === 'bn' ? item.description_bn || item.description : item.description
 }
 
+const localePath = useLocalePath()
+
+// "Healthcare" exists as both a category and an industry — the type in the
+// title keeps the two pages' titles distinct. The admin's own description
+// wins when there is one; otherwise a generated, page-specific one.
 useSeoMeta({
-  title: () => displayName(commonStore.currentCategory),
-  description: () => displayDescription(commonStore.currentCategory),
+  title: () => t('seo.category_title', { name: displayName(commonStore.currentCategory) }),
+  description: () => seoDescription(displayDescription(commonStore.currentCategory), t('seo.category_description', { name: displayName(commonStore.currentCategory) })),
 })
 
 useHead({
-  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}/categories/${route.params.slug}` }],
+  script: () => [
+    jsonLdScript('breadcrumbs', breadcrumbJsonLd(config.public.siteUrl, [
+      { name: t('nav.site_name'), path: localePath('/') },
+      { name: t('categories.list_title'), path: localePath('/categories') },
+      commonStore.currentCategory?.parent && { name: displayName(commonStore.currentCategory.parent), path: localePath(`/categories/${commonStore.currentCategory.parent.slug}`) },
+      { name: displayName(commonStore.currentCategory), path: route.path },
+    ])),
+  ],
+})
+
+useHead({
+  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}${route.path}` }],
 })
 </script>
 
 <template>
   <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
     <template v-if="commonStore.currentCategory">
-      <BackLink v-if="commonStore.currentCategory.parent" :to="`/categories/${commonStore.currentCategory.parent.slug}`">{{ displayName(commonStore.currentCategory.parent) }}</BackLink>
+      <BackLink v-if="commonStore.currentCategory.parent" :to="$localePath(`/categories/${commonStore.currentCategory.parent.slug}`)">{{ displayName(commonStore.currentCategory.parent) }}</BackLink>
 
       <h1 class="text-2xl font-semibold flex items-center gap-2">
         <span v-if="commonStore.currentCategory.icon">{{ commonStore.currentCategory.icon }}</span>
@@ -65,7 +82,7 @@ useHead({
         <NuxtLink
           v-for="child in commonStore.currentCategory.children"
           :key="child.id"
-          :to="`/categories/${child.slug}`"
+          :to="$localePath(`/categories/${child.slug}`)"
           class="rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-700 hover:bg-secondary/10 hover:text-secondary"
         >
           {{ displayName(child) }}

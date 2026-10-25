@@ -66,7 +66,9 @@ No background job, no queue — generation is synchronous and cheap enough not t
 
 `components/ui/ShareButtons.vue` — Facebook, LinkedIn, X, WhatsApp (plain platform share-intent URLs, opened in a popup window), Copy Link (Clipboard API), and the native Web Share API where `navigator.share` exists (covers Messenger and any other OS-level share target on mobile). **No dedicated Messenger button** — Facebook's Messenger share dialog requires a registered Facebook App ID, which this project doesn't have; building one would either silently fail or require new third-party app registration, neither of which fits "do not introduce ... unless absolutely necessary." No social login anywhere — every action here is a plain URL open or a clipboard write.
 
-A "Download Image" button appears wherever `imageUrl` is passed (all five card locations, since real generation exists for all five) — opens the same card URL with `?download=1`.
+A "Download Image" button appears wherever `imageUrl` or `card` is passed (all five card locations).
+
+**Download Image studio (2026-10-25, user request).** When the parent passes a `card` object (`{brand, eyebrow, title, subtitle, chips[], stats[{value,label}] (≤4), cta, linkLabel (site base URL only, e.g. `jogaar.bd`)}` — all five locations now do), "Download Image" opens `components/ui/ShareCardStudio.vue` instead of the backend PNG: a live 1080×1080 preview plus a theme picker (Jogaar, Cream, Navy, Peach, Sky, Night), an optional photo and an optional name; every change redraws immediately, and Download/Share export exactly the preview. Drawing is client-side Canvas 2D in `utils/shareCard.js` — which is also what makes Bangla render correctly (GD can't shape Bangla). Noto Sans Bengali comes from the site-wide Google Fonts stylesheet (`nuxt.config.js`; the whole site uses it for Bangla since 2026-10-25), and the studio waits for it via `loadShareCardFonts()`. The photo is read from a local file and never uploaded; theme + name are remembered per device in `localStorage` (`jb.share-card-prefs`), the photo is not. "Share image" (Web Share with files) appears where the browser supports it. A download still records `card_downloaded`. The backend PNG remains the `og:image`/Twitter image and the fallback when no `card` is passed.
 
 ## 9. Analytics
 
@@ -85,4 +87,4 @@ Two new events on the existing `analytics_events` table: `social_share_clicked` 
 
 ## 12. Explicitly NOT Implemented
 
-Per the task's own strict scope: social login, social comments, a user-facing custom card editor (Canva-style), a follower system, viral/share-count ranking, a referral system, a reward system, a leaderboard, a new analytics architecture (the existing one was extended by exactly two event names), a new CMS, and a Messenger share button requiring a Facebook App ID this project doesn't have.
+Per the task's own strict scope: social login, social comments, a free-form, Canva-style card editor (the 2026-10-25 studio in §8 is deliberately limited to theme/photo/name — no layout, text or element editing), a follower system, viral/share-count ranking, a referral system, a reward system, a leaderboard, a new analytics architecture (the existing one was extended by exactly two event names), a new CMS, and a Messenger share button requiring a Facebook App ID this project doesn't have.

@@ -39,7 +39,7 @@
 body {
   color-scheme: light;
   color: var(--color-secondary);
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Bengali', system-ui, sans-serif;
   background: #f6f6fa;
 }
 

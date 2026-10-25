@@ -4,6 +4,8 @@ import SolutionFeedbackList from '~/modules/solutions/components/SolutionFeedbac
 import SolutionSignalButtons from '~/modules/solutions/components/SolutionSignalButtons.vue'
 import BackLink from '~/components/ui/BackLink.vue'
 import ShareButtons from '~/components/ui/ShareButtons.vue'
+import { shareLinkLabel } from '~/utils/shareCard'
+import { breadcrumbJsonLd, jsonLdScript, seoDescription } from '~/utils/seo'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -28,20 +30,44 @@ const publishedDate = computed(() => {
   })
 })
 
-const shareUrl = computed(() => `${config.public.siteUrl}/solutions/${route.params.slug}`)
+const shareUrl = computed(() => `${config.public.siteUrl}${route.path}`)
 const cardImageUrl = computed(() => `${config.public.apiBase}/social-cards/solution/${route.params.slug}`)
+
+// Content for the in-browser "Download Image" studio (ShareCardStudio).
+const shareCard = computed(() => {
+  const s = solutionsStore.current
+  if (!s) return null
+  const signals = s.signal_summary || {}
+  return {
+    brand: t('nav.site_name'),
+    eyebrow: t('share.card.solution_eyebrow'),
+    title: displayTitle.value || '',
+    subtitle: displayDescription.value,
+    chips: [],
+    stats: [
+      { value: signals.interested ?? 0, label: t('solutions.signals.interested') },
+      { value: signals.would_use ?? 0, label: t('solutions.signals.would_use') },
+      { value: signals.would_pay ?? 0, label: t('solutions.signals.would_pay') },
+    ],
+    cta: t('share.card.cta_solution'),
+    linkLabel: shareLinkLabel(shareUrl.value),
+  }
+})
+
+const localePath = useLocalePath()
+const metaDescription = computed(() => seoDescription(displayDescription.value, t('home.hero_subtitle')))
 
 useSeoMeta({
   title: () => displayTitle.value,
-  description: () => displayDescription.value,
+  description: () => metaDescription.value,
   ogTitle: () => displayTitle.value,
-  ogDescription: () => displayDescription.value,
+  ogDescription: () => metaDescription.value,
   ogImage: () => cardImageUrl.value,
   ogType: 'article',
   ogUrl: () => shareUrl.value,
   twitterCard: 'summary_large_image',
   twitterTitle: () => displayTitle.value,
-  twitterDescription: () => displayDescription.value,
+  twitterDescription: () => metaDescription.value,
   twitterImage: () => cardImageUrl.value,
 })
 
@@ -49,13 +75,20 @@ useSeoMeta({
 // convention as /problems/{slug}'s own canonical, docs/PROBLEM_DISCOVERY_DESIGN.md §13).
 useHead({
   link: [{ rel: 'canonical', href: () => shareUrl.value }],
+  script: () => [
+    jsonLdScript('breadcrumbs', breadcrumbJsonLd(config.public.siteUrl, [
+      { name: t('nav.site_name'), path: localePath('/') },
+      { name: t('solutions.list_title'), path: localePath('/solutions') },
+      { name: displayTitle.value, path: route.path },
+    ])),
+  ],
 })
 </script>
 
 <template>
   <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
     <template v-if="solutionsStore.current">
-      <BackLink :to="`/problems/${solutionsStore.current.problem.slug}`">{{ t('solutions.back_to_problem') }}</BackLink>
+      <BackLink :to="$localePath(`/problems/${solutionsStore.current.problem.slug}`)">{{ t('solutions.back_to_problem') }}</BackLink>
 
       <!-- Same left-main/right-sidebar split as the problem detail page:
            the solution's own story (title, description, feedback) reads
@@ -103,6 +136,7 @@ useHead({
                 entity-type="solution"
                 :entity-id="solutionsStore.current.id"
                 :image-url="cardImageUrl"
+                :card="shareCard"
               />
             </div>
           </div>
@@ -118,7 +152,7 @@ useHead({
         <div v-reveal-stagger class="flex flex-col gap-5">
           <div class="rounded-2xl border border-[#E7E6F0] bg-white p-5">
             <h2 class="mb-1.5 text-sm font-bold text-secondary">{{ t('solutions.related_problem') }}</h2>
-            <NuxtLink :to="`/problems/${solutionsStore.current.problem.slug}`" class="text-sm text-secondary hover:underline">
+            <NuxtLink :to="$localePath(`/problems/${solutionsStore.current.problem.slug}`)" class="text-sm text-secondary hover:underline">
               {{ solutionsStore.current.problem.title }}
             </NuxtLink>
           </div>

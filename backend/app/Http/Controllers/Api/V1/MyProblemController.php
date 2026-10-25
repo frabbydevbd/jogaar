@@ -53,9 +53,11 @@ class MyProblemController extends Controller
             return ApiResponse::error('Problem not found.', [], 404);
         }
 
-        $updated = $this->problemService->updateOwn($problem, $request->validated());
+        $this->problemService->updateOwn($problem, $request->validated());
 
-        return ApiResponse::success(new OwnProblemResource($updated), 'Problem updated successfully.');
+        // Re-read with relations — updateOwn() returns a bare fresh() model,
+        // which would drop category/location/evidence from the response.
+        return ApiResponse::success(new OwnProblemResource($this->problemService->findOwnById($request->user(), $id)), 'Problem updated successfully.');
     }
 
     public function destroy(Request $request, int $id): JsonResponse

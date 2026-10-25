@@ -59,7 +59,7 @@ async function toggle() {
 
     <p v-if="authRequired" class="mt-2 text-sm text-red-600" role="alert">
       {{ t('problems.builder.login_required') }}
-      <NuxtLink :to="loginLink" class="underline">{{ t('auth.login_link') }}</NuxtLink>
+      <NuxtLink :to="$localePath(loginLink)" class="underline">{{ t('auth.login_link') }}</NuxtLink>
     </p>
     <p v-else-if="problemsStore.errors.commitToBuild.problem_id" class="mt-2 text-sm text-red-600" role="alert">
       {{ problemsStore.errors.commitToBuild.problem_id[0] }}

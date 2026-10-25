@@ -43,6 +43,7 @@ export const useAuthStore = defineStore('auth', {
       if (result.success) {
         this.user = result.data
         this.loaded = true
+        useTracking().trackEvent('login', { method: 'email' })
       } else {
         this.errors = result.errors
       }
@@ -68,6 +69,33 @@ export const useAuthStore = defineStore('auth', {
       if (result.success) {
         this.user = result.data
         this.loaded = true
+        useTracking().trackEvent('sign_up', { method: 'email' })
+      } else {
+        this.errors = result.errors
+      }
+
+      return result
+    },
+
+    /**
+     * "Sign in with Google" — `credential` is the ID token the Google button
+     * hands back. The backend verifies it and logs in (or creates) the
+     * account through the same session flow as login(); `meta.created`
+     * tells a brand-new account apart for analytics.
+     */
+    async loginWithGoogle(credential) {
+      this.loading = true
+      this.errors = {}
+
+      const { request } = useApi()
+      const result = await request({ url: '/auth/google', method: 'POST', data: { credential } })
+
+      this.loading = false
+
+      if (result.success) {
+        this.user = result.data
+        this.loaded = true
+        useTracking().trackEvent(result.meta?.created ? 'sign_up' : 'login', { method: 'google' })
       } else {
         this.errors = result.errors
       }

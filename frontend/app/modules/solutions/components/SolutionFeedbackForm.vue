@@ -120,7 +120,7 @@ async function remove() {
 
       <p v-else-if="authRequired" class="mt-2 text-sm text-red-600" role="alert">
         {{ t('solutions.feedback.login_required') }}
-        <NuxtLink :to="loginLink" class="underline">{{ t('auth.login_link') }}</NuxtLink>
+        <NuxtLink :to="$localePath(loginLink)" class="underline">{{ t('auth.login_link') }}</NuxtLink>
       </p>
     </details>
   </section>

@@ -51,6 +51,18 @@ A Problem's slug is only assigned once it's published (`ProblemService::ensureSl
 - No mass-assignment surface: `toDatabase()` on each Notification class builds a fixed array from the Problem/Solution model's own attributes, never from request input.
 - No private data leak: `data` only ever contains a status string and a problem/solution's public id/slug/title — never another user's email, the notifiable's own id/type, or any moderation-only field.
 
+## 3a. Owner-facing triggers + e-mail (2026-10-25)
+
+So a submitter actually hears back (the main reason they'd return), two triggers to the **problem's owner** were added, and e-mail joined the database channel for the outcomes people wait on. Users have no stored language, so every e-mail is bilingual (Bangla first, then English; `Notifications\Concerns\BilingualMail`), with links built from `config('app.frontend_url')`.
+
+| Notification | When | `event` / `status` | Channels | Link |
+|---|---|---|---|---|
+| `ProblemStatusChanged` | as before | `problem_status_changed` / the status | database; **+ mail when `published` or `rejected`** (not `pending_review` — the owner just submitted it — nor `archived`) | as before |
+| `BuilderJoinedProblem` (new) | someone else commits "I'm building this" (`ProblemBuilderService::create()`; not when the owner commits to their own problem) | `builder_joined` / `new` | database + mail | `/problems/{slug}` |
+| `SolutionPublishedForProblem` (new) | a solution to their problem is published (`SolutionService::publish()`; not when they wrote the solution themselves) | `solution_for_problem` / `published` | database + mail | `/solutions/{slug}` |
+
+All three are sent through `App\Support\SafeNotifier::send()`: the database notification is always stored, and the mail channel is attempted separately — a mail failure (SMTP down, bad credentials) is `report()`ed to the log and never fails the action that triggered it (e.g. an admin's Publish). Sent synchronously; there is still no queue worker. Mail uses the existing `MAIL_*` setup (the same one password reset needs) — no new service or cost. Frontend messages live under `notifications.messages.{event}.{status}`; the submit page tells the submitter they'll hear back (step 4 + success text).
+
 ## 7. Explicitly Deferred (not built this phase)
 
-Email/push/browser/SMS notifications, notification preferences/settings, comment notifications, builder notifications, validation notifications, solution feedback notifications, digest notifications, notification analytics, any additional trigger beyond the two approved above (e.g. comment replies, builder commitments, evidence status). All of these are future phases, not decided here.
+Push/browser/SMS notifications, e-mail beyond the three cases in §3a, notification preferences/settings (including an e-mail opt-out), comment notifications, validation notifications, solution feedback notifications, digest notifications, notification analytics, any additional trigger beyond the two approved above (e.g. comment replies, builder commitments, evidence status). All of these are future phases, not decided here.

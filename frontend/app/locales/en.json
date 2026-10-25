@@ -36,11 +36,11 @@
     "pagination_page_of": "Page {current} of {last}",
     "none_found": "No problems found.",
     "not_found": "Problem not found.",
-    "submit_button": "Submit a Problem",
+    "submit_button": "Submit Problem",
     "submit_title": "Submit a Problem",
-    "submit_hint": "Describe the problem in your own words — you can refine the details later, before it's reviewed.",
+    "submit_hint": "Tell us about a real problem you or people around you face. It only takes a minute — write in Bangla or English, whichever is easier.",
     "submit_label": "What's the problem?",
-    "submit_placeholder": "Describe what's going wrong, in as much detail as you can...",
+    "submit_placeholder": "What goes wrong, who it affects, how often it happens, and how you deal with it today...",
     "submitting": "Submitting…",
     "workaround_label": "Current workaround",
     "evidence_label": "Evidence",
@@ -70,7 +70,7 @@
     },
     "my_problems_title": "My Submitted Problems",
     "none_submitted": "You haven't submitted any problems yet.",
-    "untitled": "Untitled (processing…)",
+    "untitled": "Untitled",
     "back_to_my_problems": "Back to my problems",
     "raw_submission_label": "What you originally wrote",
     "rejection_reason_label": "Rejection reason",
@@ -120,7 +120,38 @@
       "delete_button": "Delete",
       "save_button": "Save",
       "cancel_button": "Cancel"
-    }
+    },
+    "submit_step_1": "Describe the problem",
+    "submit_step_2": "Our team reviews it",
+    "submit_step_3": "It goes public for validation",
+    "submit_title_label": "Give it a short title",
+    "submit_title_placeholder": "e.g. Shop stock runs out without warning",
+    "submit_title_hint": "One line that sums up the problem.",
+    "submit_description_hint": "More detail helps builders understand it.",
+    "submit_chars_needed": "{count} more characters",
+    "location_label": "Location",
+    "optional": "optional",
+    "not_sure": "Not sure",
+    "anywhere_in_bd": "Anywhere in Bangladesh",
+    "submit_guest_note": "You'll be asked to log in or create a free account when you submit. What you've written is saved on this device, so you won't lose it.",
+    "submit_login_button": "Log in & Submit",
+    "submit_review_note": "Reviewed by our team before it goes public.",
+    "submit_draft_restored": "We restored what you wrote earlier.",
+    "submit_draft_discard": "Start over",
+    "submit_success_title": "Thanks — your problem was submitted!",
+    "submit_success_body": "Our team will review it shortly. We'll let you know — here and by email — when it's published, when a builder starts working on it, and when a solution is published. Adding a screenshot, link or an example (optional) makes it more convincing.",
+    "submit_success_add_evidence": "Add evidence",
+    "submit_success_another": "Submit another",
+    "submit_success_browse": "Browse problems",
+    "category_none": "Not sure",
+    "draft_legacy_note": "This problem was saved as a draft and has not been sent for review yet.",
+    "other_option": "Others",
+    "other_category_label": "Your category",
+    "other_category_placeholder": "Type the category, e.g. Fisheries",
+    "other_location_label": "Your area",
+    "other_location_placeholder": "Type your area, e.g. Teknaf, Cox's Bazar",
+    "suggested_pending": "Suggested: “{name}” — waiting for review",
+    "submit_step_4": "You hear back when it gets solved"
   },
   "solutions": {
     "list_title": "Solutions",
@@ -218,6 +249,8 @@
   },
   "auth": {
     "login_title": "Log In",
+    "or_divider": "or",
+    "google_failed": "Couldn't sign in with Google. Please try again.",
     "register_title": "Create an Account",
     "name_label": "Name",
     "email_label": "Email",
@@ -357,7 +390,39 @@
     "copy_link": "Copy Link",
     "copied": "Copied!",
     "more": "More",
-    "download_image": "Download Image"
+    "download_image": "Download Image",
+    "studio": {
+      "title": "Customize & download",
+      "theme": "Theme",
+      "themes": {
+        "jogaar": "Jogaar",
+        "cream": "Cream",
+        "navy": "Navy",
+        "peach": "Peach",
+        "sky": "Sky",
+        "night": "Night"
+      },
+      "add_photo": "Add your photo",
+      "change_photo": "Change photo",
+      "remove_photo": "Remove",
+      "photo_private": "Your photo stays on this device — it is never uploaded.",
+      "name_placeholder": "Your name (optional)",
+      "shared_by": "Shared by",
+      "share_image": "Share image",
+      "preparing": "Loading fonts…"
+    },
+    "card": {
+      "problem_eyebrow": "Problem",
+      "solution_eyebrow": "Solution",
+      "cta_problem": "Do you face this too? Say so on Jogaar.",
+      "cta_solution": "See how it solves a real problem.",
+      "cta_pulse": "Real problems. Proven demand.",
+      "stat_have_problem": "have this problem",
+      "stat_need_solution": "need a solution",
+      "stat_would_pay": "would pay",
+      "stat_builders": "building it",
+      "stat_solutions": "solutions"
+    }
   },
   "can_you_solve": {
     "eyebrow": "Can You Solve This?",
@@ -444,13 +509,76 @@
         "published": "Your solution \"{title}\" has been published.",
         "rejected": "Your solution \"{title}\" was rejected.",
         "archived": "Your solution \"{title}\" has been archived."
+      },
+      "builder_joined": {
+        "new": "Someone started building a solution to your problem \"{title}\"."
+      },
+      "solution_for_problem": {
+        "published": "A solution to your problem \"{title}\" was published — take a look!"
       }
     }
   },
   "footer": {
     "product": "Product",
+    "tagline": "A Bangladesh-focused place to surface real everyday problems, validate the demand, and find the builders who solve them.",
     "company": "Company",
     "legal": "Legal",
     "copyright": "© 2026 Jogaar Bangladesh. All rights reserved."
+  },
+  "errors": {
+    "label": "Error {code}",
+    "home": "Go to homepage",
+    "back": "Go back",
+    "retry": "Try again",
+    "login": "Log in",
+    "search_placeholder": "Search problems, categories, places…",
+    "search_button": "Search",
+    "jump_to": "Or jump to",
+    "not_found": {
+      "title": "This page went missing.",
+      "text": "The link may be broken, or the page was moved or removed. Let's get you back to the real problems."
+    },
+    "unauthorized": {
+      "title": "Please log in first.",
+      "text": "You need to be logged in to see this page."
+    },
+    "forbidden": {
+      "title": "This area is off-limits.",
+      "text": "Your account doesn't have access to this page."
+    },
+    "too_many": {
+      "title": "Whoa, slow down a little.",
+      "text": "Too many requests in a short time. Wait a minute, then try again."
+    },
+    "server": {
+      "title": "Something broke on our side.",
+      "text": "It's not you, it's us. Please try again in a moment."
+    },
+    "unavailable": {
+      "title": "We'll be right back.",
+      "text": "Jogaar is down for a short bit of maintenance. Please check back in a few minutes."
+    },
+    "generic": {
+      "title": "Something went wrong.",
+      "text": "An unexpected error happened. Please try again."
+    }
+  },
+  "seo": {
+    "problems_description": "Browse real everyday problems people face across Bangladesh — filter by category, industry and location, and see which ones people would pay to solve.",
+    "solutions_description": "Solutions builders are shipping for real problems in Bangladesh — see what each one solves and how people respond to it.",
+    "categories_description": "Explore problems by category — from e-commerce to healthcare and transport — and find where demand is strongest in Bangladesh.",
+    "builders_description": "Builders on Jogaar Bangladesh who have publicly committed to solving real, validated problems.",
+    "faq_description": "Answers to common questions about Jogaar Bangladesh — submitting a problem, community validation, and building solutions.",
+    "category_title": "{name} problems",
+    "industry_title": "{name} industry problems",
+    "location_title": "Problems in {name} {type}",
+    "category_description": "Real everyday problems in {name} across Bangladesh — see what people struggle with, how many share it, and who is building solutions.",
+    "industry_description": "Real problems in the {name} industry in Bangladesh — validated by the people who face them, with builders working on solutions.",
+    "location_description": "Real problems people face in {name} {type} — validated by the community, with builders working on solutions.",
+    "location_types": {
+      "division": "Division",
+      "district": "District",
+      "upazila": "Upazila"
+    }
   }
 }

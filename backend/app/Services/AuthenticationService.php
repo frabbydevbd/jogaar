@@ -8,12 +8,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 use function Illuminate\Support\defer;
 
 class AuthenticationService
 {
+    public function __construct(
+        protected GoogleIdTokenVerifier $googleVerifier,
+        protected SiteSettingService $siteSettingService,
+    ) {}
+
     /**
      * Create a new user and start an authenticated session for them.
      */
@@ -58,6 +64,78 @@ class AuthenticationService
         $request->session()->regenerate();
 
         return Auth::user();
+    }
+
+    /**
+     * "Sign in with Google": verify the ID token, then log in the matching
+     * account — or create one — through the same session flow as login().
+     *
+     * Matching order: the Google account's `sub` first (stable even if the
+     * Google email changes), then the email address, which links an
+     * existing email/password account to Google on first use. Linking by
+     * email is safe because the verifier only accepts Google-verified
+     * emails. A new account gets a random password; the user can set a
+     * real one later through "Forgot password".
+     *
+     * Inactive accounts are refused, same as login().
+     *
+     * @return array{0: User, 1: bool} the user, and whether it was just created
+     */
+    public function loginWithGoogle(string $credential, Request $request): array
+    {
+        $clientId = $this->siteSettingService->all()['google_client_id'] ?? null;
+
+        if (blank($clientId)) {
+            throw ValidationException::withMessages([
+                'credential' => ['Google sign-in is not enabled.'],
+            ]);
+        }
+
+        $google = $this->googleVerifier->verify($credential, $clientId);
+
+        if (! $google) {
+            throw ValidationException::withMessages([
+                'credential' => ['Google sign-in failed. Please try again.'],
+            ]);
+        }
+
+        $user = User::query()->where('google_id', $google['sub'])->first()
+            ?? User::query()->where('email', $google['email'])->first();
+        $created = false;
+
+        if ($user && $user->google_id !== null && $user->google_id !== $google['sub']) {
+            // The email belongs to an account already linked to a different
+            // Google account — never silently re-link it.
+            throw ValidationException::withMessages([
+                'credential' => ['This email is linked to a different Google account.'],
+            ]);
+        }
+
+        if ($user && ! $user->isActive()) {
+            throw ValidationException::withMessages([
+                'credential' => ['This account has been deactivated.'],
+            ]);
+        }
+
+        if ($user) {
+            if ($user->google_id === null) {
+                $user->forceFill(['google_id' => $google['sub']])->save();
+            }
+        } else {
+            $user = User::create([
+                'name' => Str::limit($google['name'] ?? Str::before($google['email'], '@'), 255, ''),
+                'email' => $google['email'],
+                'password' => Hash::make(Str::random(64)),
+                'role' => User::ROLE_USER,
+            ]);
+            $user->forceFill(['google_id' => $google['sub']])->save();
+            $created = true;
+        }
+
+        Auth::login($user, true);
+        $request->session()->regenerate();
+
+        return [$user, $created];
     }
 
     /**

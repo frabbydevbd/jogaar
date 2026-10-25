@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Fillable([
     'user_id', 'raw_submission', 'title', 'title_bn', 'slug',
     'description', 'description_bn', 'category_id', 'industry_id', 'location_id',
+    'suggested_category', 'suggested_location',
     'frequency', 'severity', 'current_workaround', 'current_workaround_bn',
     'affected_people_count', 'status', 'rejection_reason', 'admin_notes',
     'reviewed_by', 'reviewed_at', 'published_at', 'is_featured', 'duplicate_of_id',

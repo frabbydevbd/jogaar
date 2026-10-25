@@ -37,7 +37,7 @@ const publishedDate = computed(() => {
 
 <template>
   <NuxtLink
-    :to="`/solutions/${solution.slug}`"
+    :to="$localePath(`/solutions/${solution.slug}`)"
     class="block rounded-[20px] border border-[#E7E6F0] bg-white p-[26px] transition-transform duration-200 hover:-translate-y-1.5 hover:border-[#D9D7E6] hover:shadow-[0_28px_52px_-28px_rgba(19,78,108,0.22)] focus:outline-none focus:ring-2 focus:ring-secondary"
   >
     <span class="inline-flex w-fit rounded-full bg-secondary/8 px-3 py-[5px] text-[11.5px] font-bold tracking-wide text-secondary">{{ t('solutions.section_title') }}</span>

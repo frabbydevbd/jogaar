@@ -1,4 +1,5 @@
 <script setup>
+import { canonicalPath, seoDescription } from '~/utils/seo'
 const props = defineProps({
   slug: { type: String, required: true },
 })
@@ -17,13 +18,21 @@ if (!result.success) {
 const displayTitle = computed(() => (locale.value === 'bn' ? cmsStore.currentPage?.title_bn || cmsStore.currentPage?.title : cmsStore.currentPage?.title))
 const displayBody = computed(() => (locale.value === 'bn' ? cmsStore.currentPage?.body_bn || cmsStore.currentPage?.body : cmsStore.currentPage?.body))
 
+// meta_title/meta_description are English-only admin fields, so the Bangla
+// page uses its own Bangla title and the opening of its Bangla body text.
+const isBn = computed(() => locale.value === 'bn')
+const plainText = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ')
+
 useSeoMeta({
-  title: () => cmsStore.currentPage?.meta_title || displayTitle.value,
-  description: () => cmsStore.currentPage?.meta_description,
+  title: () => (isBn.value ? displayTitle.value : cmsStore.currentPage?.meta_title || displayTitle.value),
+  description: () => seoDescription(
+    isBn.value ? plainText(displayBody.value) : cmsStore.currentPage?.meta_description || plainText(displayBody.value),
+    t('home.hero_subtitle'),
+  ),
 })
 
 useHead({
-  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}${route.fullPath}` }],
+  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}${canonicalPath(route)}` }],
 })
 </script>
 

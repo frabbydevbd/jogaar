@@ -1,4 +1,5 @@
 <script setup>
+import { breadcrumbJsonLd, jsonLdScript, seoDescription } from '~/utils/seo'
 import Pagination from '~/components/ui/Pagination.vue'
 import ProblemCard from '~/modules/problems/components/ProblemCard.vue'
 
@@ -33,13 +34,27 @@ function displayDescription(item) {
   return locale.value === 'bn' ? item.description_bn || item.description : item.description
 }
 
+const localePath = useLocalePath()
+
+// "Healthcare" exists as both a category and an industry — the type in the
+// title keeps the two pages' titles distinct. The admin's own description
+// wins when there is one; otherwise a generated, page-specific one.
 useSeoMeta({
-  title: () => displayName(commonStore.currentIndustry),
-  description: () => displayDescription(commonStore.currentIndustry),
+  title: () => t('seo.industry_title', { name: displayName(commonStore.currentIndustry) }),
+  description: () => seoDescription(displayDescription(commonStore.currentIndustry), t('seo.industry_description', { name: displayName(commonStore.currentIndustry) })),
 })
 
 useHead({
-  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}/industries/${route.params.slug}` }],
+  script: () => [
+    jsonLdScript('breadcrumbs', breadcrumbJsonLd(config.public.siteUrl, [
+      { name: t('nav.site_name'), path: localePath('/') },
+      { name: displayName(commonStore.currentIndustry), path: route.path },
+    ])),
+  ],
+})
+
+useHead({
+  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}${route.path}` }],
 })
 </script>
 

@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\ProblemPulseController;
 use App\Http\Controllers\Api\V1\ProblemValidationController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SitemapController;
+use App\Http\Controllers\Api\V1\SiteSettingController;
 use App\Http\Controllers\Api\V1\SocialCardController;
 use App\Http\Controllers\Api\V1\SolutionController;
 use App\Http\Controllers\Api\V1\SolutionFeedbackController;
@@ -39,6 +40,8 @@ use Illuminate\Support\Facades\Route;
 // Brute-force protection — see docs/API_DOCUMENTATION.md §11.
 Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
+// "Sign in with Google" — verifies a Google ID token, see AuthenticationService::loginWithGoogle().
+Route::post('/auth/google', [AuthController::class, 'google'])->middleware('throttle:6,1');
 Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:6,1');
 Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:6,1');
 
@@ -95,6 +98,10 @@ Route::get('/search', [SearchController::class, 'search']);
 // Slug + updated_at of every public record — consumed by the Nuxt
 // /sitemap.xml route, see SitemapService and docs/FRONTEND_ROUTES.md §5.
 Route::get('/sitemap', [SitemapController::class, 'index']);
+
+// SEO defaults + GA4/GTM/Meta Pixel IDs rendered into every page's <head>
+// — see docs/SEO_AND_TRACKING_DESIGN.md. Admin-managed, nothing secret.
+Route::get('/site-settings', [SiteSettingController::class, 'index']);
 
 // Public "what's happening right now" snapshot — observational, not a
 // ranking system. See docs/PROBLEM_PULSE_DESIGN.md.

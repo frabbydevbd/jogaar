@@ -107,7 +107,14 @@ onMounted(() => {
           </td>
           <td class="py-2 pr-2">{{ problem.user?.name || '—' }}</td>
           <td class="py-2 pr-2">{{ problem.status }}</td>
-          <td class="py-2 pr-2">{{ problem.category?.name || '—' }}</td>
+          <td class="py-2 pr-2">
+            {{ problem.category?.name || '—' }}
+            <span
+              v-if="problem.suggested_category || problem.suggested_location"
+              class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+              title="Submitter typed their own category/location — review it on the detail page"
+            >suggestion</span>
+          </td>
           <td class="py-2 pr-2">{{ new Date(problem.created_at).toLocaleDateString() }}</td>
         </tr>
       </tbody>

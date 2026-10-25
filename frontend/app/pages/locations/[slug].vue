@@ -1,4 +1,5 @@
 <script setup>
+import { breadcrumbJsonLd, jsonLdScript } from '~/utils/seo'
 import Pagination from '~/components/ui/Pagination.vue'
 import ProblemCard from '~/modules/problems/components/ProblemCard.vue'
 import BackLink from '~/components/ui/BackLink.vue'
@@ -33,19 +34,36 @@ function displayName(item) {
   return locale.value === 'bn' ? item.name_bn || item.name : item.name
 }
 
+const localePath = useLocalePath()
+
+// "Dhaka" is both a division and a district — the type in the title and
+// description keeps every location page distinct.
+const locationType = computed(() => t(`seo.location_types.${commonStore.currentLocation?.type}`))
+
 useSeoMeta({
-  title: () => displayName(commonStore.currentLocation),
+  title: () => t('seo.location_title', { name: displayName(commonStore.currentLocation), type: locationType.value }),
+  description: () => t('seo.location_description', { name: displayName(commonStore.currentLocation), type: locationType.value }),
 })
 
 useHead({
-  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}/locations/${route.params.slug}` }],
+  script: () => [
+    jsonLdScript('breadcrumbs', breadcrumbJsonLd(config.public.siteUrl, [
+      { name: t('nav.site_name'), path: localePath('/') },
+      commonStore.currentLocation?.parent && { name: displayName(commonStore.currentLocation.parent), path: localePath(`/locations/${commonStore.currentLocation.parent.slug}`) },
+      { name: displayName(commonStore.currentLocation), path: route.path },
+    ])),
+  ],
+})
+
+useHead({
+  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}${route.path}` }],
 })
 </script>
 
 <template>
   <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
     <template v-if="commonStore.currentLocation">
-      <BackLink v-if="commonStore.currentLocation.parent" :to="`/locations/${commonStore.currentLocation.parent.slug}`">{{ displayName(commonStore.currentLocation.parent) }}</BackLink>
+      <BackLink v-if="commonStore.currentLocation.parent" :to="$localePath(`/locations/${commonStore.currentLocation.parent.slug}`)">{{ displayName(commonStore.currentLocation.parent) }}</BackLink>
 
       <h1 class="text-2xl font-semibold">{{ displayName(commonStore.currentLocation) }}</h1>
 

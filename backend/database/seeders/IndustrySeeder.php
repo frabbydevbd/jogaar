@@ -12,25 +12,41 @@ use Illuminate\Support\Str;
  */
 class IndustrySeeder extends Seeder
 {
+    /** @var array<string, string> name => bn (slugs unchanged) */
+    protected const INDUSTRIES = [
+        'Retail & E-commerce' => 'খুচরা ব্যবসা ও ই-কমার্স',
+        'Healthcare' => 'স্বাস্থ্যসেবা',
+        'Agriculture' => 'কৃষি',
+        'Transportation & Logistics' => 'পরিবহন ও লজিস্টিকস',
+        'Education' => 'শিক্ষা',
+        'Financial Services' => 'আর্থিক সেবা',
+    ];
+
+    /**
+     * Safe to re-run: matched by slug, only missing rows are created, and
+     * `name_bn` is filled in only where it was never translated.
+     */
     public function run(): void
     {
-        $industries = [
-            'Retail & E-commerce',
-            'Healthcare',
-            'Agriculture',
-            'Transportation & Logistics',
-            'Education',
-            'Financial Services',
-        ];
+        $index = 0;
 
-        foreach ($industries as $index => $name) {
-            Industry::create([
-                'name' => $name,
-                'name_bn' => $name,
-                'slug' => Str::slug($name),
-                'status' => Industry::STATUS_ACTIVE,
-                'sort_order' => $index,
-            ]);
+        foreach (self::INDUSTRIES as $name => $nameBn) {
+            $slug = Str::slug($name);
+            $industry = Industry::where('slug', $slug)->first();
+
+            if (! $industry) {
+                Industry::create([
+                    'name' => $name,
+                    'name_bn' => $nameBn,
+                    'slug' => $slug,
+                    'status' => Industry::STATUS_ACTIVE,
+                    'sort_order' => $index,
+                ]);
+            } elseif ($industry->name_bn === null || $industry->name_bn === '' || $industry->name_bn === $industry->name) {
+                $industry->update(['name_bn' => $nameBn]);
+            }
+
+            $index++;
         }
     }
 }

@@ -15,6 +15,7 @@ const route = useRoute()
 const authStore = useAuthStore()
 const solutionsStore = useSolutionsStore()
 const router = useRouter()
+const localePath = useLocalePath()
 
 const props = defineProps({
   problem: { type: Object, required: true },
@@ -45,7 +46,7 @@ function closeForm() {
 
 async function submit() {
   const result = await solutionsStore.createSolution(props.problem.id, { ...form })
-  if (result.success) router.push(`/account/solutions/${result.data.id}`)
+  if (result.success) router.push(localePath(`/account/solutions/${result.data.id}`))
 }
 </script>
 
@@ -71,7 +72,7 @@ async function submit() {
 
       <p v-if="authRequired" class="mt-2 text-sm text-red-600" role="alert">
         {{ t('solutions.login_required') }}
-        <NuxtLink :to="loginLink" class="underline">{{ t('auth.login_link') }}</NuxtLink>
+        <NuxtLink :to="$localePath(loginLink)" class="underline">{{ t('auth.login_link') }}</NuxtLink>
       </p>
     </div>
 

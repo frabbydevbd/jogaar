@@ -8,6 +8,8 @@ export default defineNuxtRouteMiddleware((to) => {
   const authStore = useAuthStore()
 
   if (!authStore.isAuthenticated) {
-    return navigateTo({ path: '/login', query: { redirect: to.fullPath } })
+    // Stay in the language of the page being visited (/en/... → /en/login).
+    const locale = String(to.name ?? '').endsWith('___en') ? 'en' : 'bn'
+    return navigateTo(useLocalePath()({ path: '/login', query: { redirect: to.fullPath } }, locale))
   }
 })

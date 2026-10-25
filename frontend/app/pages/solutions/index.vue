@@ -1,4 +1,5 @@
 <script setup>
+import { canonicalPath } from '~/utils/seo'
 import Pagination from '~/components/ui/Pagination.vue'
 import SolutionCard from '~/modules/solutions/components/SolutionCard.vue'
 import EmptyState from '~/components/ui/EmptyState.vue'
@@ -69,17 +70,19 @@ const upazilas = computed(() => commonStore.locations.filter((l) => l.type === '
 
 useSeoMeta({
   title: t('solutions.list_title'),
+  description: t('seo.solutions_description'),
 })
 
 // Self-referencing canonical — every filter/page combination canonicalizes
 // to itself, same convention as pages/problems/index.vue.
 useHead({
-  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}${route.fullPath}` }],
+  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}${canonicalPath(route, ['search', 'category_id', 'industry_id', 'location_id', 'sort', 'direction', 'page'])}` }],
 })
 </script>
 
 <template>
   <div class="mx-auto max-w-[1180px] px-8 py-16">
+    <h1 class="sr-only">{{ t('solutions.list_title') }}</h1>
     <div class="flex flex-wrap justify-center gap-2 mb-6">
       <label class="sr-only" for="solution-search">{{ t('solutions.search_label') }}</label>
       <input
@@ -98,7 +101,7 @@ useHead({
         @change="applyFilters"
       >
         <option value="">{{ t('solutions.all_categories') }}</option>
-        <option v-for="category in commonStore.categories" :key="category.id" :value="category.id">{{ category.name }}</option>
+        <option v-for="category in commonStore.categories" :key="category.id" :value="category.id">{{ $ln(category) }}</option>
       </select>
 
       <select
@@ -107,7 +110,7 @@ useHead({
         @change="applyFilters"
       >
         <option value="">{{ t('solutions.all_industries') }}</option>
-        <option v-for="industry in commonStore.industries" :key="industry.id" :value="industry.id">{{ industry.name }}</option>
+        <option v-for="industry in commonStore.industries" :key="industry.id" :value="industry.id">{{ $ln(industry) }}</option>
       </select>
 
       <select
@@ -117,13 +120,13 @@ useHead({
       >
         <option value="">{{ t('solutions.all_locations') }}</option>
         <optgroup :label="t('solutions.location_divisions')">
-          <option v-for="location in divisions" :key="location.id" :value="location.id">{{ location.name }}</option>
+          <option v-for="location in divisions" :key="location.id" :value="location.id">{{ $ln(location) }}</option>
         </optgroup>
         <optgroup :label="t('solutions.location_districts')">
-          <option v-for="location in districts" :key="location.id" :value="location.id">{{ location.name }}</option>
+          <option v-for="location in districts" :key="location.id" :value="location.id">{{ $ln(location) }}</option>
         </optgroup>
         <optgroup :label="t('solutions.location_upazilas')">
-          <option v-for="location in upazilas" :key="location.id" :value="location.id">{{ location.name }}</option>
+          <option v-for="location in upazilas" :key="location.id" :value="location.id">{{ $ln(location) }}</option>
         </optgroup>
       </select>
 

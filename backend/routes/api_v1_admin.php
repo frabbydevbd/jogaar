@@ -12,6 +12,8 @@ use App\Http\Controllers\Api\V1\Admin\ProblemCommentController;
 use App\Http\Controllers\Api\V1\Admin\ProblemController;
 use App\Http\Controllers\Api\V1\Admin\ProblemEvidenceController;
 use App\Http\Controllers\Api\V1\Admin\ProblemReportController;
+use App\Http\Controllers\Api\V1\Admin\ProblemSuggestionController;
+use App\Http\Controllers\Api\V1\Admin\SiteSettingController;
 use App\Http\Controllers\Api\V1\Admin\SolutionController;
 use App\Http\Controllers\Api\V1\Admin\SolutionFeedbackController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
@@ -30,6 +32,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/dashboard', [DashboardController::class, 'index']);
 Route::get('/analytics', [AnalyticsController::class, 'index']);
+
+Route::get('/site-settings', [SiteSettingController::class, 'index']);
+Route::put('/site-settings', [SiteSettingController::class, 'update']);
 
 Route::get('/users', [UserController::class, 'index']);
 Route::get('/users/{user}', [UserController::class, 'show']);
@@ -60,6 +65,12 @@ Route::put('/problems/{id}', [ProblemController::class, 'update']);
 Route::put('/problems/{id}/status', [ProblemController::class, 'updateStatus']);
 Route::put('/problems/{id}/featured', [ProblemController::class, 'updateFeatured']);
 Route::post('/problems/{id}/merge', [ProblemController::class, 'merge']);
+
+// A submitter's "Others" category/location — approve creates a real
+// Category/Location and assigns it; dismiss just discards the text.
+Route::post('/problems/{id}/suggestions/category/approve', [ProblemSuggestionController::class, 'approveCategory']);
+Route::post('/problems/{id}/suggestions/location/approve', [ProblemSuggestionController::class, 'approveLocation']);
+Route::delete('/problems/{id}/suggestions/{kind}', [ProblemSuggestionController::class, 'dismiss'])->whereIn('kind', ['category', 'location']);
 
 Route::get('/problems/{problemId}/evidence', [ProblemEvidenceController::class, 'index']);
 Route::post('/problems/{problemId}/evidence', [ProblemEvidenceController::class, 'store']);

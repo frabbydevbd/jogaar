@@ -8,6 +8,9 @@
 const props = defineProps({
   open: { type: Boolean, required: true },
   title: { type: String, default: '' },
+  // 'md' (default) keeps the original max-w-lg; 'xl' is for wide content
+  // such as the share-card studio's preview + controls.
+  size: { type: String, default: 'md' },
 })
 
 const emit = defineEmits(['close'])
@@ -44,7 +47,7 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <div v-if="open" class="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-secondary/40 px-4 py-10" @click.self="emit('close')">
-      <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-[0_28px_60px_-20px_rgba(19,78,108,0.35)]" role="dialog" aria-modal="true">
+      <div class="w-full rounded-2xl bg-white p-6 shadow-[0_28px_60px_-20px_rgba(19,78,108,0.35)]" :class="size === 'xl' ? 'max-w-4xl' : 'max-w-lg'" role="dialog" aria-modal="true">
         <div class="mb-4 flex items-center justify-between gap-4">
           <h2 v-if="title" class="text-lg font-bold text-secondary">{{ title }}</h2>
           <button

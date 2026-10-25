@@ -135,18 +135,20 @@ export const useProblemsStore = defineStore('problems', {
       return result
     },
 
-    async submitProblem(rawSubmission) {
+    /**
+     * One-step submission — `{title, raw_submission, category_id?,
+     * location_id?}` lands straight in `pending_review`, no separate
+     * "submit for review" call. See docs/PROBLEM_DOMAIN_DESIGN.md §7.
+     */
+    async submitProblem(data) {
       this.loading.submit = true
       this.errors.submit = {}
 
       const { request } = useApi()
-      const result = await request({
-        url: '/problems',
-        method: 'POST',
-        data: { raw_submission: rawSubmission },
-      })
+      const result = await request({ url: '/problems', method: 'POST', data })
 
-      if (!result.success) this.errors.submit = result.errors
+      if (result.success) useTracking().trackEvent('problem_submitted')
+      else this.errors.submit = result.errors
 
       this.loading.submit = false
 
@@ -160,7 +162,8 @@ export const useProblemsStore = defineStore('problems', {
       const { request } = useApi()
       const result = await request({ url: `/problems/${id}/report`, method: 'POST', data })
 
-      if (!result.success) this.errors.report = result.errors
+      if (result.success) useTracking().trackEvent('problem_reported', { problem_id: id, reason: data.reason })
+      else this.errors.report = result.errors
 
       this.loading.report = false
 
@@ -203,6 +206,7 @@ export const useProblemsStore = defineStore('problems', {
       })
 
       if (result.success) {
+        useTracking().trackEvent('comment_posted', { problem_id: problemId, is_reply: !!parentId })
         await this.fetchComments(problemId)
       } else {
         this.errors.postComment = result.errors
@@ -341,6 +345,7 @@ export const useProblemsStore = defineStore('problems', {
       const result = await request({ url: `/my/problems/${id}/submit`, method: 'POST' })
 
       if (result.success) {
+        useTracking().trackEvent('problem_submitted', { source: 'draft' })
         this.myCurrent = result.data
       } else {
         this.errors.submitForReview = result.message
@@ -368,6 +373,8 @@ export const useProblemsStore = defineStore('problems', {
       // matched, so a successful add (201) never appeared in the list
       // until a full reload (a real report: "Add evidence click korle
       // last created evidence list a show hoy na").
+      if (result.success) useTracking().trackEvent('evidence_added', { problem_id: Number(id), evidence_type: data.type, with_file: !!data.file })
+
       if (result.success && String(this.myCurrent?.id) === String(id)) {
         this.myCurrent.evidence = [...(this.myCurrent.evidence || []), result.data]
       } else if (!result.success) {
@@ -398,6 +405,10 @@ export const useProblemsStore = defineStore('problems', {
         method: 'POST',
         data: { signal_type: signalType, expected_budget: expectedBudget },
       })
+
+      // The demand signals are this product's core conversion — "I have
+      // this problem too" / "I need a solution" / "I'd pay for it".
+      if (result.success) useTracking().trackEvent('problem_validated', { problem_id: problemId, signal_type: signalType, with_budget: expectedBudget != null })
 
       if (result.success && this.current?.id === problemId) {
         if (!this.current.my_signals.includes(signalType)) this.current.my_signals.push(signalType)
@@ -436,6 +447,8 @@ export const useProblemsStore = defineStore('problems', {
       const { request } = useApi()
       const result = await request({ url: `/problems/${problemId}/validations/${signalType}`, method: 'DELETE' })
 
+      if (result.success) useTracking().trackEvent('problem_validation_removed', { problem_id: problemId, signal_type: signalType })
+
       if (result.success && this.current?.id === problemId) {
         this.current.my_signals = this.current.my_signals.filter((type) => type !== signalType)
         this.current.validation_summary[signalType] = Math.max(0, (this.current.validation_summary[signalType] || 0) - 1)
@@ -463,6 +476,8 @@ export const useProblemsStore = defineStore('problems', {
       const { request } = useApi()
       const result = await request({ url: `/problems/${problemId}/builders`, method: 'POST' })
 
+      if (result.success) useTracking().trackEvent('build_commitment', { problem_id: problemId })
+
       if (result.success && this.current?.id === problemId) {
         const me = useAuthStore().user
         this.current.am_building = true
@@ -485,6 +500,8 @@ export const useProblemsStore = defineStore('problems', {
 
       const { request } = useApi()
       const result = await request({ url: `/problems/${problemId}/builders`, method: 'DELETE' })
+
+      if (result.success) useTracking().trackEvent('build_commitment_removed', { problem_id: problemId })
 
       if (result.success && this.current?.id === problemId) {
         const me = useAuthStore().user

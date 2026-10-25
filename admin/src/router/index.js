@@ -18,6 +18,7 @@ import ProblemChallengesList from '../modules/problem-challenges/views/ProblemCh
 import ProblemDetail from '../modules/problems/views/ProblemDetail.vue'
 import ProblemsList from '../modules/problems/views/ProblemsList.vue'
 import ReportsList from '../modules/reports/views/ReportsList.vue'
+import SiteSettings from '../modules/site-settings/views/SiteSettings.vue'
 import SolutionDetail from '../modules/solutions/views/SolutionDetail.vue'
 import SolutionsList from '../modules/solutions/views/SolutionsList.vue'
 import UserDetail from '../modules/users/views/UserDetail.vue'
@@ -64,6 +65,8 @@ const router = createRouter({
     { path: '/cms/faqs/:id', name: 'cms-faqs.edit', component: FaqForm, props: true },
 
     { path: '/analytics', name: 'analytics', component: Analytics },
+
+    { path: '/site-settings', name: 'site-settings', component: SiteSettings },
 
     { path: '/problem-challenges', name: 'problem-challenges.index', component: ProblemChallengesList },
     { path: '/problem-challenges/new', name: 'problem-challenges.create', component: ProblemChallengeForm },

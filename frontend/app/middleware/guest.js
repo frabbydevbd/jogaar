@@ -3,10 +3,11 @@
  * (/login, /register). See middleware/auth.js for the counterpart and the
  * plugin ordering this relies on.
  */
-export default defineNuxtRouteMiddleware(() => {
+export default defineNuxtRouteMiddleware((to) => {
   const authStore = useAuthStore()
 
   if (authStore.isAuthenticated) {
-    return navigateTo('/')
+    const locale = String(to.name ?? '').endsWith('___en') ? 'en' : 'bn'
+    return navigateTo(useLocalePath()('/', locale))
   }
 })

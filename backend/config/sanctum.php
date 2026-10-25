@@ -18,12 +18,17 @@ return [
     |
     */
 
-    'stateful' => explode(',', env('SANCTUM_STATEFUL_DOMAINS', sprintf(
+    'stateful' => array_merge(explode(',', env('SANCTUM_STATEFUL_DOMAINS', sprintf(
         '%s%s',
         'localhost,localhost:3000,127.0.0.1,127.0.0.1:8000,::1',
         Sanctum::currentApplicationUrlWithPort(),
         // Sanctum::currentRequestHost(),
     ))),
+        // Any local port outside production — same reason as the
+        // allowed_origins_patterns note in config/cors.php (a dev server
+        // that moved to 3001/5174 must still get session auth).
+        env('APP_ENV') !== 'production' ? ['localhost:*', '127.0.0.1:*'] : [],
+    ),
 
     /*
     |--------------------------------------------------------------------------

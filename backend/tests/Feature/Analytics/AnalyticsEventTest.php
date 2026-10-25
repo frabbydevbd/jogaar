@@ -27,7 +27,7 @@ class AnalyticsEventTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->postJson('/api/v1/problems', ['raw_submission' => 'There is a real problem here.'])->assertCreated();
+        $this->actingAs($user)->postJson('/api/v1/problems', ['title' => 'A real problem', 'raw_submission' => 'There is a real problem here.'])->assertCreated();
 
         $this->assertDatabaseHas('analytics_events', [
             'event_name' => AnalyticsEvent::PROBLEM_CREATED,
@@ -354,7 +354,7 @@ class AnalyticsEventTest extends TestCase
         // will throw, but AnalyticsService::record() must swallow it.
         DB::statement('DROP TABLE analytics_events');
 
-        $response = $this->actingAs($user)->postJson('/api/v1/problems', ['raw_submission' => 'Still works even if analytics is down.']);
+        $response = $this->actingAs($user)->postJson('/api/v1/problems', ['title' => 'Analytics outage', 'raw_submission' => 'Still works even if analytics is down.']);
 
         $response->assertCreated();
         $this->assertDatabaseHas('problems', ['user_id' => $user->id]);

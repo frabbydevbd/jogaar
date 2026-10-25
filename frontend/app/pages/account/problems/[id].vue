@@ -9,6 +9,7 @@ definePageMeta({ middleware: ['auth'] })
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const localePath = useLocalePath()
 const problemsStore = useProblemsStore()
 const commonStore = useCommonStore()
 
@@ -55,7 +56,7 @@ async function submitForReview() {
 
 async function remove() {
   const result = await problemsStore.deleteMyProblem(route.params.id, t('problems.confirm_delete'))
-  if (result.success) router.push('/account/problems')
+  if (result.success) router.push(localePath('/account/problems'))
 }
 
 function onEvidenceFileChange(event) {
@@ -81,7 +82,7 @@ async function addEvidence() {
 <template>
   <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
    <div class="mx-auto max-w-2xl">
-    <BackLink to="/account/problems">{{ t('problems.back_to_my_problems') }}</BackLink>
+    <BackLink :to="$localePath('/account/problems')">{{ t('problems.back_to_my_problems') }}</BackLink>
 
     <p v-if="loading" class="text-sm text-[#6B697A]">…</p>
     <p v-else-if="loadError" class="text-red-600" role="alert">{{ loadError }}</p>
@@ -93,6 +94,8 @@ async function addEvidence() {
           <span class="inline-flex shrink-0 rounded-lg bg-secondary/8 px-2.5 py-1 text-[11px] font-bold tracking-wide text-secondary uppercase">{{ t(`problems.statuses.${problemsStore.myCurrent.status}`) }}</span>
         </div>
 
+        <p v-if="problemsStore.myCurrent.status === 'draft'" class="mt-3 text-sm text-[#6B697A]">{{ t('problems.draft_legacy_note') }}</p>
+
         <p v-if="problemsStore.myCurrent.rejection_reason" class="mt-3 text-sm text-red-600">
           {{ t('problems.rejection_reason_label') }}: {{ problemsStore.myCurrent.rejection_reason }}
         </p>
@@ -101,6 +104,11 @@ async function addEvidence() {
           <p class="font-semibold text-secondary">{{ t('problems.raw_submission_label') }}</p>
           <p class="mt-1 whitespace-pre-line text-[#6B697A]">{{ problemsStore.myCurrent.raw_submission }}</p>
         </div>
+
+        <ul v-if="problemsStore.myCurrent.suggested_category || problemsStore.myCurrent.suggested_location" class="mt-3 flex flex-col gap-1 text-sm text-[#6B697A]">
+          <li v-if="problemsStore.myCurrent.suggested_category">{{ t('problems.category_label') }} — {{ t('problems.suggested_pending', { name: problemsStore.myCurrent.suggested_category }) }}</li>
+          <li v-if="problemsStore.myCurrent.suggested_location">{{ t('problems.location_label') }} — {{ t('problems.suggested_pending', { name: problemsStore.myCurrent.suggested_location }) }}</li>
+        </ul>
 
         <form v-if="isEditable" class="mt-5 flex flex-col gap-3 border-t border-[#EFEEF5] pt-5" @submit.prevent="save">
           <label class="flex flex-col gap-1 text-sm font-semibold text-secondary" for="edit-title">
@@ -117,8 +125,8 @@ async function addEvidence() {
           <label class="flex flex-col gap-1 text-sm font-semibold text-secondary" for="edit-category">
             {{ t('problems.category_label') }}
             <select id="edit-category" v-model="form.category_id" class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary">
-              <option value="">{{ t('problems.all_categories') }}</option>
-              <option v-for="category in commonStore.categories" :key="category.id" :value="category.id">{{ category.name }}</option>
+              <option value="">{{ t('problems.category_none') }}</option>
+              <option v-for="category in commonStore.categories" :key="category.id" :value="category.id">{{ $ln(category) }}</option>
             </select>
           </label>
 

@@ -45,6 +45,7 @@ Every request in this table (except `GET /sanctum/csrf-cookie` and `GET /auth/me
 | GET | `/sanctum/csrf-cookie` | must be called once before login/register/logout; sets `XSRF-TOKEN` + session cookie |
 | POST | `/api/v1/auth/register` | name, email, password, password_confirmation → establishes session (the new user is logged in immediately); `throttle:6,1` — `429` after 6 attempts/minute/IP (§11) |
 | POST | `/api/v1/auth/login` | establishes session (no token in the response body); rejects an `inactive` user's credentials same as a wrong password; `throttle:6,1` — `429` after 6 attempts/minute/IP (§11) |
+| POST | `/api/v1/auth/google` | `{credential}`, the ID token from Google's "Sign in with Google" button. Verified with Google (`tokeninfo`): audience = the admin-set `google_client_id`, a Google issuer, not expired, verified email. Matches the account by Google `sub`, then by email (linking an existing email/password account), else creates one (random password; the user can set one via forgot-password). Then establishes a session exactly like `/auth/login`. `201` + `meta.created: true` for a new account, `200` otherwise. `422` on `credential` when Google sign-in isn't configured, the token is invalid, the account is inactive, or the email is already linked to a different Google account. `throttle:6,1` |
 | POST | `/api/v1/auth/logout` | auth required, invalidates session server-side |
 | GET | `/api/v1/auth/me` | current user from session; `401` if unauthenticated/expired |
 | POST | `/api/v1/auth/forgot-password` | **implemented** (Phase 5.14). Body: `email` (well-formed email only — deliberately no `exists:users,email` rule, which would leak enumeration through a 422). Always returns the exact same `200` response — `{"success":true,"message":"If an account exists for that email, a password reset link has been sent.","data":null}` — whether or not the email has an account; uses Laravel's own `Password::sendResetLink()` (built-in token generation/hashing/expiry, `config/auth.php`'s `passwords.users` broker, `password_reset_tokens` table). `throttle:6,1` — `429` after 6 attempts/minute/IP (§11), same as login/register. The emailed reset link points at the Nuxt frontend (`FRONTEND_URL` env var, reused from `config/cors.php` — not a new env var), not the Laravel backend: `{FRONTEND_URL}/reset-password?token=...&email=...`, via `ResetPassword::createUrlUsing()` registered in `AppServiceProvider::boot()`. Uses Laravel's default `ResetPassword` notification content — only the URL is customized, not the email template. The email is sent via `defer()`, i.e. after the response has gone out, so an existing account's SMTP round-trip can't be told apart by response time, and an SMTP failure is logged (Laravel `rescue()`s deferred callbacks) instead of returning a `500`. Delivery uses whatever `MAIL_MAILER` is configured — `log` writes the link to `storage/logs/laravel.log`; `smtp` sends real mail (see `docs/DEPLOYMENT.md` §5). |
@@ -87,7 +88,7 @@ Full design rationale in `docs/PROBLEM_DOMAIN_DESIGN.md` (see its "Phase 4B impl
 |---|---|---|---|
 | GET | `/api/v1/problems` | optional | published only; filters: `search`, `category_id`, `industry_id`, `location_id`, `is_featured` (boolean — Phase 5.18), `sort` (`published_at`\|`created_at`), `direction`, `per_page` — see `docs/PROBLEM_DISCOVERY_DESIGN.md` (Phase 4E) for full behavior: `search` is bilingual (`title`/`description`/`title_bn`/`description_bn`) and matches AND-of-words, not a whole-phrase substring; `category_id` also matches a root category's direct subcategories; `location_id` also matches every descendant under a selected division/district (bounded, non-recursive); `is_featured` is a plain filter, not a ranking boost — the default list order is unaffected; an invalid `category_id`/`industry_id`/`location_id`/`sort` returns `422`, not silently-ignored |
 | GET | `/api/v1/problems/{slug}` | optional | published only, `404` otherwise; includes visible evidence, `validation_summary`, `is_own_problem`, `builder_count`, `builders` (`[{id, name}]` — minimal, public, no `note`/timestamps), (if authenticated) `my_signals`/`am_building`, and (Phase 5.3) `solution_count` (true total published) + `solutions` (latest 5 published only, `[{id, title, title_bn, slug, website_url, demo_url, published_at, user:{id,name}}]` — no `description`, no `status`; see `docs/SOLUTION_DOMAIN_DESIGN.md` §15) |
-| POST | `/api/v1/problems` | required | body: `{raw_submission}` (10–10000 chars) → creates `draft`, dispatches `ProcessProblemWithAi` (queued) |
+| POST | `/api/v1/problems` | required | **one-step submission** — body: `{title (5–255), raw_submission (10–10000), category_id?, industry_id?, location_id?, suggested_category?, suggested_location?}` (`suggested_*` = the submit form's "Others" free text, 2–100 chars, whitespace-collapsed; `422` if sent together with the matching `*_id`; exposed on `OwnProblemResource`/`AdminProblemResource` only, never public) → creates the problem directly in `pending_review` (no draft step), with `description` seeded from `raw_submission` and a slug from `title`; notifies the owner (`problem_status_changed`) and records both `problem_created` and `problem_submitted_for_review` analytics events |
 | POST | `/api/v1/problems/{id}/report` | required | body: `{reason, note?}`; problem must be `published` (`404` otherwise); one report per (problem, user) — `422` on repeat |
 | POST | `/api/v1/problems/{id}/validations` | required | body: `{signal_type, expected_budget?}`; problem must be `published` (`404` otherwise); the problem's own owner is rejected (`403`); one signal per (problem, user, signal_type) — `422` on repeat |
 | PUT | `/api/v1/problems/{id}/validations/{signalType}` | required | body: `{expected_budget}`; `signal_type` itself is immutable (change = `DELETE` + `POST`); `422` if `signalType` isn't `willing_to_pay` (only signal type with mutable data); `404` if the caller has no such signal |
@@ -108,7 +109,7 @@ Full design rationale in `docs/PROBLEM_DOMAIN_DESIGN.md` (see its "Phase 4B impl
 | GET | `/api/v1/my/problems/{id}` | includes `raw_submission`, `status`, `rejection_reason` — never `admin_notes` |
 | PUT | `/api/v1/my/problems/{id}` | structured fields only (`title`, `title_bn`, `description`, `description_bn`, `category_id`, `industry_id`, `location_id`, `frequency`, `severity`, `current_workaround`, `current_workaround_bn`); only while `draft`/`pending_review`, `422` otherwise |
 | DELETE | `/api/v1/my/problems/{id}` | soft delete; only while `draft`, `422` otherwise |
-| POST | `/api/v1/my/problems/{id}/submit` | `draft` → `pending_review`; `422` if not currently `draft` |
+| POST | `/api/v1/my/problems/{id}/submit` | `draft` → `pending_review`; `422` if not currently `draft`. Only needed for problems saved as drafts before one-step submission — new submissions are never `draft` |
 | POST | `/api/v1/my/problems/{id}/evidence` | body: `{type, description?, url?, file?}`; `multipart/form-data` when `file` is present |
 
 **Response (`GET`/`POST /problems`, public):** `ProblemResource` — never includes `raw_submission`, `status`, or submitter identity.
@@ -250,6 +251,10 @@ Each group's `items` is capped at `per_type`; `total` is the true count regardle
 
 `GET /api/v1/sitemap` — public, no parameters. Slug + `updated_at` (ISO 8601) of every publicly reachable record, unpaginated: `{"success":true,"message":"OK","data":{"problems":[{"slug":"...","updated_at":"..."}],"solutions":[...],"categories":[...],"industries":[...],"locations":[...],"cms_pages":[...]}}`. Same visibility as each entity's public detail endpoint (published Problems/Solutions/CMS pages — soft-deleted excluded — and active taxonomies); builder profiles are deliberately absent. Consumed only by the Nuxt `/sitemap.xml` route — see `docs/FRONTEND_ROUTES.md` §5.
 
+### 7.2 Site settings (SEO + tracking IDs)
+
+`GET /api/v1/site-settings` is public and takes no parameters. It returns every allowlisted key, `null` when unset: `{"success":true,"message":"OK","data":{"site_name":null,"site_name_bn":null,"default_meta_description":null,"default_meta_description_bn":null,"default_og_image_url":null,"twitter_handle":null,"social_profile_urls":null,"google_site_verification":null,"bing_site_verification":null,"facebook_domain_verification":null,"gtm_container_id":null,"ga4_measurement_id":null,"meta_pixel_id":null}}`. Nothing here is secret, since every value ends up in the page HTML. The response is cached server-side until the next admin update. It's consumed by the Nuxt `plugins/site-settings.js` once per SSR request. See `docs/SEO_AND_TRACKING_DESIGN.md`.
+
 ## 8. Notifications
 
 **Implemented (Notifications Foundation + First Trigger phase)** — see `docs/NOTIFICATIONS_DESIGN.md`. Laravel's standard database-notifications table (via `Notifiable`), one notification per approved trigger: the caller's own Problem or Solution reaching `pending_review`/`published`/`rejected`/`archived` — fired from `ProblemService`/`SolutionService` directly (no event/listener layer, matching this project's "only where genuinely decoupled" convention — none existed before this phase). Routes live under `/my/notifications*`, matching every other "caller's own resource" endpoint (`/my/problems`, `/my/solutions`), not the originally-sketched flat `/notifications` path.
@@ -323,6 +328,9 @@ An auto-generated slug (POST/PUT with `slug` omitted) that would collide with an
 | PUT | `/api/v1/admin/problems/{id}/status` | `status` (`published`\|`rejected`\|`archived`), `reason` (required if `rejected`) | whitelisted target status, current-status-validated: `pending_review`→`published`/`rejected`, `published`→`archived` only; `422` on any other transition |
 | PUT | `/api/v1/admin/problems/{id}/featured` | `is_featured` (boolean) | **implemented (Phase 5.18)** — a plain toggle, independent of lifecycle status; `422` if the problem isn't currently `published` (featuring an unpublished problem would have no public meaning) |
 | POST | `/api/v1/admin/problems/{id}/merge` | `duplicate_of_id` (int) | **implemented (Phase 5.18)** — "Merge into duplicate," an alternative outcome to Approve/Reject; only valid while `status=pending_review` (`422` otherwise); `duplicate_of_id` must reference an existing, different problem that is not itself already a duplicate (`422` on self-merge or a duplicate chain); on success sets `duplicate_of_id`, `status=archived`, `reviewed_by`/`reviewed_at` — one-way, no unmerge endpoint |
+| POST | `/api/v1/admin/problems/{id}/suggestions/category/approve` | `name`, `name_bn`, `slug?`, `parent_id?` (root category) | turns the submitter's `suggested_category` into a real, `active` Category (same rules as `POST /admin/categories`) and assigns it to the problem, clearing the suggestion — one transaction; `422` if there's no pending suggestion or the generated slug is taken |
+| POST | `/api/v1/admin/problems/{id}/suggestions/location/approve` | `name`, `name_bn`, `slug?`, `type`, `parent_id?` | same for `suggested_location`, with the division → district → upazila hierarchy check from `POST /admin/locations` |
+| DELETE | `/api/v1/admin/problems/{id}/suggestions/{kind}` | `kind` = `category`\|`location` | dismisses the suggestion (text discarded, nothing created); `422` if none is pending. Assigning an existing option via `PUT /admin/problems/{id}` (or the owner's `PUT /my/problems/{id}`) with a non-null `category_id`/`location_id` also clears the matching suggestion |
 | GET | `/api/v1/admin/problems/{id}/evidence` | — | all evidence (visible + hidden) |
 | POST | `/api/v1/admin/problems/{id}/evidence` | `type`, `description?`, `url?`, `file?` | admin-added evidence |
 | PUT | `/api/v1/admin/problems/{id}/evidence/{evidenceId}` | `type?`, `description?`, `url?` | |
@@ -427,6 +435,15 @@ Mirrors `Admin\FaqController`'s exact CRUD shape — no delete, status toggle on
 
 No `DELETE` endpoint — status toggle only. Selecting a non-published Problem is rejected at write time; separately, if a Problem *becomes* unpublished/archived after being selected, the **public** endpoint (`GET /api/v1/can-you-solve-this`) stops exposing it immediately — re-checked live on every public read, not just enforced once at creation.
 
+### 10.6c Site Settings (implemented — Phase 5.38)
+
+See `docs/SEO_AND_TRACKING_DESIGN.md`.
+
+| Method | Endpoint | Notes |
+|---|---|---|
+| GET | `/api/v1/admin/site-settings` | same shape as the public `GET /api/v1/site-settings` (§7.2) |
+| PUT | `/api/v1/admin/site-settings` | partial update: only the keys sent change, and `null` (or `[]` for `social_profile_urls`) clears a key. Unknown keys are ignored. Returns the full map. Strict formats (`GTM-…`, `G-…`, digits-only Pixel ID, `@handle`, http(s) URLs, alphanumeric verification tokens) give per-field `422`s. IDs are whitespace-stripped and GA/GTM uppercased before validation. Records `updated_by`. |
+
 ### 10.7 Not implemented yet
 
 | Method | Endpoint | Notes |
@@ -434,7 +451,7 @@ No `DELETE` endpoint — status toggle only. Selecting a non-published Problem i
 | GET/POST/PUT/DELETE | `/api/v1/admin/tags` `/{id}` | CRUD |
 | GET | `/api/v1/admin/builders` | not implemented — a dedicated builder-directory screen; today's read-only builder visibility lives inside `/admin/problems/{id}` instead (§10.3, `docs/BUILDER_DOMAIN_DESIGN.md`) |
 | GET/POST | `/api/v1/admin/solutions*` | **implemented** — see §6 above (`docs/SOLUTION_DOMAIN_DESIGN.md`). No admin UI exists yet, backend only. |
-| GET/PUT | `/api/v1/admin/settings` | key-value config, incl. scoring weights — distinct, unrelated feature from CMS (§10.6); not built alongside it despite `docs/DATABASE_DESIGN.md` §10's original sketch bundling them together |
+| GET/PUT | `/api/v1/admin/settings` (scoring weights, feature flags) | still not built. The `settings` table now exists, but only the SEO/tracking keys are allowlisted (§10.6c); scoring weights would be new keys there |
 | GET | `/api/v1/admin/audit-logs` | |
 
 ## 11. Rate Limiting

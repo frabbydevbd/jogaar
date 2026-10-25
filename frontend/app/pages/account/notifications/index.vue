@@ -10,6 +10,7 @@ import EmptyState from '~/components/ui/EmptyState.vue'
 
 const { t, locale } = useI18n()
 const router = useRouter()
+const localePath = useLocalePath()
 const notificationsStore = useNotificationsStore()
 
 const loading = ref(true)
@@ -46,7 +47,7 @@ function formatDate(value) {
 
 async function open(notification) {
   if (!notification.read_at) await notificationsStore.markAsRead(notification.id)
-  if (notification.link) router.push(notification.link)
+  if (notification.link) router.push(localePath(notification.link))
 }
 
 async function markAllRead() {

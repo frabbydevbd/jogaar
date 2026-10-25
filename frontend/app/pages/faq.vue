@@ -1,4 +1,5 @@
 <script setup>
+import { canonicalPath, jsonLdScript } from '~/utils/seo'
 import EmptyState from '~/components/ui/EmptyState.vue'
 
 const { t, locale } = useI18n()
@@ -39,10 +40,23 @@ const groups = computed(() => {
 
 useSeoMeta({
   title: t('faq.title'),
+  description: t('seo.faq_description'),
 })
 
 useHead({
-  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}${route.fullPath}` }],
+  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}${canonicalPath(route)}` }],
+  // schema.org FAQPage — the same questions/answers the page shows.
+  script: () => (cmsStore.faqs.length
+    ? [jsonLdScript('faq', {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: cmsStore.faqs.map((faq) => ({
+          '@type': 'Question',
+          name: displayQuestion(faq),
+          acceptedAnswer: { '@type': 'Answer', text: displayAnswer(faq) },
+        })),
+      })]
+    : []),
 })
 </script>
 

@@ -8,6 +8,7 @@ definePageMeta({ middleware: ['auth'] })
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const localePath = useLocalePath()
 const solutionsStore = useSolutionsStore()
 
 const loading = ref(true)
@@ -51,14 +52,14 @@ async function submitForReview() {
 
 async function remove() {
   const result = await solutionsStore.deleteMySolution(route.params.id, t('solutions.confirm_delete'))
-  if (result.success) router.push('/account/solutions')
+  if (result.success) router.push(localePath('/account/solutions'))
 }
 </script>
 
 <template>
   <div class="mx-auto max-w-[1180px] px-8 pt-16 pb-8">
    <div class="max-w-2xl mx-auto">
-    <BackLink to="/account/solutions">{{ t('solutions.back_to_my_solutions') }}</BackLink>
+    <BackLink :to="$localePath('/account/solutions')">{{ t('solutions.back_to_my_solutions') }}</BackLink>
 
     <p v-if="loading">…</p>
     <p v-else-if="loadError" class="text-red-600" role="alert">{{ loadError }}</p>

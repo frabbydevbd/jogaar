@@ -1,9 +1,12 @@
 <script setup>
+import GoogleSignInButton from '~/modules/auth/components/GoogleSignInButton.vue'
+
 definePageMeta({ middleware: ['guest'] })
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const localePath = useLocalePath()
 const authStore = useAuthStore()
 
 const form = reactive({ email: '', password: '' })
@@ -17,7 +20,7 @@ function safeRedirectTarget() {
   const target = route.query.redirect
 
   if (typeof target !== 'string' || !target.startsWith('/') || target.startsWith('//')) {
-    return '/'
+    return localePath('/')
   }
 
   return target
@@ -67,7 +70,7 @@ useSeoMeta({ title: t('auth.login_title') })
       </label>
       <p v-if="authStore.errors.password" class="text-red-600 text-sm" role="alert">{{ authStore.errors.password[0] }}</p>
 
-      <NuxtLink to="/forgot-password" class="text-sm text-secondary hover:underline self-start">
+      <NuxtLink :to="$localePath('/forgot-password')" class="text-sm text-secondary hover:underline self-start">
         {{ t('auth.forgot_password_link') }}
       </NuxtLink>
 
@@ -80,9 +83,11 @@ useSeoMeta({ title: t('auth.login_title') })
       </button>
     </form>
 
+    <GoogleSignInButton class="mt-5" context="signin" @success="router.push(safeRedirectTarget())" />
+
     <p class="mt-4 text-sm text-gray-600">
       {{ t('auth.no_account_yet') }}
-      <NuxtLink :to="`/register?redirect=${encodeURIComponent(safeRedirectTarget())}`" class="text-secondary hover:underline">
+      <NuxtLink :to="$localePath(`/register?redirect=${encodeURIComponent(safeRedirectTarget())}`)" class="text-secondary hover:underline">
         {{ t('auth.register_link') }}
       </NuxtLink>
     </p>

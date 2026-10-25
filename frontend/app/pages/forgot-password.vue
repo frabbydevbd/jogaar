@@ -56,7 +56,7 @@ useSeoMeta({ title: t('auth.forgot_password_title') })
     </form>
 
     <p class="mt-4 text-sm text-gray-600">
-      <NuxtLink to="/login" class="text-secondary hover:underline">{{ t('auth.back_to_login') }}</NuxtLink>
+      <NuxtLink :to="$localePath('/login')" class="text-secondary hover:underline">{{ t('auth.back_to_login') }}</NuxtLink>
     </p>
    </div>
   </div>

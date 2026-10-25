@@ -145,7 +145,8 @@ export const useSolutionsStore = defineStore('solutions', {
       const { request } = useApi()
       const result = await request({ url: `/problems/${problemId}/solutions`, method: 'POST', data })
 
-      if (!result.success) this.errors.create = result.errors
+      if (result.success) useTracking().trackEvent('solution_created', { problem_id: problemId })
+      else this.errors.create = result.errors
 
       this.loading.create = false
 
@@ -217,6 +218,7 @@ export const useSolutionsStore = defineStore('solutions', {
 
       if (result.success) {
         this.myCurrent = result.data
+        useTracking().trackEvent('solution_submitted')
       } else {
         this.errors.submitForReview = result.message
       }
@@ -261,6 +263,8 @@ export const useSolutionsStore = defineStore('solutions', {
       if (expectedPrice !== null) data.expected_price = expectedPrice
 
       const result = await request({ url: `/solutions/${solutionId}/signals`, method: 'POST', data })
+
+      if (result.success) useTracking().trackEvent('solution_signal', { solution_id: solutionId, signal_type: signalType, with_price: expectedPrice != null })
 
       if (result.success && this.current?.id === solutionId) {
         if (!this.current.my_signals.includes(signalType)) this.current.my_signals.push(signalType)
@@ -308,6 +312,8 @@ export const useSolutionsStore = defineStore('solutions', {
       const { request } = useApi()
       const result = await request({ url: `/solutions/${solutionId}/signals/${signalType}`, method: 'DELETE' })
 
+      if (result.success) useTracking().trackEvent('solution_signal_removed', { solution_id: solutionId, signal_type: signalType })
+
       if (result.success && this.current?.id === solutionId) {
         this.current.my_signals = this.current.my_signals.filter((type) => type !== signalType)
         this.current.signal_summary[signalType] = Math.max(0, (this.current.signal_summary[signalType] || 0) - 1)
@@ -335,6 +341,8 @@ export const useSolutionsStore = defineStore('solutions', {
 
       const { request } = useApi()
       const result = await request({ url: `/solutions/${solutionId}/feedback`, method: 'POST', data: { feedback_text: text } })
+
+      if (result.success) useTracking().trackEvent('solution_feedback_submitted', { solution_id: solutionId })
 
       if (result.success && this.current?.id === solutionId) {
         this.current.my_feedback = { feedback_text: result.data.feedback_text, status: result.data.status }

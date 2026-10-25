@@ -41,6 +41,7 @@ docs/      All project documentation (start here)
 - [Admin Modules](docs/ADMIN_MODULES.md)
 - [Localization](docs/LOCALIZATION.md)
 - [Deployment](docs/DEPLOYMENT.md)
+- [SEO & Tracking (GA4 / GTM / Meta Pixel)](docs/SEO_AND_TRACKING_DESIGN.md)
 
 ## Local Development
 
@@ -61,7 +62,7 @@ cd admin && npm install && cp .env.example .env && npm run dev     # http://loca
 
 - **`php artisan storage:link` is not optional.** Without it, every uploaded file (avatars, problem evidence screenshots) 404s even though the upload itself succeeds — the symlink from `public/storage` to `storage/app/public` has to exist.
 - **`APP_URL` must match the port you actually run the backend on.** File URLs (`avatar_url`, evidence `file_url`, etc.) are built from `APP_URL`, not the live request — if you run `php artisan serve --port=8001` but `.env` still says `:8000`, every generated file link silently points at a dead port.
-- **The admin panel and public frontend do *not* share a session**, despite both talking to `localhost`. `ScopeSessionCookieToOrigin` + a custom `VerifyCsrfToken` give each origin its own session/CSRF cookie name specifically so logging into one never affects the other (a deliberate 2026-10-03 reversal of an earlier "single identity" design — see Project Architecture §5.6). If you add a new frontend-facing app, add its origin to `FRONTEND_URL`/`ADMIN_URL`-style config in both `config/cors.php` and `config/sanctum.php`'s `SANCTUM_STATEFUL_DOMAINS` — host **and** port both have to match exactly, or every client-side (non-SSR) request past the first guest page view silently fails CORS/session auth while server-rendered pages keep working, which makes the symptom very confusing to diagnose.
+- **The admin panel and public frontend do *not* share a session**, despite both talking to `localhost`. `ScopeSessionCookieToOrigin` + a custom `VerifyCsrfToken` give each origin its own session/CSRF cookie name specifically so logging into one never affects the other (a deliberate 2026-10-03 reversal of an earlier "single identity" design — see Project Architecture §5.6). If you add a new frontend-facing app, add its origin to `FRONTEND_URL`/`ADMIN_URL`-style config in both `config/cors.php` and `config/sanctum.php`'s `SANCTUM_STATEFUL_DOMAINS` — host **and** port both have to match exactly, or every client-side (non-SSR) request past the first guest page view silently fails CORS/session auth while server-rendered pages keep working, which makes the symptom very confusing to diagnose. Outside production, any `localhost`/`127.0.0.1` port is now accepted automatically (`allowed_origins_patterns` in `config/cors.php`, `localhost:*` in `config/sanctum.php`), so a second `nuxt dev` that lands on 3001 no longer hits this — production still needs exact origins.
 
 ## Running Tests
 

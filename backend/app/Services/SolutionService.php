@@ -8,7 +8,9 @@ use App\Models\Location;
 use App\Models\Problem;
 use App\Models\Solution;
 use App\Models\User;
+use App\Notifications\SolutionPublishedForProblem;
 use App\Notifications\SolutionStatusChanged;
+use App\Support\SafeNotifier;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -354,6 +356,15 @@ class SolutionService
 
         $solution->user->notify(new SolutionStatusChanged($solution));
         $this->analyticsService->record(AnalyticsEvent::SOLUTION_PUBLISHED, $solution->user, 'solution', $solution->id);
+
+        // The payoff for whoever submitted the problem: a solution exists.
+        // Not when they published the solution to their own problem. Loaded
+        // fresh: callers (e.g. findAdminById) eager-load only a few problem
+        // columns, without user_id/title_bn.
+        $problem = Problem::with('user')->find($solution->problem_id);
+        if ($problem && $problem->user && $problem->user_id !== $solution->user_id) {
+            SafeNotifier::send($problem->user, new SolutionPublishedForProblem($solution->fresh(), $problem));
+        }
 
         return $solution->fresh();
     }

@@ -38,7 +38,13 @@ return [
         env('APP_ENV') !== 'production' ? 'http://127.0.0.1:5173' : null,
     ])),
 
-    'allowed_origins_patterns' => [],
+    // Outside production, any localhost/127.0.0.1 port is allowed too: a
+    // second `nuxt dev` (or Vite) silently moves to the next free port
+    // (3001, 5174, ...), and the symptom is the same confusing "SSR shows
+    // data, then the client fetch says Something went wrong" as above.
+    'allowed_origins_patterns' => env('APP_ENV') !== 'production'
+        ? ['#^http://(localhost|127\.0\.0\.1)(:\d+)?$#']
+        : [],
 
     'allowed_headers' => ['*'],
 

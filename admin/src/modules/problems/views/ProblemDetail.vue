@@ -7,6 +7,7 @@ import ProblemModerationPanel from '../components/ProblemModerationPanel.vue'
 import ProblemRawSubmission from '../components/ProblemRawSubmission.vue'
 import ProblemReportsList from '../components/ProblemReportsList.vue'
 import ProblemStructuredData from '../components/ProblemStructuredData.vue'
+import ProblemSuggestions from '../components/ProblemSuggestions.vue'
 import { useProblemsStore } from '../stores/problems'
 
 const props = defineProps({
@@ -37,6 +38,7 @@ onMounted(() => problemsStore.fetchProblem(props.id))
       <p class="text-sm text-gray-500">Submitted by {{ problemsStore.current.user?.name }} ({{ problemsStore.current.user?.email }})</p>
 
       <ProblemRawSubmission :raw-submission="problemsStore.current.raw_submission" />
+      <ProblemSuggestions :problem="problemsStore.current" />
       <ProblemStructuredData :problem="problemsStore.current" />
       <ProblemEvidenceList :problem-id="problemsStore.current.id" :evidence="problemsStore.current.evidence || []" />
       <ProblemReportsList :reports="problemsStore.current.reports || []" />

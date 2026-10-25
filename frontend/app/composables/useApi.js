@@ -15,6 +15,10 @@
  */
 export function useApi() {
   const config = useRuntimeConfig()
+  // Resolved here, synchronously, while the Nuxt context is guaranteed —
+  // request() may run after an await. No context → no SSR hand-off.
+  const nuxtApp = tryUseNuxtApp()
+  const ssrResponses = nuxtApp ? useState('api-ssr-responses', () => ({})) : null
 
   function readCookie(name) {
     if (import.meta.server) return null
@@ -121,6 +125,29 @@ export function useApi() {
     const path = url + buildQuery(params)
     const body = data ? (formData ? toFormData(data) : data) : undefined
 
+    // SSR → hydration hand-off. Pages fetch in setup (`await store.fetch…()`),
+    // which runs once on the server and again in the browser while it
+    // hydrates — every page load used to repeat all of its GET requests
+    // (9 on the homepage). The server records each GET result in a
+    // payload-transferred useState; during hydration the browser takes the
+    // result from there instead of the network, once per entry. After
+    // hydration (client navigation, filters, refreshes) nothing changes.
+    const isGet = method.toUpperCase() === 'GET'
+
+    if (isGet && import.meta.client && ssrResponses && nuxtApp.isHydrating && path in ssrResponses.value) {
+      const cached = ssrResponses.value[path]
+      delete ssrResponses.value[path]
+      return cached
+    }
+
+    const result = await send(path, method, body, successMessage)
+
+    if (isGet && import.meta.server && ssrResponses) ssrResponses.value[path] = result
+
+    return result
+  }
+
+  async function send(path, method, body, successMessage) {
     try {
       const response = await rawRequest(path, { method, body })
 

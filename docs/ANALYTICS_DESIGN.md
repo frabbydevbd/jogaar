@@ -8,7 +8,7 @@ Confirmed via direct inspection (not assumed from docs): no `analytics_events`/`
 
 ## 2. Principles
 
-First-party, internal-to-Laravel/MySQL product analytics only. No Google Analytics, Mixpanel, Segment, PostHog, or any external tracking package — none was requested, none was added. No opportunity score, traction score, builder/user/solution-quality score, trending ranking, or leaderboard — analytics only reports observed activity; it does not compute or persist a derived "which Problem is best" judgment (the same boundary every prior domain doc already drew, see `BUILDER_DOMAIN_DESIGN.md` §13, `SOLUTION_FEEDBACK_ADOPTION_DESIGN.md`'s own repeated refusal to blend signals into one number).
+First-party, internal-to-Laravel/MySQL product analytics only. No Google Analytics, Mixpanel, Segment, PostHog, or any external tracking package — none was requested, none was added *in this phase*. (GA4 / GTM / Meta Pixel were added later, at the user's request, as a separate marketing-side concern that doesn't touch `analytics_events`. See `docs/SEO_AND_TRACKING_DESIGN.md`.) No opportunity score, traction score, builder/user/solution-quality score, trending ranking, or leaderboard — analytics only reports observed activity; it does not compute or persist a derived "which Problem is best" judgment (the same boundary every prior domain doc already drew, see `BUILDER_DOMAIN_DESIGN.md` §13, `SOLUTION_FEEDBACK_ADOPTION_DESIGN.md`'s own repeated refusal to blend signals into one number).
 
 ## 3. Data Model
 

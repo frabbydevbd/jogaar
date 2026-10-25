@@ -1,30 +1,35 @@
 <script setup>
 /**
- * A simple fade+slide cross-page transition, done with real GSAP tweens
- * (`css: false`) rather than a CSS transition class — matches how every
- * other animation in this app is driven (see plugins/gsap.client.js).
- * `mode: "out-in"` waits for the leave to finish before the next page
- * enters, avoiding a layout jump where both pages are briefly mounted at
- * once.
+ * An enter-only fade+slide page transition, done with a real GSAP tween
+ * (`css: false`) like every other animation here (see plugins/gsap.js).
+ *
+ * Deliberately no leave animation and no `mode: "out-in"`: with async
+ * pages (top-level await → <Suspense>), a click that lands while an
+ * out-in leave is still running gets its navigation silently dropped —
+ * the URL changes but the new page never mounts, and every later
+ * navigation in that tab stays blank until a reload. It reproduced on
+ * roughly a third of quick clicks (always right after the login redirect
+ * to home), showing up as "the Problems/Solutions list is empty". With an
+ * instant leave the old page is gone before the new one enters, so there
+ * is still no layout jump.
  */
 const { $gsap } = useNuxtApp()
+
+// Site-wide SEO defaults + tracking snippets — see composables/useSiteHead.js.
+useSiteHead()
 
 function onEnter(el, done) {
   if (!$gsap) return done()
   $gsap.fromTo(el, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out', onComplete: done })
 }
 
-function onLeave(el, done) {
-  if (!$gsap) return done()
-  $gsap.to(el, { opacity: 0, y: -16, duration: 0.3, ease: 'power1.in', onComplete: done })
-}
 </script>
 
 <template>
   <div>
     <NuxtRouteAnnouncer />
     <NuxtLayout>
-      <NuxtPage :transition="{ name: 'page', mode: 'out-in', css: false, onEnter, onLeave }" />
+      <NuxtPage :transition="{ name: 'page', css: false, onEnter }" />
     </NuxtLayout>
   </div>
 </template>

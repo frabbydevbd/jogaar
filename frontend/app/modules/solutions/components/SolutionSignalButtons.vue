@@ -131,7 +131,7 @@ async function submitPrice() {
 
     <p v-if="authRequired" class="mt-2 text-sm text-red-600" role="alert">
       {{ t('solutions.signals.login_required') }}
-      <NuxtLink :to="loginLink" class="underline">{{ t('auth.login_link') }}</NuxtLink>
+      <NuxtLink :to="$localePath(loginLink)" class="underline">{{ t('auth.login_link') }}</NuxtLink>
     </p>
     <p v-else-if="solutionsStore.errors.signal.signal_type" class="mt-2 text-sm text-red-600" role="alert">
       {{ solutionsStore.errors.signal.signal_type[0] }}

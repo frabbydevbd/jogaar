@@ -21,7 +21,13 @@ export default defineEventHandler((event) => {
 
   const lines = config.robotsDisallowAll
     ? ['User-agent: *', 'Disallow: /']
-    : ['User-agent: *', ...PRIVATE_PATHS.map((path) => `Disallow: ${path}`), '', `Sitemap: ${siteUrl}/sitemap.xml`]
+    : [
+        'User-agent: *',
+        // Each private page exists in both languages (/... and /en/...).
+        ...PRIVATE_PATHS.flatMap((path) => [`Disallow: ${path}`, `Disallow: /en${path}`]),
+        '',
+        `Sitemap: ${siteUrl}/sitemap.xml`,
+      ]
 
   setHeader(event, 'Content-Type', 'text/plain; charset=utf-8')
 

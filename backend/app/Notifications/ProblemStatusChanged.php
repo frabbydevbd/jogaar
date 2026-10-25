@@ -3,6 +3,8 @@
 namespace App\Notifications;
 
 use App\Models\Problem;
+use App\Notifications\Concerns\BilingualMail;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -20,6 +22,8 @@ use Illuminate\Notifications\Notification;
  */
 class ProblemStatusChanged extends Notification
 {
+    use BilingualMail;
+
     public function __construct(protected Problem $problem) {}
 
     /**
@@ -27,7 +31,39 @@ class ProblemStatusChanged extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        // E-mail only for the two outcomes the owner is waiting on — not
+        // for pending_review (they just submitted it themselves) or archive.
+        $mail = in_array($this->problem->status, [Problem::STATUS_PUBLISHED, Problem::STATUS_REJECTED], true);
+
+        return $mail ? ['database', 'mail'] : ['database'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $titleBn = $this->titleBn($this->problem->title_bn, $this->problem->title);
+        $title = (string) $this->problem->title;
+
+        if ($this->problem->status === Problem::STATUS_PUBLISHED) {
+            return $this->bilingualMail(
+                'আপনার সমস্যাটি প্রকাশিত হয়েছে',
+                'Your problem is now live',
+                ["“{$titleBn}” এখন সবাই দেখতে পাচ্ছে। যাদের একই সমস্যা, তারা যাচাই করতে পারবেন, আর নির্মাতারা সমাধান বানানো শুরু করতে পারবেন।", 'কেউ সমাধান বানানো শুরু করলে বা সমাধান প্রকাশ করলে আমরা আপনাকে জানাব।'],
+                ["“{$title}” is now public. People who face the same problem can validate it, and builders can start working on a solution.", "We'll let you know when someone starts building a solution or publishes one."],
+                'সমস্যাটি দেখুন', 'View your problem',
+                '/problems/'.$this->problem->slug,
+            );
+        }
+
+        $reason = $this->problem->rejection_reason;
+
+        return $this->bilingualMail(
+            'আপনার সমস্যাটি প্রকাশ করা যায়নি',
+            "Your problem wasn't published",
+            array_filter(["“{$titleBn}” এবার প্রকাশ করা যায়নি।", $reason ? "কারণ: {$reason}" : null, 'আপনি নতুন করে আরও বিস্তারিত লিখে আবার জমা দিতে পারেন।']),
+            array_filter(["“{$title}” couldn't be published this time.", $reason ? "Reason: {$reason}" : null, 'You can submit it again with more detail.']),
+            'বিস্তারিত দেখুন', 'See details',
+            '/account/problems/'.$this->problem->id,
+        );
     }
 
     /**

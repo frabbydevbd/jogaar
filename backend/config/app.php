@@ -56,6 +56,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Frontend / Admin Origins
+    |--------------------------------------------------------------------------
+    |
+    | The public Nuxt site and the admin SPA. Read through config() (never
+    | env() outside config files — after `php artisan config:cache`, env()
+    | returns null there): password-reset and notification e-mail links,
+    | and ScopeSessionCookieToOrigin's admin-session split, depend on these.
+    |
+    */
+
+    'frontend_url' => rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/'),
+
+    'admin_url' => rtrim((string) env('ADMIN_URL', ''), '/'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

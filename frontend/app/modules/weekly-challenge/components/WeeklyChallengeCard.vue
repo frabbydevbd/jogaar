@@ -1,6 +1,7 @@
 <script setup>
 import BuilderCommitment from '~/modules/problems/components/BuilderCommitment.vue'
 import ShareButtons from '~/components/ui/ShareButtons.vue'
+import { shareLinkLabel } from '~/utils/shareCard'
 
 const { t, locale } = useI18n()
 const config = useRuntimeConfig()
@@ -9,7 +10,8 @@ const props = defineProps({
   challenge: { type: Object, required: true },
 })
 
-const shareUrl = computed(() => `${config.public.siteUrl}/weekly-challenge`)
+const localePath = useLocalePath()
+const shareUrl = computed(() => `${config.public.siteUrl}${localePath('/weekly-challenge')}`)
 const cardImageUrl = computed(() => `${config.public.apiBase}/social-cards/weekly-challenge`)
 
 const displayTitle = computed(() => (locale.value === 'bn' ? props.challenge.title_bn || props.challenge.title : props.challenge.title))
@@ -30,6 +32,22 @@ function formatDate(value) {
 }
 
 const weekRange = computed(() => `${formatDate(props.challenge.week_start)} – ${formatDate(props.challenge.week_end)}`)
+
+// Content for the in-browser "Download Image" studio (ShareCardStudio).
+const shareCard = computed(() => ({
+  brand: t('nav.site_name'),
+  eyebrow: t('weekly_challenge.eyebrow'),
+  title: displayTitle.value || '',
+  subtitle: displayDescription.value,
+  chips: [weekRange.value],
+  stats: [
+    { value: problem.value.validation_summary?.have_problem ?? 0, label: t('share.card.stat_have_problem') },
+    { value: problem.value.validation_summary?.need_solution ?? 0, label: t('share.card.stat_need_solution') },
+    { value: problem.value.builder_count ?? 0, label: t('share.card.stat_builders') },
+  ],
+  cta: t('share.card.cta_problem'),
+  linkLabel: shareLinkLabel(shareUrl.value),
+}))
 </script>
 
 <template>
@@ -76,7 +94,7 @@ const weekRange = computed(() => `${formatDate(props.challenge.week_start)} – 
 
     <div class="mt-5 flex flex-wrap items-center gap-3">
       <NuxtLink
-        :to="`/problems/${problem.slug}`"
+        :to="$localePath(`/problems/${problem.slug}`)"
         class="inline-flex items-center gap-1.5 rounded-md bg-secondary px-5 py-2 text-sm font-semibold text-white transition hover:bg-secondary/90 hover:gap-2.5 focus:outline-none focus:ring-2 focus:ring-secondary focus:ring-offset-1"
       >
         {{ t('weekly_challenge.explore_problem') }}
@@ -99,6 +117,7 @@ const weekRange = computed(() => `${formatDate(props.challenge.week_start)} – 
         entity-type="weekly_challenge"
         :entity-id="challenge.id"
         :image-url="cardImageUrl"
+        :card="shareCard"
       />
     </div>
   </div>

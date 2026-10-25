@@ -6,6 +6,8 @@ use App\Models\AnalyticsEvent;
 use App\Models\Problem;
 use App\Models\ProblemBuilder;
 use App\Models\User;
+use App\Notifications\BuilderJoinedProblem;
+use App\Support\SafeNotifier;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -43,6 +45,12 @@ class ProblemBuilderService
         ]);
 
         $this->analyticsService->record(AnalyticsEvent::BUILDER_COMMITMENT_CREATED, $user, 'problem', $problem->id);
+
+        // Tell the problem's owner someone is building for them — the
+        // reason a submitter comes back. Not when they commit themselves.
+        if ($problem->user_id !== $user->id && $problem->user) {
+            SafeNotifier::send($problem->user, new BuilderJoinedProblem($problem));
+        }
 
         return $builder;
     }

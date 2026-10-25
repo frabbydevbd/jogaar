@@ -1,9 +1,12 @@
 <script setup>
+import GoogleSignInButton from '~/modules/auth/components/GoogleSignInButton.vue'
+
 definePageMeta({ middleware: ['guest'] })
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const localePath = useLocalePath()
 const authStore = useAuthStore()
 
 const form = reactive({ name: '', email: '', password: '', password_confirmation: '' })
@@ -12,7 +15,7 @@ function safeRedirectTarget() {
   const target = route.query.redirect
 
   if (typeof target !== 'string' || !target.startsWith('/') || target.startsWith('//')) {
-    return '/'
+    return localePath('/')
   }
 
   return target
@@ -92,9 +95,11 @@ useSeoMeta({ title: t('auth.register_title') })
       </button>
     </form>
 
+    <GoogleSignInButton class="mt-5" context="signup" @success="router.push(safeRedirectTarget())" />
+
     <p class="mt-4 text-sm text-gray-600">
       {{ t('auth.already_have_account') }}
-      <NuxtLink :to="`/login?redirect=${encodeURIComponent(safeRedirectTarget())}`" class="text-secondary hover:underline">
+      <NuxtLink :to="$localePath(`/login?redirect=${encodeURIComponent(safeRedirectTarget())}`)" class="text-secondary hover:underline">
         {{ t('auth.login_link') }}
       </NuxtLink>
     </p>

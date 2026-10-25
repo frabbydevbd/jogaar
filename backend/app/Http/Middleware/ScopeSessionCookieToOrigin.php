@@ -42,7 +42,9 @@ class ScopeSessionCookieToOrigin
      */
     public static function isAdminOrigin(Request $request): bool
     {
-        $adminUrl = rtrim((string) env('ADMIN_URL'), '/');
+        // config(), not env(): env() is null outside config files once
+        // `php artisan config:cache` has run (production).
+        $adminUrl = (string) config('app.admin_url');
 
         if ($adminUrl === '') {
             return false;

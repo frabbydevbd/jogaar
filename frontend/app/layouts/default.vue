@@ -4,6 +4,7 @@ import AppButton from '~/components/ui/AppButton.vue'
 const { t, locale, locales, setLocale } = useI18n()
 const authStore = useAuthStore()
 const router = useRouter()
+const localePath = useLocalePath()
 const cmsStore = useCmsStore()
 const notificationsStore = useNotificationsStore()
 
@@ -17,10 +18,22 @@ function displayPageTitle(page) {
   return locale.value === 'bn' ? page.title_bn || page.title : page.title
 }
 
-// "how-it-works" already has its own dedicated nav/footer link above (a
-// fixed route, not /pages/{slug}) — list every OTHER published CMS page
-// here instead of duplicating it.
-const otherCmsPages = computed(() => cmsStore.pages.filter((page) => page.slug !== 'how-it-works'))
+// Footer columns. "how-it-works" has its own fixed route (not
+// /pages/{slug}), so it's linked directly and skipped here; privacy/terms
+// go under Legal, every other published CMS page under Company.
+const LEGAL_PAGE_SLUGS = ['privacy', 'terms']
+const legalCmsPages = computed(() => cmsStore.pages.filter((page) => LEGAL_PAGE_SLUGS.includes(page.slug)))
+const companyCmsPages = computed(() => cmsStore.pages.filter((page) => page.slug !== 'how-it-works' && !LEGAL_PAGE_SLUGS.includes(page.slug)))
+
+// Official profiles from admin Site Settings, labelled by their domain.
+const siteSettingsStore = useSiteSettingsStore()
+const socialLinks = computed(() => (siteSettingsStore.settings.social_profile_urls || []).map((url) => {
+  let label = url
+  try {
+    label = new URL(url).hostname.replace(/^www\./, '').replace(/\.com$/, '')
+  } catch {}
+  return { url, label: label.charAt(0).toUpperCase() + label.slice(1) }
+}))
 
 const menuOpen = ref(false)
 const mobileMenuOpen = ref(false)
@@ -57,11 +70,15 @@ function closeUserMenuOnOutsideClick(event) {
 async function logout() {
   menuOpen.value = false
   await authStore.logout()
-  router.push('/')
+  router.push(localePath('/'))
 }
 
 function toggleLocale() {
-  setLocale(locale.value === 'bn' ? 'en' : 'bn')
+  const next = locale.value === 'bn' ? 'en' : 'bn'
+  useTracking().trackEvent('language_switched', { language: next })
+  // With per-language URLs (prefix_except_default) setLocale also moves to
+  // the same page's URL in the other language and saves the choice.
+  setLocale(next)
 }
 </script>
 
@@ -71,14 +88,14 @@ function toggleLocale() {
          Main.dc.html `.navbar-shell`/`.navbar`. -->
     <div class="sticky top-[18px] z-40 px-6">
       <header ref="navbarEl" class="mx-auto flex max-w-[1180px] flex-nowrap items-center justify-between gap-2 rounded-full bg-white py-2 pr-2 pl-4 shadow-[0_18px_40px_-22px_rgba(19,78,108,0.22),0_2px_8px_-2px_rgba(19,78,108,0.06)] sm:gap-5 sm:pl-[22px]">
-        <NuxtLink to="/" class="flex min-w-0 shrink items-center gap-2.5">
+        <NuxtLink :to="$localePath('/')" class="flex min-w-0 shrink items-center gap-2.5">
           <span class="truncate text-base font-extrabold text-secondary sm:text-lg">{{ t('nav.site_name') }}</span>
         </NuxtLink>
 
         <nav class="hidden items-center gap-7 text-[14.5px] font-medium text-[#4B4A57] xl:flex">
-          <NuxtLink to="/problems" class="transition hover:text-secondary">{{ t('nav.problems') }}</NuxtLink>
-          <NuxtLink to="/solutions" class="transition hover:text-secondary">{{ t('nav.solutions') }}</NuxtLink>
-          <NuxtLink to="/builders" class="transition hover:text-secondary">{{ t('nav.builders') }}</NuxtLink>
+          <NuxtLink :to="$localePath('/problems')" class="transition hover:text-secondary">{{ t('nav.problems') }}</NuxtLink>
+          <NuxtLink :to="$localePath('/solutions')" class="transition hover:text-secondary">{{ t('nav.solutions') }}</NuxtLink>
+          <NuxtLink :to="$localePath('/builders')" class="transition hover:text-secondary">{{ t('nav.builders') }}</NuxtLink>
         </nav>
 
         <div class="flex shrink-0 items-center gap-2">
@@ -89,7 +106,7 @@ function toggleLocale() {
                report: the language toggle had no good home at this
                width). -->
           <div v-if="!authStore.user" class="hidden xl:block">
-            <AppButton to="/problems/submit" variant="dark">{{ t('nav.submit_problem') }}</AppButton>
+            <AppButton :to="$localePath('/problems/submit')" variant="dark">{{ t('nav.submit_problem') }}</AppButton>
           </div>
 
           <div class="relative shrink-0 xl:hidden" @mouseenter="mobileMenuOpen = true" @mouseleave="mobileMenuOpen = false">
@@ -105,12 +122,12 @@ function toggleLocale() {
             </button>
 
             <div v-if="mobileMenuOpen" class="absolute right-0 z-10 mt-2 w-56 rounded-2xl border border-gray-100 bg-white py-1.5 text-sm shadow-[0_18px_40px_-22px_rgba(19,78,108,0.3)]">
-              <NuxtLink to="/problems" class="block px-4 py-2 text-gray-700 hover:bg-gray-50" @click="mobileMenuOpen = false">{{ t('nav.problems') }}</NuxtLink>
-              <NuxtLink to="/solutions" class="block px-4 py-2 text-gray-700 hover:bg-gray-50" @click="mobileMenuOpen = false">{{ t('nav.solutions') }}</NuxtLink>
-              <NuxtLink to="/builders" class="block px-4 py-2 text-gray-700 hover:bg-gray-50" @click="mobileMenuOpen = false">{{ t('nav.builders') }}</NuxtLink>
+              <NuxtLink :to="$localePath('/problems')" class="block px-4 py-2 text-gray-700 hover:bg-gray-50" @click="mobileMenuOpen = false">{{ t('nav.problems') }}</NuxtLink>
+              <NuxtLink :to="$localePath('/solutions')" class="block px-4 py-2 text-gray-700 hover:bg-gray-50" @click="mobileMenuOpen = false">{{ t('nav.solutions') }}</NuxtLink>
+              <NuxtLink :to="$localePath('/builders')" class="block px-4 py-2 text-gray-700 hover:bg-gray-50" @click="mobileMenuOpen = false">{{ t('nav.builders') }}</NuxtLink>
               <NuxtLink
                 v-if="!authStore.user"
-                to="/problems/submit"
+                :to="$localePath('/problems/submit')"
                 class="block px-4 py-2 font-semibold text-secondary hover:bg-secondary/5"
                 @click="mobileMenuOpen = false"
               >
@@ -145,11 +162,11 @@ function toggleLocale() {
             </button>
 
             <div v-if="menuOpen" class="absolute right-0 z-10 mt-2 w-48 rounded-2xl border border-gray-100 bg-white py-1.5 text-sm shadow-[0_18px_40px_-22px_rgba(19,78,108,0.3)]">
-              <NuxtLink to="/profile" class="block px-4 py-2 text-gray-700 hover:bg-gray-50" @click="menuOpen = false">{{ t('nav.profile') }}</NuxtLink>
-              <NuxtLink to="/problems/submit" class="block px-4 py-2 text-gray-700 hover:bg-gray-50" @click="menuOpen = false">{{ t('nav.submit_problem') }}</NuxtLink>
-              <NuxtLink to="/account/problems" class="block px-4 py-2 text-gray-700 hover:bg-gray-50" @click="menuOpen = false">{{ t('nav.my_problems') }}</NuxtLink>
-              <NuxtLink to="/account/solutions" class="block px-4 py-2 text-gray-700 hover:bg-gray-50" @click="menuOpen = false">{{ t('nav.my_solutions') }}</NuxtLink>
-              <NuxtLink to="/account/notifications" class="flex items-center justify-between px-4 py-2 text-gray-700 hover:bg-gray-50" @click="menuOpen = false">
+              <NuxtLink :to="$localePath('/profile')" class="block px-4 py-2 text-gray-700 hover:bg-gray-50" @click="menuOpen = false">{{ t('nav.profile') }}</NuxtLink>
+              <NuxtLink :to="$localePath('/problems/submit')" class="block px-4 py-2 text-gray-700 hover:bg-gray-50" @click="menuOpen = false">{{ t('nav.submit_problem') }}</NuxtLink>
+              <NuxtLink :to="$localePath('/account/problems')" class="block px-4 py-2 text-gray-700 hover:bg-gray-50" @click="menuOpen = false">{{ t('nav.my_problems') }}</NuxtLink>
+              <NuxtLink :to="$localePath('/account/solutions')" class="block px-4 py-2 text-gray-700 hover:bg-gray-50" @click="menuOpen = false">{{ t('nav.my_solutions') }}</NuxtLink>
+              <NuxtLink :to="$localePath('/account/notifications')" class="flex items-center justify-between px-4 py-2 text-gray-700 hover:bg-gray-50" @click="menuOpen = false">
                 <span>{{ t('nav.notifications') }}</span>
                 <span v-if="notificationsStore.unreadCount > 0" class="rounded-full bg-secondary/10 px-1.5 py-0.5 text-xs font-semibold text-secondary">
                   {{ notificationsStore.unreadCount > 9 ? '9+' : notificationsStore.unreadCount }}
@@ -186,30 +203,68 @@ function toggleLocale() {
       <slot />
     </main>
 
-    <!-- Footer — Main.dc.html's single centered row, not a 3-column
-         link-sitemap footer. -->
-    <footer class="bg-secondary px-6 pt-12 pb-6.5 text-white">
-      <div class="mx-auto flex max-w-[1180px] flex-col items-center gap-5 text-center sm:flex-row sm:flex-wrap sm:justify-between sm:text-left">
-        <div class="flex items-center gap-2.5">
-          <span class="text-[16.5px] font-extrabold">{{ t('nav.site_name') }}</span>
+    <!-- Footer — brand + Product / Company / Legal link columns, then a
+         copyright row. Stacks to one column on mobile. -->
+    <footer class="bg-secondary px-6 pt-14 pb-7 text-white">
+      <div class="mx-auto max-w-[1180px]">
+        <div class="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
+          <div class="col-span-2 max-w-xs lg:col-span-1">
+            <NuxtLink :to="$localePath('/')" class="text-[18px] font-extrabold">{{ t('nav.site_name') }}</NuxtLink>
+            <p class="mt-3 text-[13.5px] leading-relaxed text-white/58">{{ t('footer.tagline') }}</p>
+            <div v-if="socialLinks.length" class="mt-4 flex flex-wrap gap-x-4 gap-y-2">
+              <a
+                v-for="link in socialLinks"
+                :key="link.url"
+                :href="link.url"
+                target="_blank"
+                rel="noopener me"
+                class="text-[13px] font-semibold text-white/72 transition hover:text-white"
+              >
+                {{ link.label }}
+              </a>
+            </div>
+          </div>
+
+          <nav :aria-label="t('footer.product')">
+            <h2 class="text-[12px] font-bold tracking-wider text-white/42 uppercase">{{ t('footer.product') }}</h2>
+            <ul class="mt-4 flex flex-col gap-2.5 text-[13.5px]">
+              <li><NuxtLink :to="$localePath('/problems')" class="text-white/72 transition hover:text-white">{{ t('nav.problems') }}</NuxtLink></li>
+              <li><NuxtLink :to="$localePath('/solutions')" class="text-white/72 transition hover:text-white">{{ t('nav.solutions') }}</NuxtLink></li>
+              <li><NuxtLink :to="$localePath('/builders')" class="text-white/72 transition hover:text-white">{{ t('nav.builders') }}</NuxtLink></li>
+              <li><NuxtLink :to="$localePath('/categories')" class="text-white/72 transition hover:text-white">{{ t('nav.categories') }}</NuxtLink></li>
+              <li><NuxtLink :to="$localePath('/problem-pulse')" class="text-white/72 transition hover:text-white">{{ t('pulse.title') }}</NuxtLink></li>
+              <li><NuxtLink :to="$localePath('/problems/submit')" class="font-semibold text-white transition hover:text-white/80">{{ t('nav.submit_problem') }}</NuxtLink></li>
+            </ul>
+          </nav>
+
+          <nav :aria-label="t('footer.company')">
+            <h2 class="text-[12px] font-bold tracking-wider text-white/42 uppercase">{{ t('footer.company') }}</h2>
+            <ul class="mt-4 flex flex-col gap-2.5 text-[13.5px]">
+              <li><NuxtLink :to="$localePath('/how-it-works')" class="text-white/72 transition hover:text-white">{{ t('nav.how_it_works') }}</NuxtLink></li>
+              <li><NuxtLink :to="$localePath('/faq')" class="text-white/72 transition hover:text-white">{{ t('nav.faq') }}</NuxtLink></li>
+              <li v-for="page in companyCmsPages" :key="page.id">
+                <NuxtLink :to="$localePath(`/pages/${page.slug}`)" class="text-white/72 transition hover:text-white">{{ displayPageTitle(page) }}</NuxtLink>
+              </li>
+            </ul>
+          </nav>
+
+          <nav v-if="legalCmsPages.length" :aria-label="t('footer.legal')">
+            <h2 class="text-[12px] font-bold tracking-wider text-white/42 uppercase">{{ t('footer.legal') }}</h2>
+            <ul class="mt-4 flex flex-col gap-2.5 text-[13.5px]">
+              <li v-for="page in legalCmsPages" :key="page.id">
+                <NuxtLink :to="$localePath(`/pages/${page.slug}`)" class="text-white/72 transition hover:text-white">{{ displayPageTitle(page) }}</NuxtLink>
+              </li>
+            </ul>
+          </nav>
         </div>
-        <div class="flex flex-wrap justify-center gap-x-6 gap-y-2">
-          <NuxtLink to="/how-it-works" class="text-[13.5px] text-white/58 transition hover:text-white">{{ t('nav.how_it_works') }}</NuxtLink>
-          <NuxtLink to="/faq" class="text-[13.5px] text-white/58 transition hover:text-white">{{ t('nav.faq') }}</NuxtLink>
-          <NuxtLink
-            v-for="page in otherCmsPages"
-            :key="page.id"
-            :to="`/pages/${page.slug}`"
-            class="text-[13.5px] text-white/58 transition hover:text-white"
-          >
-            {{ displayPageTitle(page) }}
-          </NuxtLink>
-          <template v-if="!authStore.user">
-            <NuxtLink to="/login" class="text-[13.5px] text-white/58 transition hover:text-white">{{ t('nav.login') }}</NuxtLink>
-            <NuxtLink to="/register" class="text-[13.5px] text-white/58 transition hover:text-white">{{ t('nav.register') }}</NuxtLink>
-          </template>
+
+        <div class="mt-12 flex flex-col items-center gap-3 border-t border-white/12 pt-6 text-center sm:flex-row sm:justify-between sm:text-left">
+          <span class="text-[12.5px] text-white/42">{{ t('footer.copyright') }}</span>
+          <div v-if="!authStore.user" class="flex gap-5 text-[13px]">
+            <NuxtLink :to="$localePath('/login')" class="text-white/58 transition hover:text-white">{{ t('nav.login') }}</NuxtLink>
+            <NuxtLink :to="$localePath('/register')" class="text-white/58 transition hover:text-white">{{ t('nav.register') }}</NuxtLink>
+          </div>
         </div>
-        <span class="text-[12.5px] text-white/42">{{ t('footer.copyright') }}</span>
       </div>
     </footer>
   </div>

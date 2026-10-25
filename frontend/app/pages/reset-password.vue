@@ -4,6 +4,7 @@ definePageMeta({ middleware: ['guest'] })
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const localePath = useLocalePath()
 const authStore = useAuthStore()
 
 // token/email come straight from the emailed link's query string and are
@@ -26,7 +27,7 @@ async function submit() {
   // Laravel's Password::reset() doesn't start a session — redirect to
   // /login rather than logging in automatically, same as register.vue
   // doesn't invent its own success page.
-  if (result.success) router.push({ path: '/login', query: { reset: 'success' } })
+  if (result.success) router.push(localePath({ path: '/login', query: { reset: 'success' } }))
 }
 
 useSeoMeta({ title: t('auth.reset_password_title') })

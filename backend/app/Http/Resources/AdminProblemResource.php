@@ -33,6 +33,9 @@ class AdminProblemResource extends JsonResource
             'category' => $this->whenLoaded('category', fn () => $this->category ? new CategoryResource($this->category) : null),
             'industry' => $this->whenLoaded('industry', fn () => $this->industry ? new IndustryResource($this->industry) : null),
             'location' => $this->whenLoaded('location', fn () => $this->location ? new LocationResource($this->location) : null),
+            // "Others" free text awaiting admin review — never on the public ProblemResource.
+            'suggested_category' => $this->suggested_category,
+            'suggested_location' => $this->suggested_location,
             'frequency' => $this->frequency,
             'severity' => $this->severity,
             'current_workaround' => $this->current_workaround,

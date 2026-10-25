@@ -1,3 +1,8 @@
+<script>
+// Module scope: survives this page being re-mounted within the session.
+let lastTrackedQuery = null
+</script>
+
 <script setup>
 import ProblemCard from '~/modules/problems/components/ProblemCard.vue'
 
@@ -17,11 +22,28 @@ function submit() {
   router.push({ query: { q: query.value } })
 }
 
+// GA4's recommended `search` event (Meta Pixel: standard `Search`). Sent
+// from the browser — the first search is fetched during SSR, where no
+// tracker exists. The search text itself is not sent (it's free text a
+// user typed); only how many results it found.
+function trackSearch() {
+  // Re-mounting the page for the same search (e.g. switching language on
+  // the results page) is not a new search — don't count it twice.
+  if (!query.value || query.value === lastTrackedQuery) return
+  lastTrackedQuery = query.value
+  const results = searchStore.results || {}
+  const count = ['problems', 'categories', 'industries', 'locations'].reduce((sum, key) => sum + (results[key]?.total || 0), 0)
+  useTracking().trackEvent('search', { results_count: count })
+}
+
+onMounted(trackSearch)
+
 watch(
   () => route.query.q,
-  (q) => {
+  async (q) => {
     query.value = q || ''
-    searchStore.search(query.value)
+    await searchStore.search(query.value)
+    trackSearch()
   },
 )
 
@@ -92,8 +114,8 @@ useHead({
 
         <ul v-else class="grid gap-2">
           <li v-for="item in group.items" :key="item.id">
-            <NuxtLink :to="linkFor(item)" class="block rounded-md border border-gray-200 px-3 py-2 hover:border-secondary">
-              {{ item.name }}
+            <NuxtLink :to="$localePath(linkFor(item))" class="block rounded-md border border-gray-200 px-3 py-2 hover:border-secondary">
+              {{ $ln(item) }}
             </NuxtLink>
           </li>
         </ul>

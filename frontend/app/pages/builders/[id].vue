@@ -17,7 +17,7 @@ useSeoMeta({
 })
 
 useHead({
-  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}/builders/${route.params.id}` }],
+  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}${route.path}` }],
 })
 </script>
 

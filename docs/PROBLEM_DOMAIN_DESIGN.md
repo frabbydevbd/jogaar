@@ -160,6 +160,8 @@ The task explicitly raised three options. Recommendation: **B, refined** — raw
 
 ## 7. Problem Lifecycle → Submission → AI → Moderation → Publication Flow
 
+> **Current flow (one-step submission, 2026-10-22):** with the AI pipeline gone (Phase 5.32), the owner's draft→submit step had nothing left to wait for, so `POST /api/v1/problems` now takes `{title, raw_submission, category_id?, industry_id?, location_id?}` and creates the problem directly in `pending_review` — `description` is seeded from `raw_submission`, a slug is generated from `title`, the owner is notified, and both `problem_created` and `problem_submitted_for_review` analytics events are recorded. `draft` stays a valid status only for rows created before this change; `POST /my/problems/{id}/submit` remains for them. The owner can still edit structured fields while `pending_review`. **"Others" suggestions:** the submit form's category and location selects end with an "Others" option that reveals a text box; the text is stored as `suggested_category`/`suggested_location` (never alongside the matching id). During review the admin edits it and approves — creating a real, active Category/Location assigned to the problem, so it becomes a normal option for everyone — or maps it to an existing option, or dismisses it (`ProblemSuggestionService`). The diagram below is the original AI-era design, kept for history.
+
 Confirms and extends `AI_ARCHITECTURE.md` §4, specifically for Problems:
 
 ```

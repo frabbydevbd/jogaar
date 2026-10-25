@@ -56,9 +56,11 @@ class ProblemController extends Controller
             return ApiResponse::error('Problem not found.', [], 404);
         }
 
-        $updated = $this->problemService->updateAdmin($problem, $request->validated());
+        $this->problemService->updateAdmin($problem, $request->validated());
 
-        return ApiResponse::success(new AdminProblemResource($updated), 'Problem updated successfully.');
+        // Re-read with relations — updateAdmin() returns a bare fresh() model,
+        // which would drop category/location/evidence/user from the response.
+        return ApiResponse::success(new AdminProblemResource($this->problemService->findAdminById($id)), 'Problem updated successfully.');
     }
 
     public function updateStatus(UpdateProblemStatusRequest $request, int $id): JsonResponse

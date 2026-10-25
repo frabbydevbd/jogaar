@@ -36,11 +36,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // The reset link must point at the Nuxt frontend (there's no
-        // server-rendered reset form here, only an API) — reuses the
-        // existing FRONTEND_URL env var (already used by config/cors.php),
-        // not a new one. See docs/API_DOCUMENTATION.md §2.
+        // server-rendered reset form here, only an API) — FRONTEND_URL via
+        // config('app.frontend_url'), never env() here: env() returns null
+        // outside config files once config is cached in production.
+        // See docs/API_DOCUMENTATION.md §2.
         ResetPassword::createUrlUsing(function (User $user, string $token) {
-            $frontendUrl = env('FRONTEND_URL', 'http://localhost:3000');
+            $frontendUrl = config('app.frontend_url');
 
             return "{$frontendUrl}/reset-password?".http_build_query([
                 'token' => $token,

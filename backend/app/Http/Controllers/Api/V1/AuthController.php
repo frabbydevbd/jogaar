@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
+use App\Http\Requests\Auth\GoogleLoginRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
@@ -31,6 +32,22 @@ class AuthController extends Controller
         $user = $this->authService->login($request->validated(), $request);
 
         return ApiResponse::success(new UserResource($user), 'Logged in successfully.');
+    }
+
+    /**
+     * "Sign in with Google" — 201 + `meta.created: true` when this created a
+     * new account, 200 when it logged into (or linked) an existing one.
+     */
+    public function google(GoogleLoginRequest $request): JsonResponse
+    {
+        [$user, $created] = $this->authService->loginWithGoogle($request->validated('credential'), $request);
+
+        return ApiResponse::success(
+            new UserResource($user),
+            $created ? 'Registered successfully.' : 'Logged in successfully.',
+            $created ? 201 : 200,
+            ['created' => $created],
+        );
     }
 
     public function logout(Request $request): JsonResponse

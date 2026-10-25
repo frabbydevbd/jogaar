@@ -1,4 +1,5 @@
 <script setup>
+import { canonicalPath } from '~/utils/seo'
 import ChallengeCard from '~/modules/can-you-solve-this/components/ChallengeCard.vue'
 import EmptyState from '~/components/ui/EmptyState.vue'
 
@@ -38,7 +39,7 @@ useSeoMeta({
 })
 
 useHead({
-  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}${route.fullPath}` }],
+  link: [{ rel: 'canonical', href: () => `${config.public.siteUrl}${canonicalPath(route)}` }],
 })
 </script>
 

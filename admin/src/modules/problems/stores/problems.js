@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { apiRequest } from '../../../api/client'
+import { useCommonStore } from '../../../stores/common'
 
 /**
  * Owns Problem moderation state and every /admin/problems* call — list,
@@ -27,6 +28,7 @@ export const useProblemsStore = defineStore('problems', {
       status: false,
       featured: false,
       merge: false,
+      suggestion: false,
       evidenceAdd: false,
       evidenceStatus: false,
       comments: false,
@@ -39,6 +41,7 @@ export const useProblemsStore = defineStore('problems', {
       status: {},
       featured: {},
       merge: {},
+      suggestion: {},
       evidenceAdd: {},
       evidenceStatus: '',
       comments: '',
@@ -89,8 +92,10 @@ export const useProblemsStore = defineStore('problems', {
 
       const result = await apiRequest({ url: `/admin/problems/${id}`, method: 'PUT', data })
 
+      // Merge rather than replace — the PUT response doesn't carry the
+      // detail-only computed fields (validation_summary, builders, ...).
       if (result.success) {
-        this.current = result.data
+        this.current = { ...this.current, ...result.data }
       } else {
         this.errors.save = result.errors
       }
@@ -171,6 +176,61 @@ export const useProblemsStore = defineStore('problems', {
       }
 
       this.loading.merge = false
+
+      return result
+    },
+
+    /**
+     * A submitter's "Others" category/location — approve creates a real
+     * Category/Location from the admin-edited `data` and assigns it;
+     * dismiss discards the text. `kind` is 'category' | 'location'. The
+     * shared option lists are force-refreshed so the new entry shows up in
+     * every select right away.
+     */
+    async approveSuggestion(id, kind, data) {
+      this.loading.suggestion = true
+      this.errors.suggestion = {}
+
+      const result = await apiRequest({
+        url: `/admin/problems/${id}/suggestions/${kind}/approve`,
+        method: 'POST',
+        data,
+        confirm: true,
+        confirmMessage: `Create the ${kind} "${data.name}" and assign it to this problem? It becomes a public option immediately.`,
+      })
+
+      if (result.success) {
+        this.current = { ...this.current, ...result.data }
+        const commonStore = useCommonStore()
+        if (kind === 'category') await commonStore.fetchCategories({ force: true })
+        else await commonStore.fetchLocations({ force: true })
+      } else if (!result.cancelled) {
+        this.errors.suggestion = result.errors
+      }
+
+      this.loading.suggestion = false
+
+      return result
+    },
+
+    async dismissSuggestion(id, kind) {
+      this.loading.suggestion = true
+      this.errors.suggestion = {}
+
+      const result = await apiRequest({
+        url: `/admin/problems/${id}/suggestions/${kind}`,
+        method: 'DELETE',
+        confirm: true,
+        confirmMessage: `Dismiss the suggested ${kind}? The submitter's text will be discarded.`,
+      })
+
+      if (result.success) {
+        this.current = { ...this.current, ...result.data }
+      } else if (!result.cancelled) {
+        this.errors.suggestion = result.errors
+      }
+
+      this.loading.suggestion = false
 
       return result
     },

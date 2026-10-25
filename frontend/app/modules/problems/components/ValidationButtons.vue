@@ -108,7 +108,7 @@ async function submitBudget() {
 
     <p v-if="authRequired" class="mt-2 text-sm text-red-600" role="alert">
       {{ t('problems.validation.login_required') }}
-      <NuxtLink :to="loginLink" class="underline">{{ t('auth.login_link') }}</NuxtLink>
+      <NuxtLink :to="$localePath(loginLink)" class="underline">{{ t('auth.login_link') }}</NuxtLink>
     </p>
     <p v-else-if="problemsStore.errors.validate.signal_type" class="mt-2 text-sm text-red-600" role="alert">
       {{ problemsStore.errors.validate.signal_type[0] }}

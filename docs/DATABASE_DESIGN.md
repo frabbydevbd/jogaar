@@ -35,6 +35,7 @@ analytics_events — standalone, append-only
 | id | bigint PK | |
 | name | varchar | |
 | email | varchar unique | index |
+| google_id | varchar nullable unique | Google account `sub` for "Sign in with Google"; set on first Google sign-in, hidden from every API response |
 | phone | varchar nullable unique | BD phone format |
 | password | varchar | |
 | role | varchar, one of `user`\|`builder`\|`admin`\|`super_admin`, default `user` | index |
@@ -92,7 +93,7 @@ Flat — no `parent_id`. Revisit only if a real hierarchy requirement appears.
 | sort_order | unsigned int default 0 | index |
 | created_at / updated_at | timestamp | |
 
-Only a small representative dataset (2 divisions / 4 districts / 8 upazilas) is seeded for local development (`LocationSeeder`) — the full Bangladesh geographic dataset is imported separately, not hardcoded into a migration. Dropped the originally-sketched `city` type: the approved 3-level structure is division → district → upazila only; revisit if a real requirement for city-level data appears.
+`LocationSeeder` (2026-10-25) seeds all 8 divisions and 64 districts with Bangla names, plus a handful of upazilas; the remaining upazilas arrive through the submit form's "Others" option (admin approval) or the admin Locations screen. It's safe to run on a live database: rows are matched by slug (unchanged, so existing URLs keep working), only missing rows are created, and `name_bn` is filled only where it was never translated. `CategorySeeder`/`IndustrySeeder` follow the same rules. (No separate import mechanism ever existed, despite the earlier note here.) Dropped the originally-sketched `city` type: the approved 3-level structure is division → district → upazila only; revisit if a real requirement for city-level data appears.
 
 ### `tags`
 | Column | Type | Notes |
@@ -119,6 +120,7 @@ Full rationale in `docs/PROBLEM_DOMAIN_DESIGN.md` — this section reflects the 
 | category_id | bigint nullable FK→categories.id, `nullOnDelete` | index |
 | industry_id | bigint nullable FK→industries.id, `nullOnDelete` | index |
 | location_id | bigint nullable FK→locations.id, `nullOnDelete` | index |
+| suggested_category / suggested_location | varchar(100) nullable | submit-form "Others" free text awaiting admin approve/dismiss (`ProblemSuggestionService`); never exposed publicly |
 | frequency | varchar nullable, one of `rarely`\|`sometimes`\|`often`\|`daily` | plain string, not a DB enum — see `Problem::FREQUENCIES` |
 | severity | varchar nullable, one of `low`\|`medium`\|`high`\|`critical` | plain string — see `Problem::SEVERITIES` |
 | current_workaround / current_workaround_bn | text nullable | |
@@ -339,8 +341,9 @@ Composite index on `(entity_type, entity_id)` in addition to the two above.
 
 ### `settings`
 
-**Not implemented.** A distinct, unrelated feature from CMS (opportunity-score weights, feature flags, homepage config) with no current consumer — this section's own sketch bundled it alongside `cms_pages`/`faqs`, but Phase 5.17 built only the CMS tables; `settings` remains exactly as originally sketched below, unbuilt.
-Simple key-value store for admin-configurable values (opportunity score weights, feature flags, homepage config).
+**Implemented (Phase 5.38)**, exactly as sketched below, with SEO defaults and GA4/GTM/Meta Pixel IDs as its first consumer: `group` is `seo` or `tracking`. Only the fixed key allowlist in `App\Services\SiteSettingService::KEYS` is ever read or written, and there's no generic "any key" API. See `docs/SEO_AND_TRACKING_DESIGN.md` §2 for the keys and their formats. Opportunity-score weights and feature flags (the sketch's original examples) are still unbuilt; they'd be new allowlisted keys, not a new table.
+
+Simple key-value store for admin-configurable values.
 
 | Column | Type | Notes |
 |---|---|---|

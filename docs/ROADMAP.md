@@ -35,6 +35,7 @@ Phases 5.12–5.19 are separate commits on top of it.
 | FAQ (`faqs`, admin CRUD) | ✅ (5.17) | ✅ (5.17) `/faq` | ✅ (5.17) |
 | Problem `is_featured` (toggle, homepage section, public filter) | ✅ (5.18) | ✅ (5.18) homepage Featured section + `?is_featured=1` | ✅ (5.18) |
 | Problem `duplicate_of_id` (merge-into-duplicate, pending_review only) | ✅ (5.18) | n/a (merged problem archives, 404s like any archived problem) | ✅ (5.18) |
+| SEO defaults + GA4 / GTM / Meta Pixel (admin-managed `settings` table, see `docs/SEO_AND_TRACKING_DESIGN.md`) | ✅ (5.38) `GET /site-settings`, admin `GET/PUT /admin/site-settings` | ✅ (5.38) global head + homepage JSON-LD + SPA page views + 4 conversion events | ✅ (5.38) `/site-settings` |
 
 Full backend test suite: 486/486 passing as of Phase 5.18. Pint clean.
 Commit history: `decf853` (root, through Phase 5.11), then one commit per

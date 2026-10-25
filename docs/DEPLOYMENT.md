@@ -99,11 +99,12 @@ It prints the transport error on failure — useful because `/auth/forgot-passwo
 NUXT_PUBLIC_API_BASE=http://localhost:8000/api/v1
 NUXT_PUBLIC_SITE_URL=http://localhost:3000
 NUXT_PUBLIC_DEFAULT_LOCALE=bn
-NUXT_PUBLIC_ANALYTICS_ID=
 NUXT_ROBOTS_DISALLOW_ALL=false   # true on staging — robots.txt then disallows everything
 ```
 
-`NUXT_PUBLIC_SITE_URL` must be the real public origin in production — `sitemap.xml` and `robots.txt` build their absolute URLs from it.
+`NUXT_PUBLIC_SITE_URL` must be the real public origin in production — `sitemap.xml` and `robots.txt` build their absolute URLs from it, and so do canonical URLs, `og:url` and the homepage JSON-LD, the `hreflang` alternates for both languages (`/` and `/en/`), and the breadcrumb/FAQ structured data.
+
+**GA4 / GTM / Meta Pixel IDs and search-engine verification tokens are not env vars.** Set them in the admin panel under **Site Settings** after deploying; they go live on the next page load. Leave them empty on staging so staging traffic doesn't pollute production analytics. The old `NUXT_PUBLIC_ANALYTICS_ID` was never read by anything and has been removed. See `SEO_AND_TRACKING_DESIGN.md`.
 
 No auth token variables here by design — the frontend never holds a token; the browser's cookie jar is the only place auth state lives (PROJECT_ARCHITECTURE.md §5).
 
@@ -112,11 +113,26 @@ No auth token variables here by design — the frontend never holds a token; the
 VITE_API_BASE=http://localhost:8000/api/v1
 ```
 
+### Sign in with Google
+
+Optional, configured in the admin panel, with no env vars:
+
+1. Google Cloud Console → APIs & Services → Credentials → **Create OAuth client ID**, type **Web application**. Configure the OAuth consent screen first if asked; only the basic `email`/`profile` scopes are used.
+2. Under **Authorized JavaScript origins**, add every origin the public site runs on: the production URL, staging, and `http://localhost:3000` for local work. No redirect URIs or client secret are needed. The site uses the Google Identity Services button, and the backend only verifies the ID token it returns.
+3. Paste the client ID into admin → **Site Settings → Sign in with Google**. The button appears on `/login` and `/register` on the next page load; clearing the field hides it.
+
+The backend calls `https://oauth2.googleapis.com/tokeninfo` on each Google sign-in, so the API server needs outbound HTTPS to Google.
+
 ## 6. CI/CD Outline
 
 1. On PR: run backend test suite (`php artisan test`), lint (Pint), frontend/admin build check.
 2. On merge to `main`: build artifacts (backend via Composer install --no-dev; frontend `nuxt build`; admin `vite build`), run migrations (`php artisan migrate --force`) on deploy, restart queue workers, warm caches (`config:cache`, `route:cache`).
 3. Staging deploys automatically on merge; production deploys manually/gated (tag or approval step), given the destructive-migration risk.
+
+### 6a. Compression
+
+- Built JS/CSS are pre-compressed at build time (`nitro.compressPublicAssets` in `frontend/nuxt.config.js`) and served compressed by the Nitro server itself.
+- **HTML pages and the `/_i18n/*/messages.json` language file are not** — enable gzip/brotli for `text/html` and `application/json` on the reverse proxy (nginx `gzip on; gzip_types text/html application/json;`). Measured on a simulated 3G phone (1.6 Mbps, 4× CPU): pages went from ~1 MB to ~0.5 MB and first paint from ~2.2 s to ~0.8 s with asset compression plus the SSR→hydration API hand-off in `frontend/app/composables/useApi.js`; proxy compression of the ~100 KB HTML saves another ~80 KB per page.
 
 ## 7. Backups
 

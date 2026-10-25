@@ -6,6 +6,10 @@
  *
  * Only indexable public pages: no auth/account/submit pages, no /search
  * results, no individual builder profiles (left out by the API).
+ *
+ * Every page exists in both languages (i18n strategy prefix_except_default:
+ * Bangla at /..., English at /en/...), so each is listed twice, and each
+ * entry carries xhtml:link hreflang alternates for both plus x-default.
  */
 const STATIC_PATHS = [
   '/',
@@ -35,8 +39,25 @@ function escapeXml(value) {
   return value.replace(/[<>&'"]/g, (char) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[char])
 }
 
-function urlEntry(loc, lastmod) {
-  return `  <url><loc>${escapeXml(loc)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`
+const LOCALES = [
+  { hreflang: 'bn-BD', prefix: '' },
+  { hreflang: 'en', prefix: '/en' },
+]
+
+function localized(prefix, path) {
+  return prefix ? (path === '/' ? prefix : `${prefix}${path}`) : path
+}
+
+// One <url> per language for `path`, each listing every language version.
+function urlEntries(siteUrl, path, lastmod) {
+  const alternates = [
+    ...LOCALES.map(({ hreflang, prefix }) => `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${escapeXml(siteUrl + localized(prefix, path))}"/>`),
+    `<xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(siteUrl + path)}"/>`,
+  ].join('')
+
+  return LOCALES.map(({ prefix }) =>
+    `  <url><loc>${escapeXml(siteUrl + localized(prefix, path))}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}${alternates}</url>`,
+  )
 }
 
 export default defineCachedEventHandler(
@@ -52,11 +73,11 @@ export default defineCachedEventHandler(
       throw createError({ statusCode: 502, statusMessage: 'Sitemap source unavailable' })
     }
 
-    const entries = STATIC_PATHS.map((path) => urlEntry(siteUrl + path))
+    const entries = STATIC_PATHS.flatMap((path) => urlEntries(siteUrl, path))
 
     for (const [section, toPath] of Object.entries(SECTION_PATHS)) {
       for (const { slug, updated_at: updatedAt } of response.data?.[section] ?? []) {
-        entries.push(urlEntry(siteUrl + toPath(encodeURIComponent(slug)), updatedAt))
+        entries.push(...urlEntries(siteUrl, toPath(encodeURIComponent(slug)), updatedAt))
       }
     }
 
@@ -64,7 +85,7 @@ export default defineCachedEventHandler(
 
     return [
       '<?xml version="1.0" encoding="UTF-8"?>',
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
       ...entries,
       '</urlset>',
       '',

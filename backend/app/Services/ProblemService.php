@@ -8,6 +8,7 @@ use App\Models\Location;
 use App\Models\Problem;
 use App\Models\User;
 use App\Notifications\ProblemStatusChanged;
+use App\Support\SafeNotifier;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -124,15 +125,35 @@ class ProblemService
             ->find($id);
     }
 
+    /**
+     * One-step submission: the problem goes straight to pending_review —
+     * there is no owner "draft then submit" step any more (it only existed
+     * to let the owner review AI suggestions, removed in Phase 5.32). The
+     * submitter's own words seed `description` so the admin starts from
+     * something publishable; `raw_submission` keeps the untouched original.
+     * Both analytics events are still recorded so created→submitted
+     * funnels keep working. See docs/PROBLEM_DOMAIN_DESIGN.md §7.
+     */
     public function create(User $user, array $data): Problem
     {
         $problem = Problem::create([
             'user_id' => $user->id,
             'raw_submission' => $data['raw_submission'],
-            'status' => Problem::STATUS_DRAFT,
+            'title' => $data['title'],
+            'description' => $data['raw_submission'],
+            'category_id' => $data['category_id'] ?? null,
+            'industry_id' => $data['industry_id'] ?? null,
+            'location_id' => $data['location_id'] ?? null,
+            'suggested_category' => $this->cleanSuggestion($data['suggested_category'] ?? null),
+            'suggested_location' => $this->cleanSuggestion($data['suggested_location'] ?? null),
+            'status' => Problem::STATUS_PENDING_REVIEW,
         ]);
 
+        $this->ensureSlug($problem);
+
+        SafeNotifier::send($user, new ProblemStatusChanged($problem));
         $this->analyticsService->record(AnalyticsEvent::PROBLEM_CREATED, $user, 'problem', $problem->id);
+        $this->analyticsService->record(AnalyticsEvent::PROBLEM_SUBMITTED_FOR_REVIEW, $user, 'problem', $problem->id);
 
         return $problem->fresh();
     }
@@ -174,11 +195,9 @@ class ProblemService
     }
 
     /**
-     * draft -> pending_review, owner-triggered. Not automatic on AI
-     * completion — the owner reviews AI suggestions first, matching the
-     * explicit service-method list for this phase over
-     * AI_ARCHITECTURE.md §4's original "auto-advance on structuring
-     * complete" sketch. See the Phase 4B final report §L.
+     * draft -> pending_review, owner-triggered. New submissions skip draft
+     * entirely (see create()); this remains only so problems saved as
+     * drafts before Phase 5.38 can still be sent for review.
      */
     public function submitForReview(Problem $problem): Problem
     {
@@ -190,7 +209,7 @@ class ProblemService
 
         $problem->update(['status' => Problem::STATUS_PENDING_REVIEW]);
 
-        $problem->user->notify(new ProblemStatusChanged($problem));
+        SafeNotifier::send($problem->user, new ProblemStatusChanged($problem));
         $this->analyticsService->record(AnalyticsEvent::PROBLEM_SUBMITTED_FOR_REVIEW, $problem->user, 'problem', $problem->id);
 
         return $problem->fresh();
@@ -233,7 +252,7 @@ class ProblemService
             $this->analyticsService->record(AnalyticsEvent::PROBLEM_PUBLISHED, $problem->user, 'problem', $problem->id);
         }
 
-        $problem->user->notify(new ProblemStatusChanged($problem));
+        SafeNotifier::send($problem->user, new ProblemStatusChanged($problem));
 
         return $problem->fresh();
     }
@@ -301,7 +320,7 @@ class ProblemService
             'reviewed_at' => now(),
         ]);
 
-        $problem->user->notify(new ProblemStatusChanged($problem));
+        SafeNotifier::send($problem->user, new ProblemStatusChanged($problem));
 
         return $problem->fresh();
     }
@@ -335,9 +354,28 @@ class ProblemService
 
     protected function applyStructuredFields(Problem $problem, array $data): Problem
     {
-        $problem->update(array_intersect_key($data, array_flip(Problem::STRUCTURED_FIELDS)));
+        $fields = array_intersect_key($data, array_flip(Problem::STRUCTURED_FIELDS));
+
+        // Assigning a real category/location resolves any pending "Others"
+        // suggestion for it — see ProblemSuggestionService.
+        if (! empty($fields['category_id'])) {
+            $fields['suggested_category'] = null;
+        }
+
+        if (! empty($fields['location_id'])) {
+            $fields['suggested_location'] = null;
+        }
+
+        $problem->update($fields);
 
         return $this->ensureSlug($problem->fresh());
+    }
+
+    protected function cleanSuggestion(?string $value): ?string
+    {
+        $value = $value === null ? null : trim(preg_replace('/\s+/', ' ', $value));
+
+        return $value === '' ? null : $value;
     }
 
     /**
