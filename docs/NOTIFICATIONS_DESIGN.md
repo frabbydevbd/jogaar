@@ -57,11 +57,12 @@ So a submitter actually hears back (the main reason they'd return), two triggers
 
 | Notification | When | `event` / `status` | Channels | Link |
 |---|---|---|---|---|
-| `ProblemStatusChanged` | as before | `problem_status_changed` / the status | database; **+ mail when `published` or `rejected`** (not `pending_review` — the owner just submitted it — nor `archived`) | as before |
+| `ProblemStatusChanged` | as before | `problem_status_changed` / the status | database; **+ mail when `pending_review` (a "we received it" confirmation that also explains what happens next), `published` or `rejected`** — not `archived` | as before |
+| `SolutionStatusChanged` | as before | `solution_status_changed` / the status | database; **+ mail when `pending_review` (received), `published` or `rejected`** — not `archived`. Solutions have no rejection reason field, so the rejection mail gives general guidance | as before |
 | `BuilderJoinedProblem` (new) | someone else commits "I'm building this" (`ProblemBuilderService::create()`; not when the owner commits to their own problem) | `builder_joined` / `new` | database + mail | `/problems/{slug}` |
 | `SolutionPublishedForProblem` (new) | a solution to their problem is published (`SolutionService::publish()`; not when they wrote the solution themselves) | `solution_for_problem` / `published` | database + mail | `/solutions/{slug}` |
 
-All three are sent through `App\Support\SafeNotifier::send()`: the database notification is always stored, and the mail channel is attempted separately — a mail failure (SMTP down, bad credentials) is `report()`ed to the log and never fails the action that triggered it (e.g. an admin's Publish). Sent synchronously; there is still no queue worker. Mail uses the existing `MAIL_*` setup (the same one password reset needs) — no new service or cost. Frontend messages live under `notifications.messages.{event}.{status}`; the submit page tells the submitter they'll hear back (step 4 + success text).
+All of these are sent through `App\Support\SafeNotifier::send()`: the database notification is always stored, and the mail channel is attempted separately — a mail failure (SMTP down, bad credentials) is `report()`ed to the log and never fails the action that triggered it (e.g. an admin's Publish). Sent synchronously; there is still no queue worker. Mail uses the existing `MAIL_*` setup (the same one password reset needs) — no new service or cost. Frontend messages live under `notifications.messages.{event}.{status}`; the submit page tells the submitter they'll hear back (step 4 + success text), and the homepage's "What do you get by sharing your problem?" section (`#why-share`, below the hero) spells out what a submitter gets — only promises the product keeps, with an explicit note that a solution isn't guaranteed.
 
 ## 7. Explicitly Deferred (not built this phase)
 

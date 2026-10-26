@@ -31,9 +31,10 @@ class ProblemStatusChanged extends Notification
      */
     public function via(object $notifiable): array
     {
-        // E-mail only for the two outcomes the owner is waiting on — not
-        // for pending_review (they just submitted it themselves) or archive.
-        $mail = in_array($this->problem->status, [Problem::STATUS_PUBLISHED, Problem::STATUS_REJECTED], true);
+        // E-mail at every step the submitter cares about: received
+        // (pending_review — a confirmation plus what happens next),
+        // published, rejected. Not for archive.
+        $mail = in_array($this->problem->status, [Problem::STATUS_PENDING_REVIEW, Problem::STATUS_PUBLISHED, Problem::STATUS_REJECTED], true);
 
         return $mail ? ['database', 'mail'] : ['database'];
     }
@@ -42,6 +43,25 @@ class ProblemStatusChanged extends Notification
     {
         $titleBn = $this->titleBn($this->problem->title_bn, $this->problem->title);
         $title = (string) $this->problem->title;
+
+        if ($this->problem->status === Problem::STATUS_PENDING_REVIEW) {
+            return $this->bilingualMail(
+                'আমরা আপনার সমস্যাটি পেয়েছি',
+                'We received your problem',
+                [
+                    "ধন্যবাদ! “{$titleBn}” আমাদের কাছে পৌঁছেছে। আমাদের টিম পর্যালোচনা করে এটি প্রকাশ করবে।",
+                    'এরপর কী হবে: প্রকাশের পর যাদের একই সমস্যা, তারা “আমারও আছে” বলে জানাবেন; যত বেশি মানুষ জানাবেন, নির্মাতারা তত আগ্রহী হবেন সমাধান বানাতে।',
+                    'প্রকাশিত হলে, কেউ সমাধান বানানো শুরু করলে, আর সমাধান এলে — প্রতিবার আমরা আপনাকে email-এ জানাব।',
+                ],
+                [
+                    "Thank you! “{$title}” has reached us. Our team will review it and publish it.",
+                    'What happens next: once it is public, people with the same problem can say “me too”; the more people do, the more likely a builder takes it on.',
+                    "We'll e-mail you when it's published, when someone starts building a solution, and when a solution is published.",
+                ],
+                'আপনার সমস্যা দেখুন', 'View your problem',
+                '/account/problems/'.$this->problem->id,
+            );
+        }
 
         if ($this->problem->status === Problem::STATUS_PUBLISHED) {
             return $this->bilingualMail(

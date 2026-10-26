@@ -41,6 +41,14 @@ await Promise.all([
 const hasBothChallenges = computed(() => !!canYouSolveThisStore.current && !!weeklyChallengeStore.current)
 const hasAnyChallenge = computed(() => !!canYouSolveThisStore.current || !!weeklyChallengeStore.current)
 
+// "What do you get by sharing your problem?" — see the section's comment.
+const benefitItems = computed(() => [
+  { key: 1, icon: 'free', title: t('home.benefits_1_title'), body: t('home.benefits_1_body') },
+  { key: 2, icon: 'people', title: t('home.benefits_2_title'), body: t('home.benefits_2_body') },
+  { key: 3, icon: 'build', title: t('home.benefits_3_title'), body: t('home.benefits_3_body') },
+  { key: 4, icon: 'notify', title: t('home.benefits_4_title'), body: t('home.benefits_4_body') },
+])
+
 // This Week on Jogaar — a compact summary only, linking out to the full
 // /problem-pulse page for the actual activity sections. See
 // docs/PROBLEM_PULSE_DESIGN.md — deliberately not a redesign of the
@@ -196,6 +204,43 @@ onMounted(() => {
     <!-- Everything below the hero: same content as before, laid out as
          split headers, a bento row and side-by-side blocks so the page
          reads compact instead of one tall centred section after another. -->
+
+    <!-- ============ FOR PEOPLE WITH A PROBLEM (what a submitter gets) ============
+         The hero speaks to builders; this answers the shopkeeper's "what's
+         in it for me?" — only promises the product actually keeps. -->
+    <section id="why-share" class="px-6 py-14 lg:py-16">
+      <div class="mx-auto grid max-w-[1180px] items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+        <div v-reveal class="flex flex-col items-start gap-4 lg:sticky lg:top-24">
+          <Pill>{{ t('home.benefits_eyebrow') }}</Pill>
+          <h2 class="text-[28px] leading-tight font-bold text-secondary sm:text-[34px]">{{ t('home.benefits_heading') }}</h2>
+          <p class="max-w-[440px] text-sm leading-relaxed text-secondary/65">{{ t('home.benefits_subheading') }}</p>
+          <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <AppButton :to="$localePath('/problems/submit')" variant="dark">{{ t('home.benefits_cta') }}</AppButton>
+            <NuxtLink :to="$localePath('/problems')" class="text-sm font-semibold text-secondary hover:underline">{{ t('home.benefits_secondary') }} &rarr;</NuxtLink>
+          </div>
+        </div>
+
+        <div>
+          <ul v-reveal-stagger class="grid gap-3 sm:grid-cols-2">
+            <li v-for="item in benefitItems" :key="item.key" class="flex gap-4 rounded-[18px] border border-[#E7E6F0] bg-white p-5">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-secondary" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <template v-if="item.icon === 'free'"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></template>
+                  <template v-else-if="item.icon === 'people'"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="3.5" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M15.5 3.13a4 4 0 0 1 0 7.75" /></template>
+                  <template v-else-if="item.icon === 'build'"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94Z" /></template>
+                  <template v-else><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></template>
+                </svg>
+              </span>
+              <div>
+                <h3 class="text-[16px] font-bold text-secondary">{{ item.title }}</h3>
+                <p class="mt-1 text-sm leading-relaxed text-secondary/70">{{ item.body }}</p>
+              </div>
+            </li>
+          </ul>
+          <p class="mt-4 text-xs leading-relaxed text-secondary/55">{{ t('home.benefits_honest_note') }}</p>
+        </div>
+      </div>
+    </section>
 
     <!-- ============ HOW IT WORKS (heading left, steps right) ============ -->
     <section id="how-it-works" class="bg-white px-6 py-14 lg:py-16">

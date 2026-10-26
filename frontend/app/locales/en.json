@@ -383,7 +383,21 @@
     "featured_challenges_eyebrow": "Featured Challenges",
     "featured_challenges_heading": "Problems worth solving right now.",
     "cta_heading": "Stop looking for ideas. Start solving problems.",
-    "cta_subtitle": "The next thing worth building may already be broken for someone. Find a problem, prove the demand, and build something people actually need."
+    "cta_subtitle": "The next thing worth building may already be broken for someone. Find a problem, prove the demand, and build something people actually need.",
+    "benefits_eyebrow": "For people with a problem",
+    "benefits_heading": "What do you get by sharing your problem?",
+    "benefits_subheading": "Shopkeeper, student, farmer or office worker — if something keeps going wrong in your day, tell us. Here's what happens next.",
+    "benefits_1_title": "Free, takes a minute",
+    "benefits_1_body": "No cost, no business plan, no login to start. Write it in Bangla or English, in your own words.",
+    "benefits_2_title": "You'll see you're not alone",
+    "benefits_2_body": "People who face the same problem say \"me too\" — you can see exactly how many of them there are.",
+    "benefits_3_title": "Builders see real demand",
+    "benefits_3_body": "People who build apps and services look here for problems worth solving. The more people confirm yours, the more likely someone takes it on.",
+    "benefits_4_title": "You hear about every step",
+    "benefits_4_body": "We e-mail and notify you when it's published, when someone starts building a solution, and when a solution is ready.",
+    "benefits_honest_note": "We can't promise every problem gets solved — but the more people share the same problem, the better its chances.",
+    "benefits_cta": "Share your problem",
+    "benefits_secondary": "See problems already shared"
   },
   "share": {
     "label": "Share",

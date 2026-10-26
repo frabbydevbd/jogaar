@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\BuilderJoinedProblem;
 use App\Notifications\ProblemStatusChanged;
 use App\Notifications\SolutionPublishedForProblem;
+use App\Notifications\SolutionStatusChanged;
 use App\Support\SafeNotifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -20,7 +21,7 @@ class OwnerNotificationsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_publishing_a_problem_emails_the_owner_but_submitting_does_not(): void
+    public function test_submitting_a_problem_emails_a_confirmation_and_publishing_emails_again(): void
     {
         NotificationFacade::fake();
         $owner = User::factory()->create();
@@ -31,10 +32,21 @@ class OwnerNotificationsTest extends TestCase
             'raw_submission' => 'Nobody knows the fair price at the bazar on a given day.',
         ])->assertCreated();
 
-        NotificationFacade::assertSentTo($owner, ProblemStatusChanged::class, fn ($n, array $channels) => $channels === ['database']);
-        NotificationFacade::assertNotSentTo($owner, ProblemStatusChanged::class, fn ($n, array $channels) => in_array('mail', $channels, true));
-
         $problem = Problem::where('user_id', $owner->id)->firstOrFail();
+
+        // Received: in-app + a confirmation e-mail explaining what happens next.
+        NotificationFacade::assertSentTo($owner, ProblemStatusChanged::class, fn ($n, array $channels) => $channels === ['database']);
+        NotificationFacade::assertSentTo($owner, ProblemStatusChanged::class, function ($n, array $channels) use ($owner, $problem) {
+            if ($channels !== ['mail']) {
+                return false;
+            }
+            $mail = $n->toMail($owner);
+
+            return str_contains($mail->subject, 'আমরা আপনার সমস্যাটি পেয়েছি')
+                && str_contains($mail->subject, 'We received your problem')
+                && str_ends_with($mail->actionUrl, '/account/problems/'.$problem->id);
+        });
+
         $this->actingAs($admin)->putJson("/api/v1/admin/problems/{$problem->id}/status", ['status' => 'published'])->assertOk();
 
         NotificationFacade::assertSentTo($owner, ProblemStatusChanged::class, function ($n, array $channels) use ($owner, $problem) {
@@ -43,10 +55,29 @@ class OwnerNotificationsTest extends TestCase
             }
             $mail = $n->toMail($owner);
 
-            return str_contains($mail->subject, 'আপনার সমস্যাটি প্রকাশিত হয়েছে')
-                && str_contains($mail->subject, 'Your problem is now live')
+            return str_contains($mail->subject, 'Your problem is now live')
                 && str_ends_with($mail->actionUrl, '/problems/'.$problem->fresh()->slug);
         });
+    }
+
+    public function test_solution_authors_get_emails_when_their_solution_is_received_published_or_rejected(): void
+    {
+        NotificationFacade::fake();
+        $author = User::factory()->create();
+        $admin = User::factory()->admin()->create();
+        $problem = Problem::factory()->published()->create();
+        $subject = fn (string $text) => fn ($n, array $channels) => $channels === ['mail'] && str_contains($n->toMail($author)->subject, $text);
+
+        $solution = Solution::factory()->for($author)->create(['problem_id' => $problem->id]);
+        $this->actingAs($author)->postJson("/api/v1/my/solutions/{$solution->id}/submit")->assertOk();
+        NotificationFacade::assertSentTo($author, SolutionStatusChanged::class, $subject('We received your solution'));
+
+        $this->actingAs($admin)->postJson("/api/v1/admin/solutions/{$solution->id}/publish")->assertOk();
+        NotificationFacade::assertSentTo($author, SolutionStatusChanged::class, $subject('Your solution is now live'));
+
+        $other = Solution::factory()->for($author)->pendingReview()->create(['problem_id' => $problem->id]);
+        $this->actingAs($admin)->postJson("/api/v1/admin/solutions/{$other->id}/reject")->assertOk();
+        NotificationFacade::assertSentTo($author, SolutionStatusChanged::class, $subject("Your solution wasn't published"));
     }
 
     public function test_a_builder_committing_notifies_the_problem_owner_but_not_themselves(): void

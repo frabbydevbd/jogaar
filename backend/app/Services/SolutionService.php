@@ -338,7 +338,7 @@ class SolutionService
 
         $solution->update(['status' => Solution::STATUS_PENDING_REVIEW]);
 
-        $solution->user->notify(new SolutionStatusChanged($solution));
+        SafeNotifier::send($solution->user, new SolutionStatusChanged($solution));
         $this->analyticsService->record(AnalyticsEvent::SOLUTION_SUBMITTED_FOR_REVIEW, $solution->user, 'solution', $solution->id);
 
         return $solution->fresh();
@@ -354,7 +354,7 @@ class SolutionService
 
         $solution->update(['status' => Solution::STATUS_PUBLISHED, 'published_at' => now()]);
 
-        $solution->user->notify(new SolutionStatusChanged($solution));
+        SafeNotifier::send($solution->user, new SolutionStatusChanged($solution));
         $this->analyticsService->record(AnalyticsEvent::SOLUTION_PUBLISHED, $solution->user, 'solution', $solution->id);
 
         // The payoff for whoever submitted the problem: a solution exists.
@@ -379,7 +379,7 @@ class SolutionService
 
         $solution->update(['status' => Solution::STATUS_REJECTED]);
 
-        $solution->user->notify(new SolutionStatusChanged($solution));
+        SafeNotifier::send($solution->user, new SolutionStatusChanged($solution));
 
         return $solution->fresh();
     }
@@ -394,7 +394,7 @@ class SolutionService
 
         $solution->update(['status' => Solution::STATUS_ARCHIVED]);
 
-        $solution->user->notify(new SolutionStatusChanged($solution));
+        SafeNotifier::send($solution->user, new SolutionStatusChanged($solution));
 
         return $solution->fresh();
     }
