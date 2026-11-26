@@ -27,19 +27,21 @@ class CmsPageSeeder extends Seeder
                 'title' => 'Terms of Service',
                 'title_bn' => 'ব্যবহারের শর্তাবলী',
                 'slug' => 'terms',
-                'body' => 'By using Jogaar Bangladesh, you agree to submit only real, honest problems and feedback, to respect other users, and to not misuse the platform for spam or harassment. Content you submit may be publicly visible. This is placeholder content — replace with real legal terms before production launch.',
-                'body_bn' => 'জোগাড় বাংলাদেশ ব্যবহার করে, আপনি সম্মত হচ্ছেন যে আপনি শুধুমাত্র বাস্তব ও সৎ সমস্যা এবং মতামত জমা দেবেন, অন্য ব্যবহারকারীদের সম্মান করবেন, এবং স্প্যাম বা হয়রানির জন্য প্ল্যাটফর্মটি অপব্যবহার করবেন না। আপনার জমা দেওয়া কনটেন্ট প্রকাশ্যে দৃশ্যমান হতে পারে। এটি একটি প্লেসহোল্ডার কনটেন্ট — প্রকৃত আইনি শর্তাবলী দিয়ে প্রতিস্থাপন করুন লঞ্চের আগে।',
+                'body' => self::content('terms.en.html'),
+                'legacy_body' => 'By using Jogaar Bangladesh, you agree to submit only real, honest problems and feedback, to respect other users, and to not misuse the platform for spam or harassment. Content you submit may be publicly visible. This is placeholder content — replace with real legal terms before production launch.',
+                'body_bn' => self::content('terms.bn.html'),
                 'meta_title' => 'Terms of Service — Jogaar Bangladesh',
-                'meta_description' => 'Terms of service for using Jogaar Bangladesh.',
+                'meta_description' => 'The rules for using Jogaar Bangladesh: what you may post, how submissions are reviewed, and what we do and do not promise.',
             ],
             [
                 'title' => 'Privacy Policy',
                 'title_bn' => 'গোপনীয়তা নীতি',
                 'slug' => 'privacy',
-                'body' => 'Jogaar Bangladesh collects only the information needed to operate the platform: your name and email for your account, and the content you choose to submit. Individual validation signals and budgets are never shown publicly — only aggregate counts are. This is placeholder content — replace with a real privacy policy before production launch.',
-                'body_bn' => 'জোগাড় বাংলাদেশ শুধুমাত্র প্ল্যাটফর্ম পরিচালনার জন্য প্রয়োজনীয় তথ্য সংগ্রহ করে: আপনার অ্যাকাউন্টের জন্য নাম ও ইমেইল, এবং আপনি যে কনটেন্ট জমা দিতে বেছে নেন। ব্যক্তিগত যাচাইকরণ সংকেত এবং বাজেট কখনো প্রকাশ্যে দেখানো হয় না — শুধুমাত্র সামষ্টিক সংখ্যা দেখানো হয়। এটি একটি প্লেসহোল্ডার কনটেন্ট — লঞ্চের আগে প্রকৃত গোপনীয়তা নীতি দিয়ে প্রতিস্থাপন করুন।',
+                'body' => self::content('privacy.en.html'),
+                'legacy_body' => 'Jogaar Bangladesh collects only the information needed to operate the platform: your name and email for your account, and the content you choose to submit. Individual validation signals and budgets are never shown publicly — only aggregate counts are. This is placeholder content — replace with a real privacy policy before production launch.',
+                'body_bn' => self::content('privacy.bn.html'),
                 'meta_title' => 'Privacy Policy — Jogaar Bangladesh',
-                'meta_description' => 'Privacy policy for Jogaar Bangladesh.',
+                'meta_description' => 'What Jogaar Bangladesh collects, why, who it is shared with (including Google Analytics and the Meta Pixel), and your choices.',
             ],
             [
                 'title' => 'About Jogaar',
@@ -52,12 +54,41 @@ class CmsPageSeeder extends Seeder
             ],
         ];
 
+        // Safe to re-run: a missing page is created; an existing page is only
+        // updated when it still holds the original one-paragraph placeholder
+        // (`legacy_body`) — an admin's own edits are never overwritten.
         foreach ($pages as $page) {
-            CmsPage::create([
-                ...$page,
-                'status' => CmsPage::STATUS_PUBLISHED,
-                'published_at' => now(),
-            ]);
+            $legacy = $page['legacy_body'] ?? null;
+            unset($page['legacy_body']);
+
+            $existing = CmsPage::where('slug', $page['slug'])->first();
+
+            if (! $existing) {
+                CmsPage::create([
+                    ...$page,
+                    'status' => CmsPage::STATUS_PUBLISHED,
+                    'published_at' => now(),
+                ]);
+
+                continue;
+            }
+
+            if ($legacy !== null && trim((string) $existing->body) === trim($legacy)) {
+                $existing->update([
+                    'body' => $page['body'],
+                    'body_bn' => $page['body_bn'],
+                    'meta_description' => $page['meta_description'],
+                ]);
+            }
         }
+    }
+
+    /**
+     * Long legal drafts live in database/seeders/content/ as HTML (the CMS
+     * body format; tags limited to what CmsHtmlSanitizer allows).
+     */
+    protected static function content(string $file): string
+    {
+        return trim(file_get_contents(__DIR__.'/content/'.$file));
     }
 }

@@ -139,7 +139,23 @@ The backend calls `https://oauth2.googleapis.com/tokeninfo` on each Google sign-
 - MySQL: automated daily full backup + binlog for point-in-time recovery, retained per a defined window (e.g. 14 daily + 4 weekly).
 - Uploaded files (evidence attachments, avatars): backed up alongside or stored on object storage with its own versioning/lifecycle policy from the start, to avoid a later migration.
 
+### 6b. First run on a new server
+
+- `php artisan migrate --force`, then `php artisan db:seed --force` — the seeders are safe to re-run (they only add what's missing and never overwrite an admin's edits). The well-known `test@example.com` login is seeded **only** in `local`/`testing`.
+- Create the first admin: register normally on the site, then `php artisan user:make-admin you@example.com` (`--super` for super_admin, `--revoke` to undo).
+- Replace the `[contact e-mail]` placeholder in the Terms and Privacy pages (admin → Pages) and have them reviewed — they are drafts.
+
+### 6c. Optional features switched on by `.env`
+
+| Feature | Variables | Off when |
+|---|---|---|
+| Phone + OTP sign-in | `SMS_DRIVER=bulksmsbd`, `SMS_SENDER_ID`, `SMS_BULKSMSBD_API_KEY` (`SMS_BULKSMSBD_URL` optional) | any of them is missing — users see nothing about phone sign-in. `SMS_DRIVER=log` writes codes to the log for local testing and never counts as "on" in production. Another provider = one class implementing `App\Services\Sms\SmsSender`, registered in `SmsManager` |
+| Error e-mails | `ERROR_ALERT_EMAIL` (comma-separated) | empty |
+| Admin review alerts | `ADMIN_URL` (for the link) | — always sent to active admins; without `ADMIN_URL` the e-mail has no button |
+
 ## 8. Monitoring & Logging
+
+- **Error e-mails (free):** set `ERROR_ALERT_EMAIL` and every unhandled server error is e-mailed (`App\Services\ErrorAlertService`): message, file:line, URL, user id and the first trace frames — never request bodies. The same error is sent at most once per 15 minutes and at most 20 alerts go out per hour; throttling uses the file cache so a database outage still gets reported. 404s and validation errors are never reported, so never alerted.
 
 - Application errors: centralized log aggregation (Laravel log channel → file + external sink); no stack traces ever returned to clients (API_DOCUMENTATION.md §1).
 - Queue health: failed job count, once any queued job exists.

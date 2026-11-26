@@ -40,7 +40,7 @@ class ProblemReportService
      */
     public function listAdmin(array $filters = []): LengthAwarePaginator
     {
-        $query = ProblemReport::query()->with(['problem:id,title,slug,status', 'user:id,name,email']);
+        $query = ProblemReport::query()->with(['problem:id,title,slug,status', 'user:id,name,email,phone']);
 
         if (in_array($filters['status'] ?? null, ProblemReport::STATUSES, true)) {
             $query->where('status', $filters['status']);
@@ -55,7 +55,7 @@ class ProblemReportService
     public function findAdminById(int $id): ?ProblemReport
     {
         return ProblemReport::query()
-            ->with(['problem:id,title,slug,status', 'user:id,name,email', 'resolver:id,name'])
+            ->with(['problem:id,title,slug,status', 'user:id,name,email,phone', 'resolver:id,name'])
             ->find($id);
     }
 

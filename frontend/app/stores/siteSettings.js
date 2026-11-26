@@ -29,6 +29,9 @@ export const useSiteSettingsStore = defineStore('siteSettings', {
     gtmId: (state) => validId(state.settings, 'gtm_container_id'),
     ga4Id: (state) => validId(state.settings, 'ga4_measurement_id'),
     pixelId: (state) => validId(state.settings, 'meta_pixel_id'),
+    // True only once an SMS provider is configured on the server — until
+    // then no phone sign-in UI is shown anywhere.
+    phoneLoginEnabled: (state) => state.settings.phone_login_enabled === true,
   },
 
   actions: {

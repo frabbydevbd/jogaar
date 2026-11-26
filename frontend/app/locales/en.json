@@ -20,7 +20,18 @@
     "confirm_password_label": "Confirm Password",
     "password_changed": "Password changed.",
     "login_required": "Please log in to view this page.",
-    "load_error": "Could not load your information."
+    "load_error": "Could not load your information.",
+    "optional": "optional",
+    "phone_verified": "Verified",
+    "notifications_title": "Notifications",
+    "notifications_hint": "We e-mail you about your problems and solutions: when they are received, published, when someone starts building a solution, and when a solution is published. On-site notifications always stay on.",
+    "email_notifications_label": "Notification e-mails",
+    "email_notifications_no_email": "Add an e-mail address above to receive notification e-mails.",
+    "email_notifications_on": "Notification e-mails are on.",
+    "email_notifications_off": "Notification e-mails are off.",
+    "phone_verify_title": "Sign in with your phone too",
+    "phone_verify_hint": "Verify your mobile number by SMS and you can sign in with a code — no password needed.",
+    "phone_verify_done": "Your number is verified. You can now sign in with it."
   },
   "problems": {
     "list_title": "Problems",
@@ -276,7 +287,35 @@
     "new_password_label": "New password",
     "reset_password_button": "Reset password",
     "resetting_password": "Resetting…",
-    "password_reset_success": "Your password has been reset. You can now log in with your new password."
+    "password_reset_success": "Your password has been reset. You can now log in with your new password.",
+    "phone": {
+      "tab_phone": "Phone number",
+      "tab_email": "E-mail",
+      "number_label": "Mobile number",
+      "number_placeholder": "01XXXXXXXXX",
+      "sms_note": "We'll send a 6-digit code by SMS. No password needed.",
+      "send_code": "Send code",
+      "sending": "Sending…",
+      "code_sent": "We sent a 6-digit code to {phone}.",
+      "change_number": "Change number",
+      "code_label": "Code from the SMS",
+      "name_for_new_account": "Your name (to create your account)",
+      "verify": "Continue",
+      "verify_link": "Verify number",
+      "verifying": "Checking…",
+      "resend": "Send the code again",
+      "resend_in": "Send again in {seconds}s",
+      "err_wrong_code": "That code isn't right. {left} attempts left.",
+      "err_too_many_attempts": "Too many wrong attempts. Please request a new code.",
+      "err_expired": "This code has expired. Please request a new one.",
+      "err_wait": "Please wait {seconds} seconds before requesting another code.",
+      "err_invalid_number": "Enter a valid Bangladeshi mobile number, e.g. 01712345678.",
+      "err_hourly_limit": "Too many codes for this number. Please try again in an hour.",
+      "err_send_failed": "We couldn't send the code right now. Please try again in a minute.",
+      "err_number_taken": "This number is already used by another account.",
+      "err_deactivated": "This account has been deactivated.",
+      "err_code_format": "Enter the 6-digit code from the SMS."
+    }
   },
   "nav": {
     "site_name": "Jogaar Bangladesh",
@@ -594,5 +633,10 @@
       "district": "District",
       "upazila": "Upazila"
     }
+  },
+  "unsubscribed": {
+    "title": "You won't get notification e-mails anymore",
+    "body": "We've turned off notification e-mails for your account. You'll still see updates on the site, and you can turn e-mails back on any time from your profile.",
+    "manage": "Manage notifications"
   }
 }

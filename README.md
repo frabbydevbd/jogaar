@@ -67,11 +67,11 @@ cd admin && npm install && cp .env.example .env && npm run dev     # http://loca
 ## Running Tests
 
 ```bash
-cd backend && php artisan test     # 522 tests, full feature coverage
+cd backend && php artisan test     # ~800 tests, full feature coverage
 cd backend && ./vendor/bin/pint    # code style check
 ```
 
-The frontend and admin panel currently have **no automated test suite** — changes there are verified manually (dev server + manual/scripted browser checks). This is a known gap, not a deliberate choice; see the Roadmap.
+The frontend has read-only Playwright smoke tests against a running site — `cd frontend && npm run test:e2e` (see `frontend/tests/e2e/README.md`); each guards a bug that actually happened. The admin panel still has no automated tests.
 
 ## Conventions (the short version)
 

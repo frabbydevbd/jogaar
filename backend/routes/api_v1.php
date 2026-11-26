@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\BuilderController;
 use App\Http\Controllers\Api\V1\CanYouSolveThisController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CmsPageController;
+use App\Http\Controllers\Api\V1\EmailPreferenceController;
 use App\Http\Controllers\Api\V1\FaqController;
 use App\Http\Controllers\Api\V1\IndustryController;
 use App\Http\Controllers\Api\V1\LocationController;
@@ -42,6 +43,13 @@ Route::post('/auth/register', [AuthController::class, 'register'])->middleware('
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
 // "Sign in with Google" — verifies a Google ID token, see AuthenticationService::loginWithGoogle().
 Route::post('/auth/google', [AuthController::class, 'google'])->middleware('throttle:6,1');
+
+// Phone + OTP sign-in — 404 until an SMS provider is configured (PhoneAuthService).
+Route::post('/auth/phone/code', [AuthController::class, 'phoneCode'])->middleware('throttle:6,1');
+Route::post('/auth/phone/verify', [AuthController::class, 'phoneVerify'])->middleware('throttle:10,1');
+
+// One-click unsubscribe from notification e-mails — signed link, no login.
+Route::get('/email/unsubscribe/{user}', [EmailPreferenceController::class, 'unsubscribe'])->middleware('signed')->name('email.unsubscribe');
 Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:6,1');
 Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:6,1');
 
@@ -142,6 +150,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/user/profile', [UserController::class, 'profile']);
     Route::put('/user/profile', [UserController::class, 'updateProfile']);
+    Route::put('/user/notification-preferences', [UserController::class, 'updateNotificationPreferences']);
+    Route::post('/user/phone/code', [UserController::class, 'phoneCode'])->middleware('throttle:6,1');
+    Route::post('/user/phone/verify', [UserController::class, 'phoneVerify'])->middleware('throttle:10,1');
     Route::put('/user/password', [UserController::class, 'updatePassword']);
 
     Route::post('/problems', [ProblemController::class, 'store'])->middleware('throttle:submissions');

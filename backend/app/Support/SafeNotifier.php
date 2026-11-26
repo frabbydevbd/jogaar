@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Notifications\Contracts\OperationalNotification;
 use Illuminate\Notifications\Notification;
 use Throwable;
 
@@ -25,7 +26,11 @@ class SafeNotifier
             $notifiable->notifyNow($notification, $others);
         }
 
-        if (in_array('mail', $channels, true) && filled($notifiable->email ?? null)) {
+        // The user's own opt-out (profile toggle / unsubscribe link) — except
+        // for operational mail such as admin review alerts.
+        $optedOut = ($notifiable->email_notifications ?? true) === false && ! $notification instanceof OperationalNotification;
+
+        if (in_array('mail', $channels, true) && filled($notifiable->email ?? null) && ! $optedOut) {
             try {
                 $notifiable->notifyNow($notification, ['mail']);
             } catch (Throwable $e) {

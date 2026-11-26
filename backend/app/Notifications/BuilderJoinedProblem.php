@@ -47,6 +47,7 @@ class BuilderJoinedProblem extends Notification
         $titleBn = $this->titleBn($this->problem->title_bn, $this->problem->title);
 
         return $this->bilingualMail(
+            $notifiable,
             'কেউ আপনার সমস্যার সমাধান বানাচ্ছেন',
             'Someone is building a solution to your problem',
             ["একজন নির্মাতা “{$titleBn}” সমস্যাটির সমাধান বানানো শুরু করেছেন।", 'সমাধান প্রকাশিত হলে আমরা আপনাকে আবার জানাব।'],

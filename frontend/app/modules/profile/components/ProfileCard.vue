@@ -12,7 +12,7 @@ watch(
   (user) => {
     if (user) {
       form.name = user.name
-      form.email = user.email
+      form.email = user.email || ''
       form.phone = user.phone || ''
       avatarPreview.value = user.avatar_url || ''
     }
@@ -27,7 +27,7 @@ function onAvatarChange(event) {
 }
 
 async function save() {
-  const data = { name: form.name, email: form.email, phone: form.phone || null }
+  const data = { name: form.name, email: form.email || null, phone: form.phone || null }
   if (form.avatar) data.avatar = form.avatar
 
   const result = await profileStore.updateProfile(data, t('profile.saved'))
@@ -86,12 +86,16 @@ async function save() {
     </p>
 
     <label class="flex flex-col gap-1 font-semibold text-sm" for="profile-email">
-      {{ t('profile.email_label') }}
+      <span>
+        {{ t('profile.email_label') }}
+        <!-- A phone-only account can sign in without an e-mail. -->
+        <span v-if="authStore.user?.phone_verified" class="font-normal text-gray-500">({{ t('profile.optional') }})</span>
+      </span>
       <input
         id="profile-email"
         v-model="form.email"
         type="email"
-        required
+        :required="!authStore.user?.phone_verified"
         class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary"
       />
     </label>
@@ -100,10 +104,16 @@ async function save() {
     </p>
 
     <label class="flex flex-col gap-1 font-semibold text-sm" for="profile-phone">
-      {{ t('profile.phone_label') }}
+      <span class="flex items-center gap-2">
+        {{ t('profile.phone_label') }}
+        <span v-if="authStore.user?.phone_verified" class="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-bold text-green-700">{{ t('profile.phone_verified') }}</span>
+      </span>
+      <!-- A verified (sign-in) number only changes by verifying the new one. -->
       <input
         id="profile-phone"
         v-model="form.phone"
+        :readonly="authStore.user?.phone_verified"
+        :class="{ 'bg-gray-50 text-gray-500': authStore.user?.phone_verified }"
         type="tel"
         :placeholder="t('profile.phone_placeholder')"
         class="font-normal border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary"

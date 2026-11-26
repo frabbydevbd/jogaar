@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\ScopeSessionCookieToOrigin;
 use App\Http\Middleware\VerifyCsrfToken;
+use App\Services\ErrorAlertService;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -38,6 +39,12 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // E-mail ERROR_ALERT_EMAIL about unhandled errors (throttled; off
+        // when unset). Runs in addition to the normal log entry.
+        $exceptions->report(function (Throwable $e) {
+            app(ErrorAlertService::class)->report($e);
+        });
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

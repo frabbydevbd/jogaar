@@ -1,5 +1,6 @@
 <script setup>
 import GoogleSignInButton from '~/modules/auth/components/GoogleSignInButton.vue'
+import PhoneSignIn from '~/modules/auth/components/PhoneSignIn.vue'
 
 definePageMeta({ middleware: ['guest'] })
 
@@ -8,6 +9,12 @@ const route = useRoute()
 const router = useRouter()
 const localePath = useLocalePath()
 const authStore = useAuthStore()
+
+// Phone is the first choice when the server has SMS sign-in configured —
+// most people in Bangladesh know their number better than an e-mail password.
+const siteSettings = useSiteSettingsStore()
+const phoneEnabled = computed(() => siteSettings.phoneLoginEnabled)
+const method = ref('phone')
 
 const form = reactive({ email: '', password: '' })
 
@@ -43,7 +50,35 @@ useSeoMeta({ title: t('auth.login_title') })
       {{ t('auth.password_reset_success') }}
     </p>
 
-    <form class="flex flex-col gap-3" @submit.prevent="submit">
+    <!-- Phone / e-mail switch — only when phone sign-in is configured on
+         the server (siteSettings.phoneLoginEnabled); otherwise the page is
+         exactly the e-mail form it always was. -->
+    <div v-if="phoneEnabled" class="mb-5 grid grid-cols-2 rounded-full bg-[#F1F1F6] p-1 text-sm font-semibold" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="method === 'phone'"
+        class="rounded-full py-2 transition"
+        :class="method === 'phone' ? 'bg-white text-secondary shadow-sm' : 'text-gray-500 hover:text-secondary'"
+        @click="method = 'phone'"
+      >
+        {{ t('auth.phone.tab_phone') }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="method === 'email'"
+        class="rounded-full py-2 transition"
+        :class="method === 'email' ? 'bg-white text-secondary shadow-sm' : 'text-gray-500 hover:text-secondary'"
+        @click="method = 'email'"
+      >
+        {{ t('auth.phone.tab_email') }}
+      </button>
+    </div>
+
+    <PhoneSignIn v-if="phoneEnabled && method === 'phone'" context="signin" @success="router.push(safeRedirectTarget())" />
+
+    <form v-else class="flex flex-col gap-3" @submit.prevent="submit">
       <label class="flex flex-col gap-1 text-sm font-semibold" for="login-email">
         {{ t('auth.email_label') }}
         <input

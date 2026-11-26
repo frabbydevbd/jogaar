@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Location;
 use App\Models\Problem;
 use App\Models\User;
+use App\Notifications\NewSubmissionForReview;
 use App\Notifications\ProblemStatusChanged;
 use App\Support\SafeNotifier;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -77,7 +78,7 @@ class ProblemService
      */
     public function listAdmin(array $filters = []): LengthAwarePaginator
     {
-        $query = Problem::query()->with(['category', 'industry', 'location', 'user:id,name,email']);
+        $query = Problem::query()->with(['category', 'industry', 'location', 'user:id,name,email,phone']);
 
         $this->applyCommonFilters($query, $filters);
 
@@ -97,7 +98,7 @@ class ProblemService
     {
         return Problem::query()
             ->withTrashed()
-            ->with(['category', 'industry', 'location', 'user:id,name,email', 'reviewer:id,name', 'evidence.user:id,name', 'reports.user:id,name'])
+            ->with(['category', 'industry', 'location', 'user:id,name,email,phone', 'reviewer:id,name', 'evidence.user:id,name', 'reports.user:id,name'])
             ->find($id);
     }
 
@@ -152,6 +153,7 @@ class ProblemService
         $this->ensureSlug($problem);
 
         SafeNotifier::send($user, new ProblemStatusChanged($problem));
+        $this->alertAdmins($problem);
         $this->analyticsService->record(AnalyticsEvent::PROBLEM_CREATED, $user, 'problem', $problem->id);
         $this->analyticsService->record(AnalyticsEvent::PROBLEM_SUBMITTED_FOR_REVIEW, $user, 'problem', $problem->id);
 
@@ -210,6 +212,7 @@ class ProblemService
         $problem->update(['status' => Problem::STATUS_PENDING_REVIEW]);
 
         SafeNotifier::send($problem->user, new ProblemStatusChanged($problem));
+        $this->alertAdmins($problem);
         $this->analyticsService->record(AnalyticsEvent::PROBLEM_SUBMITTED_FOR_REVIEW, $problem->user, 'problem', $problem->id);
 
         return $problem->fresh();
@@ -369,6 +372,14 @@ class ProblemService
         $problem->update($fields);
 
         return $this->ensureSlug($problem->fresh());
+    }
+
+    /** A new problem is waiting for review — e-mail every active admin. */
+    protected function alertAdmins(Problem $problem): void
+    {
+        foreach (NewSubmissionForReview::recipients() as $admin) {
+            SafeNotifier::send($admin, new NewSubmissionForReview($problem));
+        }
     }
 
     protected function cleanSuggestion(?string $value): ?string

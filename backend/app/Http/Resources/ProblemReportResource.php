@@ -28,6 +28,7 @@ class ProblemReportResource extends JsonResource
                 'id' => $this->user->id,
                 'name' => $this->user->name,
                 'email' => $this->user->email,
+                'phone' => $this->user->phone,
             ] : null),
             'reason' => $this->reason,
             'note' => $this->note,

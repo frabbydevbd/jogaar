@@ -25,6 +25,7 @@ class AdminSolutionResource extends JsonResource
                 'id' => $this->user->id,
                 'name' => $this->user->name,
                 'email' => $this->user->email,
+                'phone' => $this->user->phone,
             ] : null),
             'title' => $this->title,
             'title_bn' => $this->title_bn,

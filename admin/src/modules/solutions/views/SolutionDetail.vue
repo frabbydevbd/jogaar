@@ -31,7 +31,7 @@ onMounted(() => solutionsStore.fetchSolution(props.id))
         <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium">{{ solutionsStore.current.status }}</span>
       </div>
       <p class="text-sm text-gray-500">
-        Submitted by {{ solutionsStore.current.user?.name }} ({{ solutionsStore.current.user?.email }})
+        Submitted by {{ solutionsStore.current.user?.name }} ({{ solutionsStore.current.user?.email || solutionsStore.current.user?.phone || '—' }})
         for
         <RouterLink
           v-if="solutionsStore.current.problem"

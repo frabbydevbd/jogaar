@@ -52,6 +52,7 @@ class SolutionPublishedForProblem extends Notification
         $solutionBn = $this->titleBn($this->solution->title_bn, $this->solution->title);
 
         return $this->bilingualMail(
+            $notifiable,
             'আপনার সমস্যার একটি সমাধান প্রকাশিত হয়েছে',
             'A solution to your problem was published',
             ["আপনার জমা দেওয়া “{$problemBn}” সমস্যার জন্য একটি সমাধান এসেছে: “{$solutionBn}”।", 'দেখে জানান এটি আপনার কাজে লাগে কি না — আপনার মতামত নির্মাতাকে আরও ভালো করতে সাহায্য করবে।'],

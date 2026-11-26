@@ -55,6 +55,19 @@ There is no email verification — removed from scope (Phase 5.34). Registration
 
 Admin login reuses the same endpoints and the same session; `role` gates access to `/api/v1/admin/*` via `EnsureUserIsAdmin` middleware (`403` for an authenticated non-admin, `401` for unauthenticated).
 
+**Phone + OTP sign-in (2026-10-27)** — every endpoint answers `404 "Phone sign-in is not enabled."` until an SMS provider is configured on the server (`SMS_DRIVER` + credentials, see docs/DEPLOYMENT.md); public `GET /site-settings` carries the derived flag `phone_login_enabled` and the frontend shows nothing about phone sign-in while it is `false`. Numbers are accepted in any common Bangladeshi form (`01712345678`, `+880 1712-345678`, …) and normalised to E.164; only 013–019 mobile prefixes are valid.
+
+| Method | Endpoint | Notes |
+|---|---|---|
+| POST | `/api/v1/auth/phone/code` | `{phone}` → SMS a 6-digit code (valid 5 min). `{phone, expires_in, resend_after}`. `422 phone` for an invalid number, a resend within 60 s, more than 5 codes per number per hour, or a provider failure (the code is then discarded). `throttle:6,1` |
+| POST | `/api/v1/auth/phone/verify` | `{phone, code, name?}` → logs into the account whose **verified** phone this is, or creates one (`email` null, phone verified). A new number without `name` → `422 name`, code left usable. Wrong code → `422 code` with attempts left; 5 wrong guesses or expiry kill the code. Session like `/auth/login`; `201` + `meta.created: true` for a new account. `throttle:10,1` |
+| POST | `/api/v1/user/phone/code` | auth — same as above, for adding a phone to the logged-in account |
+| POST | `/api/v1/user/phone/verify` | auth — `{phone, code}` → sets the account's phone + `phone_verified_at`. `422 phone` if another account already has this verified number |
+| PUT | `/api/v1/user/notification-preferences` | auth — `{email_notifications: bool}`; JSON (the profile form is multipart) |
+| GET | `/api/v1/email/unsubscribe/{user}` | **signed URL** from the footer of every notification e-mail; no login. Turns `email_notifications` off and redirects to `{FRONTEND_URL}/email-unsubscribed`. `403` without a valid signature |
+
+`UserResource` gained `phone_verified` (bool) and `email_notifications` (bool); `email` may be `null`. `PUT /user/profile`: `email` is optional only for an account with a verified phone, and a verified phone can't be changed there (`422 phone`) — only through `/user/phone/*`.
+
 ## 3. User Profile (Public)
 
 All three endpoints require `auth:sanctum` (`401` if unauthenticated) and only ever act on the caller's own account — there is no `{id}` parameter.

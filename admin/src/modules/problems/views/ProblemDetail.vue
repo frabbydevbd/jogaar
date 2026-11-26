@@ -35,7 +35,7 @@ onMounted(() => problemsStore.fetchProblem(props.id))
         <h1 class="text-xl font-semibold">{{ problemsStore.current.title || '(untitled)' }}</h1>
         <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium">{{ problemsStore.current.status }}</span>
       </div>
-      <p class="text-sm text-gray-500">Submitted by {{ problemsStore.current.user?.name }} ({{ problemsStore.current.user?.email }})</p>
+      <p class="text-sm text-gray-500">Submitted by {{ problemsStore.current.user?.name }} ({{ problemsStore.current.user?.email || problemsStore.current.user?.phone || '—' }})</p>
 
       <ProblemRawSubmission :raw-submission="problemsStore.current.raw_submission" />
       <ProblemSuggestions :problem="problemsStore.current" />

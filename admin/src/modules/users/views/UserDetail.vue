@@ -78,7 +78,7 @@ onMounted(load)
       </div>
       <dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 mt-3 mb-6 text-sm">
         <dt class="font-semibold">Email</dt>
-        <dd>{{ usersStore.current.email }}</dd>
+        <dd>{{ usersStore.current.email || '— (phone sign-in only)' }}</dd>
         <dt class="font-semibold">Phone</dt>
         <dd>{{ usersStore.current.phone || '—' }}</dd>
         <dt class="font-semibold">Status</dt>

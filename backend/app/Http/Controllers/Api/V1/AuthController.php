@@ -6,11 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\GoogleLoginRequest;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\PhoneCodeRequest;
+use App\Http\Requests\Auth\PhoneVerifyRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Resources\UserResource;
 use App\Http\Responses\ApiResponse;
+use App\Models\PhoneOtp;
 use App\Services\AuthenticationService;
+use App\Services\PhoneAuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,6 +22,7 @@ class AuthController extends Controller
 {
     public function __construct(
         protected AuthenticationService $authService,
+        protected PhoneAuthService $phoneAuth,
     ) {}
 
     public function register(RegisterRequest $request): JsonResponse
@@ -41,6 +46,43 @@ class AuthController extends Controller
     public function google(GoogleLoginRequest $request): JsonResponse
     {
         [$user, $created] = $this->authService->loginWithGoogle($request->validated('credential'), $request);
+
+        return ApiResponse::success(
+            new UserResource($user),
+            $created ? 'Registered successfully.' : 'Logged in successfully.',
+            $created ? 201 : 200,
+            ['created' => $created],
+        );
+    }
+
+    /**
+     * Phone sign-in, step 1: SMS a one-time code. 404 while phone sign-in
+     * is off (no SMS provider configured) — see PhoneAuthService.
+     */
+    public function phoneCode(PhoneCodeRequest $request): JsonResponse
+    {
+        if (! $this->phoneAuth->isEnabled()) {
+            return ApiResponse::error('Phone sign-in is not enabled.', [], 404);
+        }
+
+        $result = $this->phoneAuth->sendCode($request->validated('phone'), PhoneOtp::PURPOSE_LOGIN, $request->ip());
+
+        return ApiResponse::success($result, 'Code sent.');
+    }
+
+    /**
+     * Phone sign-in, step 2: the code logs into the account with that
+     * verified number, or creates one (needs `name`). 201 + `meta.created`
+     * for a new account, like Google sign-in.
+     */
+    public function phoneVerify(PhoneVerifyRequest $request): JsonResponse
+    {
+        if (! $this->phoneAuth->isEnabled()) {
+            return ApiResponse::error('Phone sign-in is not enabled.', [], 404);
+        }
+
+        $data = $request->validated();
+        [$user, $created] = $this->phoneAuth->login($data['phone'], $data['code'], $data['name'] ?? null, $request);
 
         return ApiResponse::success(
             new UserResource($user),

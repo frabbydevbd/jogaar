@@ -22,7 +22,7 @@ function toggleStatus(item) {
       <li v-for="item in feedback" :key="item.id" class="flex items-start justify-between gap-2 rounded-md border border-gray-200 p-2 text-sm">
         <div>
           <span class="mr-2 rounded-full px-2 py-0.5 text-xs" :class="item.status === 'visible' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'">{{ item.status }}</span>
-          <span class="text-gray-500">{{ item.user?.name }} ({{ item.user?.email }})</span>
+          <span class="text-gray-500">{{ item.user?.name }} ({{ item.user?.email || item.user?.phone || '—' }})</span>
           <p class="mt-1">{{ item.feedback_text }}</p>
         </div>
         <button

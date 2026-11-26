@@ -8,6 +8,7 @@ use App\Models\Location;
 use App\Models\Problem;
 use App\Models\Solution;
 use App\Models\User;
+use App\Notifications\NewSubmissionForReview;
 use App\Notifications\SolutionPublishedForProblem;
 use App\Notifications\SolutionStatusChanged;
 use App\Support\SafeNotifier;
@@ -240,7 +241,7 @@ class SolutionService
      */
     public function listAdmin(array $filters = []): LengthAwarePaginator
     {
-        $query = Solution::query()->withTrashed()->with(['problem:id,slug,title', 'user:id,name,email']);
+        $query = Solution::query()->withTrashed()->with(['problem:id,slug,title', 'user:id,name,email,phone']);
 
         if (in_array($filters['status'] ?? null, Solution::STATUSES, true)) {
             $query->where('status', $filters['status']);
@@ -255,7 +256,7 @@ class SolutionService
     {
         return Solution::query()
             ->withTrashed()
-            ->with(['problem:id,slug,title', 'user:id,name,email'])
+            ->with(['problem:id,slug,title', 'user:id,name,email,phone'])
             ->find($id);
     }
 
@@ -339,6 +340,11 @@ class SolutionService
         $solution->update(['status' => Solution::STATUS_PENDING_REVIEW]);
 
         SafeNotifier::send($solution->user, new SolutionStatusChanged($solution));
+
+        // A solution is waiting for review — e-mail every active admin.
+        foreach (NewSubmissionForReview::recipients() as $admin) {
+            SafeNotifier::send($admin, new NewSubmissionForReview($solution));
+        }
         $this->analyticsService->record(AnalyticsEvent::SOLUTION_SUBMITTED_FOR_REVIEW, $solution->user, 'solution', $solution->id);
 
         return $solution->fresh();

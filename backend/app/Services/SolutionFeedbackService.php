@@ -191,14 +191,14 @@ class SolutionFeedbackService
     {
         return SolutionFeedback::query()
             ->where('solution_id', $solution->id)
-            ->with('user:id,name,email')
+            ->with('user:id,name,email,phone')
             ->latest()
             ->get()
             ->map(fn (SolutionFeedback $feedback) => [
                 'id' => $feedback->id,
                 'feedback_text' => $feedback->feedback_text,
                 'status' => $feedback->status,
-                'user' => ['id' => $feedback->user->id, 'name' => $feedback->user->name, 'email' => $feedback->user->email],
+                'user' => ['id' => $feedback->user->id, 'name' => $feedback->user->name, 'email' => $feedback->user->email, 'phone' => $feedback->user->phone],
                 'created_at' => $feedback->created_at,
                 'updated_at' => $feedback->updated_at,
             ])

@@ -64,6 +64,11 @@ So a submitter actually hears back (the main reason they'd return), two triggers
 
 All of these are sent through `App\Support\SafeNotifier::send()`: the database notification is always stored, and the mail channel is attempted separately — a mail failure (SMTP down, bad credentials) is `report()`ed to the log and never fails the action that triggered it (e.g. an admin's Publish). Sent synchronously; there is still no queue worker. Mail uses the existing `MAIL_*` setup (the same one password reset needs) — no new service or cost. Frontend messages live under `notifications.messages.{event}.{status}`; the submit page tells the submitter they'll hear back (step 4 + success text), and the homepage's "What do you get by sharing your problem?" section (`#why-share`, below the hero) spells out what a submitter gets — only promises the product keeps, with an explicit note that a solution isn't guaranteed.
 
+## 3b. Opt-out, unsubscribe, admin alerts (2026-10-27)
+
+- **Opt-out:** `users.email_notifications` (default on). `SafeNotifier` skips the mail channel for an opted-out user — the database notification is still stored. Switched from the profile page (`PUT /user/notification-preferences`) or the **signed one-click unsubscribe link** that `BilingualMail` adds to every owner-facing e-mail (`GET /email/unsubscribe/{user}`, no login, lands on `/email-unsubscribed`).
+- **Admin alerts:** `NewSubmissionForReview` e-mails every active admin when a problem is submitted (including a legacy draft sent for review) or a solution is sent for review, linking to `{ADMIN_URL}/problems/{id}` / `/solutions/{id}`. It implements `Contracts\OperationalNotification`, so it ignores the recipient's own opt-out and carries no unsubscribe link. E-mail only — the admin panel has no inbox.
+
 ## 7. Explicitly Deferred (not built this phase)
 
 Push/browser/SMS notifications, e-mail beyond the three cases in §3a, notification preferences/settings (including an e-mail opt-out), comment notifications, validation notifications, solution feedback notifications, digest notifications, notification analytics, any additional trigger beyond the two approved above (e.g. comment replies, builder commitments, evidence status). All of these are future phases, not decided here.

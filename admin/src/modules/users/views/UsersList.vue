@@ -99,7 +99,7 @@ onMounted(load)
               {{ user.name }}
             </RouterLink>
           </td>
-          <td class="py-2 pr-2">{{ user.email }}</td>
+          <td class="py-2 pr-2">{{ user.email || user.phone || '—' }}</td>
           <td class="py-2 pr-2">{{ user.phone || '—' }}</td>
           <td class="py-2 pr-2">{{ user.role }}</td>
           <td class="py-2 pr-2"><StatusBadge :status="user.status" /></td>

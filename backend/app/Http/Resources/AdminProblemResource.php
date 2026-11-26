@@ -23,6 +23,7 @@ class AdminProblemResource extends JsonResource
                 'id' => $this->user->id,
                 'name' => $this->user->name,
                 'email' => $this->user->email,
+                'phone' => $this->user->phone,
             ]),
             'raw_submission' => $this->raw_submission,
             'title' => $this->title,

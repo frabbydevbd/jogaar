@@ -22,8 +22,11 @@ class SiteSettingTest extends TestCase
     {
         $response = $this->getJson('/api/v1/site-settings')->assertOk();
 
-        $this->assertSame(array_keys(SiteSettingService::KEYS), array_keys($response->json('data')));
+        // Every stored key, plus the derived `phone_login_enabled` flag
+        // (false until an SMS provider is configured — never stored).
+        $this->assertSame([...array_keys(SiteSettingService::KEYS), 'phone_login_enabled'], array_keys($response->json('data')));
         $this->assertSame([], array_filter($response->json('data')));
+        $this->assertFalse($response->json('data.phone_login_enabled'));
     }
 
     public function test_public_endpoint_reflects_an_admin_update_immediately(): void

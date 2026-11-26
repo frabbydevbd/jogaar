@@ -23,7 +23,7 @@ class UserService
     {
         $attributes = [
             'name' => $data['name'],
-            'email' => $data['email'],
+            'email' => $data['email'] ?? null,
             // Only touched when the caller actually sent the key — `??`
             // alone would wipe an existing phone to null on any request
             // that simply omits it (an avatar-only update, a future

@@ -34,9 +34,11 @@ analytics_events — standalone, append-only
 |---|---|---|
 | id | bigint PK | |
 | name | varchar | |
-| email | varchar unique | index |
+| email | varchar **nullable** unique | index. Nullable since 2026-10-27: an account created by phone + OTP sign-in has no e-mail (MySQL allows many NULLs under a unique index) |
 | google_id | varchar nullable unique | Google account `sub` for "Sign in with Google"; set on first Google sign-in, hidden from every API response |
-| phone | varchar nullable unique | BD phone format |
+| phone | varchar nullable, indexed (**not** unique) | free text from the profile, or E.164 (`+8801…`) when verified. Only a verified phone identifies an account; one verified owner per number is enforced in `PhoneAuthService`, not the schema |
+| phone_verified_at | timestamp nullable | set when the number is proven by an SMS code — the only phones that can sign in |
+| email_notifications | boolean, default true | notification-e-mail opt-out (profile switch / signed unsubscribe link); in-app notifications unaffected |
 | password | varchar | |
 | role | varchar, one of `user`\|`builder`\|`admin`\|`super_admin`, default `user` | index |
 | status | varchar, one of `active`\|`inactive`, default `active` | index |
@@ -103,6 +105,19 @@ Flat — no `parent_id`. Revisit only if a real hierarchy requirement appears.
 | slug | varchar unique | index |
 | usage_count | int default 0 | denormalized counter |
 | created_at / updated_at | timestamp | |
+
+### `phone_otps` (2026-10-27)
+| Column | Type | Notes |
+|---|---|---|
+| id | bigint PK | |
+| phone | varchar(20) | E.164 |
+| purpose | varchar(20) | `login` (sign in / sign up) or `link` (add a phone to an account) |
+| code_hash | varchar | the 6-digit code, hashed — never stored in plain text |
+| attempts | tinyint, default 0 | wrong guesses; the code dies at 5 |
+| expires_at | timestamp | 5 minutes after sending |
+| consumed_at | timestamp nullable | used, or superseded by a newer code |
+| ip | varchar(45) nullable | requester |
+| created_at / updated_at | timestamps | index (`phone`, `purpose`, `created_at`) for the resend / hourly limits |
 
 ## 3. Problems — implemented (Phase 4B — Problem Core)
 

@@ -46,6 +46,7 @@ class ProblemStatusChanged extends Notification
 
         if ($this->problem->status === Problem::STATUS_PENDING_REVIEW) {
             return $this->bilingualMail(
+                $notifiable,
                 'আমরা আপনার সমস্যাটি পেয়েছি',
                 'We received your problem',
                 [
@@ -65,6 +66,7 @@ class ProblemStatusChanged extends Notification
 
         if ($this->problem->status === Problem::STATUS_PUBLISHED) {
             return $this->bilingualMail(
+                $notifiable,
                 'আপনার সমস্যাটি প্রকাশিত হয়েছে',
                 'Your problem is now live',
                 ["“{$titleBn}” এখন সবাই দেখতে পাচ্ছে। যাদের একই সমস্যা, তারা যাচাই করতে পারবেন, আর নির্মাতারা সমাধান বানানো শুরু করতে পারবেন।", 'কেউ সমাধান বানানো শুরু করলে বা সমাধান প্রকাশ করলে আমরা আপনাকে জানাব।'],
@@ -77,6 +79,7 @@ class ProblemStatusChanged extends Notification
         $reason = $this->problem->rejection_reason;
 
         return $this->bilingualMail(
+            $notifiable,
             'আপনার সমস্যাটি প্রকাশ করা যায়নি',
             "Your problem wasn't published",
             array_filter(["“{$titleBn}” এবার প্রকাশ করা যায়নি।", $reason ? "কারণ: {$reason}" : null, 'আপনি নতুন করে আরও বিস্তারিত লিখে আবার জমা দিতে পারেন।']),

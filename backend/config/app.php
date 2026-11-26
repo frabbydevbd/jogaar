@@ -70,6 +70,10 @@ return [
 
     'admin_url' => rtrim((string) env('ADMIN_URL', ''), '/'),
 
+    // Comma-separated addresses that get an e-mail when an unhandled error
+    // is reported (App\Services\ErrorAlertService). Empty = off.
+    'error_alert_to' => array_values(array_filter(array_map('trim', explode(',', (string) env('ERROR_ALERT_EMAIL', ''))))),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

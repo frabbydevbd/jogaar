@@ -15,6 +15,8 @@ export const useAuthStore = defineStore('auth', {
     loaded: false,
     loading: false,
     errors: {},
+    phoneLoading: false,
+    phoneErrors: {},
   }),
 
   getters: {
@@ -98,6 +100,48 @@ export const useAuthStore = defineStore('auth', {
         useTracking().trackEvent(result.meta?.created ? 'sign_up' : 'login', { method: 'google' })
       } else {
         this.errors = result.errors
+      }
+
+      return result
+    },
+
+    /**
+     * Phone + OTP — see docs/API_DOCUMENTATION.md §2. `purpose: 'link'`
+     * adds a verified phone to the logged-in account instead of signing in.
+     * Errors land in `phoneErrors`, separate from the e-mail form's.
+     */
+    async requestPhoneCode(phone, { link = false } = {}) {
+      this.phoneLoading = true
+      this.phoneErrors = {}
+
+      const { request } = useApi()
+      const result = await request({ url: link ? '/user/phone/code' : '/auth/phone/code', method: 'POST', data: { phone } })
+
+      this.phoneLoading = false
+      if (!result.success) this.phoneErrors = Object.keys(result.errors || {}).length ? result.errors : { phone: [result.message] }
+
+      return result
+    },
+
+    async verifyPhoneCode({ phone, code, name = null }, { link = false } = {}) {
+      this.phoneLoading = true
+      this.phoneErrors = {}
+
+      const { request } = useApi()
+      const result = await request({
+        url: link ? '/user/phone/verify' : '/auth/phone/verify',
+        method: 'POST',
+        data: link ? { phone, code } : { phone, code, name },
+      })
+
+      this.phoneLoading = false
+
+      if (result.success) {
+        this.user = result.data
+        this.loaded = true
+        if (!link) useTracking().trackEvent(result.meta?.created ? 'sign_up' : 'login', { method: 'phone' })
+      } else {
+        this.phoneErrors = Object.keys(result.errors || {}).length ? result.errors : { code: [result.message] }
       }
 
       return result
